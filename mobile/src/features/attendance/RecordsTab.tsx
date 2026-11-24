@@ -8,7 +8,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { Figures, MonthNav } from './parts';
 import { statusKind } from './TodayTab';
-import { amount, dayLabel, t12 } from './time';
+import { amount, dayLabel, dayStatusKey, t12 } from './time';
 
 /** A month of days for me (or for a chosen person when HR). HR taps a day to see the photos and correct it (with a note). */
 export function RecordsTab({ data, month, setMonth, setEmp, reload, lang }: { data: any; month: string; setMonth: (m: string) => void; setEmp: (id: number) => void; reload: () => void; lang: string }) {
@@ -49,7 +49,7 @@ export function RecordsTab({ data, month, setMonth, setEmp, reload, lang }: { da
         if (d.leave?.reason) bits.push(d.leave.reason);
         if (d.note) bits.push(d.note);
         const tappable = manage && d.status !== 'before';
-        return <Row key={d.date} title={dayLabel(d.date, lang)} subtitle={bits.join(' · ') || ' '} trailing={<Chip text={t(`st_${d.status}`)} kind={statusKind(d.status)} />} onPress={tappable ? () => setDay(d) : undefined} />;
+        return <Row key={d.date} title={dayLabel(d.date, lang)} subtitle={bits.join(' · ') || ' '} trailing={<Chip text={t(dayStatusKey(d.status))} kind={statusKind(d.status)} />} onPress={tappable ? () => setDay(d) : undefined} />;
       })}
       {!R.days.length ? <Empty text={t('none')} /> : null}
       {day ? <DaySheet day={day} emp={R.employee} lang={lang} onClose={() => setDay(null)} onSaved={() => { setDay(null); toast(t('at_saved')); reload(); }} /> : null}
@@ -84,7 +84,7 @@ function DaySheet({ day, emp, lang, onClose, onSaved }: { day: any; emp: any; la
   );
   return (
     <Sheet visible title={`${lang === 'ar' && emp.name_ar ? emp.name_ar : emp.name_en} · ${dayLabel(day.date, lang)}`} onClose={onClose}>
-      <View style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.sm }}><Chip text={t(`st_${day.status}`)} kind={statusKind(day.status)} />{fixed ? <Chip text={t('at_method_manual')} /> : null}</View>
+      <View style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.sm }}><Chip text={t(dayStatusKey(day.status))} kind={statusKind(day.status)} />{fixed ? <Chip text={t('at_method_manual')} /> : null}</View>
       <Text style={{ fontWeight: '700', color: color.ink }}>{t('at_photos')}</Text>
       <View style={{ flexDirection: 'row', gap: space.md, marginVertical: space.sm }}>
         {pic(`attendance/records/${day.record_id}/photo/in`, t('at_in'), !!day.in_photo)}

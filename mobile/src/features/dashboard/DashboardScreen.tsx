@@ -75,7 +75,7 @@ export function DashboardScreen() {
         <Card>
           <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('attn')}</Text>
           {c.needs_attention.length === 0 ? <Body muted>{t('attn_none')}</Body> : c.needs_attention.map((x) => (
-            <Row key={x.child_id} title={personName(x as any)} subtitle={t('unverified')} onPress={() => nav.push({ name: 'person', id: x.child_id })} />
+            <Row key={x.child_id} title={personName(x as any)} subtitle={t('dash_unverified')} onPress={() => nav.push({ name: 'person', id: x.child_id })} />
           ))}
         </Card>
       ) : null}

@@ -11,6 +11,7 @@ import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { DepartmentsScreen, PartnerScreen } from '../features/departments/DepartmentsScreen';
 import { PartnersScreen } from '../features/partners/PartnersScreen';
 import { WorkScreen } from '../features/work/WorkScreen';
+import { ReportScreen } from '../features/reports/ReportScreen';
 import { PaymentsScreen } from '../features/money/PaymentsScreen';
 import { ReportsScreen } from '../features/money/ReportsScreen';
 import { ProjectsScreen } from '../features/projects/ProjectsScreen';
@@ -23,6 +24,7 @@ import { EduNewScreen } from '../features/education/EduNewScreen';
 import { EducationScreen } from '../features/education/EducationScreen';
 import { PlaceScreen } from '../features/education/PlaceScreen';
 import { TeacherScreen } from '../features/education/TeacherScreen';
+import { FilesScreen } from '../features/files/FilesScreen';
 import { FamilyScreen } from '../features/family/FamilyScreen';
 import { HomeScreen } from '../features/HomeScreen';
 import { OrphanFormScreen } from '../features/orphans/OrphanFormScreen';
@@ -54,6 +56,7 @@ function RouteView({ route }: { route: Route }) {
     case 'room': return <RoomScreen id={route.id} />;
     case 'newGroup': return <NewGroupScreen />;
     case 'chatInfo': return <ChatInfoScreen id={route.id} />;
+    case 'report': return <ReportScreen id={route.id} />;
   }
 }
 
@@ -63,6 +66,7 @@ function Section({ id, open }: { id: string; open: (id: string) => void }) {
     case 'departments': return <DepartmentsScreen />;
     case 'applications': return <ApplicationsScreen />;
     case 'family': return <FamilyScreen />;
+    case 'files': return <FilesScreen />;
     case 'chat': return <ChatListScreen />;
     case 'payments': return <PaymentsScreen />;
     case 'projects': return <ProjectsScreen />;

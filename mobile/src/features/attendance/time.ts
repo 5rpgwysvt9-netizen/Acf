@@ -32,4 +32,7 @@ export function serverNow(offsetMs: number, tz: string | undefined, lang: string
     return { time: d.toLocaleTimeString(loc, { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true, timeZone: tz }), date: d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz }) };
   } catch { return { time: d.toLocaleTimeString(loc), date: d.toLocaleDateString(loc) }; }
 }
-export const csvCell = (v: unknown) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+/** The text of a day's status. Attendance calls "pending" "Not yet" (the same key means "Pending" on the dashboard). */
+export const dayStatusKey = (s: string) => (s === 'pending' ? 'at_st_pending' : `st_${s}`);
+/** One CSV cell, always quoted; text starting with = + - @ is made plain text so a spreadsheet never runs it. */
+export { cell as csvCell } from '../money/csv';

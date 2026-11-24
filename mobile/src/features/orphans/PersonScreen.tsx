@@ -11,6 +11,8 @@ import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, Chip, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
+import { OneAccountSheet } from './AccountsSheet';
+import { DocViewer } from './DocViewer';
 import { FormFields } from './FormFields';
 import { PhotoPicker } from './PhotoPicker';
 import { buildBody, displayValue, fieldLabel, GROUPS, mapErrors, valuesFrom, type ChildRow, type Group, type Values } from './form';
@@ -26,6 +28,8 @@ export function PersonScreen({ id }: { id: number }) {
   const list = useResource<ChildRow[]>(pending ? 'children' : null, { every: true });
   const [editGroup, setEditGroup] = useState<Group | null>(null);
   const [photoSheet, setPhotoSheet] = useState(false);
+  const [viewDoc, setViewDoc] = useState<string | null>(null);
+  const [acct, setAcct] = useState(false);
   const canEdit = app.can('children.update');
   const lang = getLang();
 
@@ -169,8 +173,22 @@ export function PersonScreen({ id }: { id: number }) {
             <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('sec_docs')}</Text>
             {c.documents.map((doc: { type: string; on_file: boolean }) => (
               <Row key={doc.type} title={t(`d_${doc.type}`)} subtitle={t(doc.on_file ? 'doc_on' : 'doc_missing')}
-                trailing={app.can('documents.upload') && DOC_TYPES.includes(doc.type) ? <Button kind="ghost" title={t(doc.on_file ? 'doc_replace' : 'doc_upload')} onPress={() => void uploadDoc(doc.type)} /> : undefined} />
+                trailing={<View style={{ flexDirection: 'row', gap: 6 }}>{doc.on_file ? <Button testID={`view-${doc.type}`} kind="ghost" title={t('doc_view')} onPress={() => setViewDoc(doc.type)} disabled={!app.online} /> : null}{app.can('documents.upload') && DOC_TYPES.includes(doc.type) ? <Button kind="ghost" title={t(doc.on_file ? 'doc_replace' : 'doc_upload')} onPress={() => void uploadDoc(doc.type)} /> : null}</View>} />
             ))}
+          </Card>
+        ) : null}
+
+        {app.can('orphans.accounts') ? (
+          <Card>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('p_account')}</Text>
+            <Row title={c.account ? `@${c.account}` : t('p_noacct')} subtitle={t(c.account ? 'oa_reset' : 'acc_one')} onPress={app.online ? () => setAcct(true) : undefined} />
+          </Card>
+        ) : null}
+
+        {app.partner === 'dar_al_ber' && app.can('children.view') ? (
+          <Card>
+            <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('rp_title')}</Text>
+            <Button testID="openReport" kind="ghost" title={t('fm_open')} onPress={() => nav.push({ name: 'report', id })} />
           </Card>
         ) : null}
 
@@ -183,6 +201,8 @@ export function PersonScreen({ id }: { id: number }) {
         </Card>
       </ScrollView>
 
+      {viewDoc ? <DocViewer childId={id} type={viewDoc} onClose={() => setViewDoc(null)} /> : null}
+      {acct ? <OneAccountSheet id={id} name={personName(c)} has={!!c.account} onClose={() => setAcct(false)} onDone={r.reload} /> : null}
       <PhotoPicker visible={photoSheet} onClose={() => setPhotoSheet(false)} onUse={addPhoto} />
       {editGroup ? <SectionEditor group={editGroup} details={d} id={id} onClose={() => setEditGroup(null)} onSaved={() => { setEditGroup(null); toast(t('p_saved')); r.reload(); }} /> : null}
     </View>

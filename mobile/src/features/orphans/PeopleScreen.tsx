@@ -9,6 +9,8 @@ import { Icon } from '../../ui/Icon';
 import { Button, Chip, Row, Sheet } from '../../ui/kit';
 import { PartnerBar } from '../../nav/partnerBar';
 import { color, radius, shadow, space } from '../../ui/theme';
+import { AccountsSheet } from './AccountsSheet';
+import { BatchReports } from '../reports/BatchReports';
 import { filterChildren, type ChildRow, type SortKey } from './form';
 
 const TABS = ['all', 'active', 'pending', 'ended'] as const;
@@ -23,6 +25,8 @@ export function PeopleScreen() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('all');
   const [sort, setSort] = useState<SortKey>('ref');
   const [sheet, setSheet] = useState(false);
+  const [batch, setBatch] = useState(false);
+  const [accts, setAccts] = useState(false);
   const rows = useMemo(() => r.data ?? [], [r.data]);
   const shown = useMemo(() => filterChildren(rows, q, tab, sort, app.lang), [rows, q, tab, sort, app.lang]);
   const n = (k: string) => (k === 'all' ? rows.length : rows.filter((c) => (c.status || 'active') === k).length);
@@ -40,6 +44,8 @@ export function PeopleScreen() {
       <View style={{ paddingHorizontal: space.lg, gap: space.sm, paddingBottom: space.sm }}>
         <Text style={{ color: color.muted }}>{t('total_n', { n: rows.length })}</Text>
         <StaleNote stale={r.stale} />
+        {app.partner === 'dar_al_ber' && app.can('children.view') ? <Button testID="batchBtn" kind="ghost" title={t('rb_btn')} onPress={() => setBatch(true)} /> : null}
+        {app.can('orphans.accounts') ? <Button testID="acctsBtn" kind="ghost" title={t('acc_btn')} onPress={() => setAccts(true)} disabled={!app.online} /> : null}
         <SearchBar value={q} onChange={setQ} placeholder={t('search')} onSort={() => setSheet(true)} active={tab !== 'all' || sort !== 'ref'} />
       </View>
       {r.loading && !r.data ? <Loading /> : r.error && !r.data ? <Empty text={r.error} /> : (
@@ -66,6 +72,8 @@ export function PeopleScreen() {
           </Pressable>
         </View>
       ) : null}
+      {accts ? <AccountsSheet onClose={() => setAccts(false)} /> : null}
+      {batch ? <BatchReports onClose={() => setBatch(false)} /> : null}
       <Sheet visible={sheet} title={t('sort_btn')} onClose={() => setSheet(false)}>
         <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 4 }}>{t('sort_show')}</Text>
         {TABS.map((k) => <Row key={k} title={`${t(k)} (${n(k)})`} trailing={tab === k ? <Icon name="check" size={18} /> : undefined} onPress={() => setTab(k)} />)}

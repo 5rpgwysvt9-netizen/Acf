@@ -1,6 +1,6 @@
 # ACF Staff app (Expo / React Native)
 
-Phases 0 to 4 of `handoff/docs/09-build-plan.md`. Lives in `mobile/` of this repo for now; it is self-contained
+Phases 0 to 5 of `handoff/docs/09-build-plan.md`. Lives in `mobile/` of this repo for now; it is self-contained
 (its own `package.json`, CI in `.github/workflows/mobile.yml`) so it can be moved to its own repo with `git subtree split -P mobile`.
 The `handoff/` reference package (docs, PWA source, screenshots) is **not** committed here; `CLAUDE.md` refers to it.
 
@@ -42,9 +42,16 @@ Live check against a STAGING API with demo data (never production): `ACF_STAGING
 - **Offline:** what you send waits on the phone as "Sending…", in order, with a private copy of any photo or voice file; a refused one shows why with Try again / Discard. The saved history shows offline.
 - Voice notes: mono AAC (.m4a), live level while recording, listen before sending, at most 2 minutes, 32-sign `peaks` string; played from the app's private cache folder, never the gallery.
 
+## Phase 5 (documents and reports)
+- **Orphan report (Dar Al Ber):** year, person responsible, form choices, the three texts the server writes ("Write another"; typing by hand forgets that text's code), letter counters, save, approve, and the PDF made by the server from the partner's own form. **Batch:** ZIP parts of up to 20 reports.
+- **Files (President):** folders, search, save a file, ZIP of a folder (parts), and the **backup** (your own password, every part saved on the phone).
+- **Orphan papers:** view a picture paper, or open a PDF in the system's "Open in" sheet; the temporary copy is deleted afterwards. **Orphan accounts:** all at once (in batches) or one, passwords shown once and shared as CSV, never saved.
+- Everything downloaded on purpose is streamed to the app's private folder (never the gallery) and listed under Settings > "Saved on this phone"; it opens without a connection and is removed on sign-out or when another person signs in.
+
 ## Not done yet (by phase)
 Biometric unlock, tablet rail, notification list screen (the bell shows the count; tapping it does nothing yet), sounds.
 Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), date fields are typed as YYYY-MM-DD (no calendar picker yet).
 Phase 3 gaps: sharing a payment/project/report as a chat card (Phase 4), the application link card and the partners' apply links (need the website address), the Dubai Charity logo (SVG, shown as initials), date and time fields are typed (YYYY-MM-DD, HH:MM), no PDF button on Reports (the PWA only says it is coming).
+Phase 5 gaps: PDFs open in the system's viewer (no viewer inside the app), the web-only import/sheet-merge tools are left out on purpose, OCR is skipped (decision 7).
 Phase 4 gaps: notification list and push (Phase 7); cards for accounts and the landing page show their label but open nothing yet.
-Files, Accounts, Website, System, Security and Updates still show a placeholder until their phase.
+Accounts, Website, System, Security and Updates still show a placeholder until their phase.

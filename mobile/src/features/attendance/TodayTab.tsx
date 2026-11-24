@@ -6,7 +6,7 @@ import { Banner, Body, Button, Card, Chip, Row } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { takeFace } from './camera';
-import { serverNow, t12 } from './time';
+import { dayStatusKey, serverNow, t12 } from './time';
 
 export const statusKind = (s: string): 'ok' | 'bad' | 'default' => (s === 'present' ? 'ok' : s === 'late' || s === 'absent' ? 'bad' : 'default');
 
@@ -64,7 +64,7 @@ export function TodayTab({ data, reload, lang }: { data: any; reload: () => void
             {data.board.rows.map((r: any) => {
               const dd = r.day;
               const sub = dd.clock_in ? `${t12(dd.clock_in, lang)}${dd.clock_out ? ` – ${t12(dd.clock_out, lang)}` : ''}${dd.late ? ` · ${t('at_late_n', { n: dd.late })}` : ''}` : r.position || '';
-              return <Row key={r.id} title={lang === 'ar' && r.name_ar ? r.name_ar : r.name_en} subtitle={sub} trailing={<Chip text={t(`st_${dd.status}`)} kind={statusKind(dd.status)} />} />;
+              return <Row key={r.id} title={lang === 'ar' && r.name_ar ? r.name_ar : r.name_en} subtitle={sub} trailing={<Chip text={t(dayStatusKey(dd.status))} kind={statusKind(dd.status)} />} />;
             })}
           </>
         )
