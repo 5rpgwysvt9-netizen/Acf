@@ -5,6 +5,8 @@ import { useApp } from '../app/runtime';
 import { splitMenu, type MenuItem } from '../auth/menu';
 import { ApplicationScreen } from '../features/applications/ApplicationScreen';
 import { ApplicationsScreen } from '../features/applications/ApplicationsScreen';
+import { SetupScreen } from '../features/admin/SetupScreen';
+import { AccountsScreen } from '../features/admin/AccountsScreen';
 import { AttendanceScreen } from '../features/attendance/AttendanceScreen';
 import { AuditScreen } from '../features/audit/AuditScreen';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
@@ -57,6 +59,7 @@ function RouteView({ route }: { route: Route }) {
     case 'newGroup': return <NewGroupScreen />;
     case 'chatInfo': return <ChatInfoScreen id={route.id} />;
     case 'report': return <ReportScreen id={route.id} />;
+    case 'setup': return <SetupScreen />;
   }
 }
 
@@ -67,6 +70,7 @@ function Section({ id, open }: { id: string; open: (id: string) => void }) {
     case 'applications': return <ApplicationsScreen />;
     case 'family': return <FamilyScreen />;
     case 'files': return <FilesScreen />;
+    case 'users': return <AccountsScreen />;
     case 'chat': return <ChatListScreen />;
     case 'payments': return <PaymentsScreen />;
     case 'projects': return <ProjectsScreen />;

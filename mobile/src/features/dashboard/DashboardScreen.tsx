@@ -28,6 +28,7 @@ export function DashboardScreen() {
   const nav = useNav();
   const r = useResource<Dash>('dashboard');
   const [chart, setChart] = useState(0);
+  const setup = useResource<{ done: number; total: number; required_left: number; steps: unknown[] }>('setup');
   const d = r.data;
   const hidden = app.user?.preferences?.show_amounts === false;
 
@@ -47,6 +48,14 @@ export function DashboardScreen() {
         <H1>{t('h_welcome')}, {app.user?.name}</H1>
         <StaleNote stale={r.stale} />
       </View>
+
+      {setup.data && setup.data.steps.length > 0 && setup.data.done < setup.data.total ? (
+        <Card>
+          <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('setup_title')}</Text>
+          <Body muted>{t('setup_prog', { n: setup.data.done, m: setup.data.total })}</Body>
+          <Row testID="setupCard" icon="check" title={t('setup_go')} onPress={() => nav.push({ name: 'setup' })} />
+        </Card>
+      ) : null}
 
       {d.kind === 'family' ? (
         <Card>
