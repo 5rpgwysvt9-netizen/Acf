@@ -6,7 +6,8 @@ import { splitMenu, type MenuItem } from '../auth/menu';
 import { HomeScreen } from '../features/HomeScreen';
 import { SettingsScreen } from '../features/SettingsScreen';
 import { t } from '../i18n';
-import { Banner, Avatar, CircleButton, Sheet, Row } from '../ui/kit';
+import { PartnerBar, PARTNER_SECTIONS } from './partnerBar';
+import { Banner, Avatar, CircleButton, CountBadge, Sheet, Row } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { SyncChip } from '../ui/SyncChip';
 import { color, radius, shadow, space } from '../ui/theme';
@@ -34,7 +35,7 @@ export function Shell() {
             <Text numberOfLines={1} style={{ fontWeight: '700', color: color.ink }}>{t('brand')}</Text>
           </View>
           <SyncChip state={app.sync} onPress={() => setCurrent('settings')} />
-          <CircleButton icon="bell" label={t('notif_title')} onPress={() => undefined} dot={app.sync.failed > 0 || app.sync.expired} />
+          <CircleButton icon="bell" label={t('notif_title')} onPress={() => undefined} badge={app.notices} dot={app.sync.failed > 0 || app.sync.expired} />
           <CircleButton icon="globe" label={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} testID="langToggle" />
           <Pressable accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><Avatar name={app.user?.name} size={42} /></Pressable>
         </View>
@@ -42,6 +43,8 @@ export function Shell() {
 
       {!app.online ? <View style={{ paddingHorizontal: space.lg }}><Banner text={t('stale')} /></View> : null}
       {app.sync.expired && app.sync.waiting > 0 ? <View style={{ paddingHorizontal: space.lg, marginTop: space.sm }}><Banner kind="bad" text={t('expired_bar')} /></View> : null}
+
+      {PARTNER_SECTIONS.includes(current) ? <PartnerBar /> : null}
 
       <View style={{ flex: 1 }}>
         {current === 'settings' ? <SettingsScreen /> : <HomeScreen section={current} onOpen={setCurrent} />}
@@ -56,6 +59,7 @@ export function Shell() {
               <Pressable key={m.id} testID={`tab-${m.id}`} accessibilityRole="tab" accessibilityLabel={label(m)} accessibilityState={{ selected: on }} onPress={() => go(m)}
                 style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? color.ink : 'transparent' }}>
                 <Icon name={m.icon} size={22} tint={on ? color.white : color.ink} />
+                {m.id === 'chat' ? <CountBadge n={app.unread} /> : null}
               </Pressable>
             );
           })}

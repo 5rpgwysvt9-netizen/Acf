@@ -1671,5 +1671,13 @@
  "wk_d_hr": "Human resources",
  "wk_d_administration": "Administration",
  "wk_h": "h",
- "wk_m": "m"
+ "wk_m": "m",
+ "dl_title": "Download for offline",
+ "dl_note": "Saves the pages you use most on this phone so they open without a connection.",
+ "dl_btn": "Download now",
+ "dl_busy": "Downloading… {done} of {total}",
+ "dl_done": "This phone is ready for offline use.",
+ "dl_partial": "Stopped early. Check the connection and try again.",
+ "dl_last": "Last downloaded",
+ "pt_choose": "Choose partner"
 }

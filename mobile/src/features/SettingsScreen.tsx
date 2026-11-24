@@ -10,6 +10,8 @@ export function SettingsScreen() {
   const app = useApp();
   const [items, setItems] = useState<OutboxItem[]>([]);
   const [pwOpen, setPwOpen] = useState(false);
+  const [dl, setDl] = useState<{ done: number; total: number } | null>(null);
+  const [dlMsg, setDlMsg] = useState('');
   const [devices, setDevices] = useState<{ id: number; name: string; current?: boolean }[]>([]);
   const [sessions, setSessions] = useState<{ id: number; device: string; current?: boolean; last_used?: string }[]>([]);
 
@@ -24,6 +26,12 @@ export function SettingsScreen() {
   useEffect(() => { void load(); }, [load, app.sync.waiting, app.sync.failed]);
 
   const last = app.sync.lastSync ? new Date(app.sync.lastSync).toLocaleString(locale()) : t('set_never');
+
+  async function download() {
+    setDlMsg(''); setDl({ done: 0, total: 1 });
+    const ok = await app.downloadForOffline((done, total) => setDl({ done, total }));
+    setDl(null); setDlMsg(t(ok ? 'dl_done' : 'dl_partial'));
+  }
 
   function signOut() {
     const unsent = app.sync.waiting + app.sync.failed;
@@ -59,6 +67,14 @@ export function SettingsScreen() {
           </View>
         ))}
         <Button title={t('retry')} onPress={() => void app.engine.sync()} disabled={!app.online} />
+      </Card>
+
+      <Card>
+        <Text style={{ fontWeight: '700', color: color.ink, fontSize: 18 }}>{t('dl_title')}</Text>
+        <Body muted>{t('dl_note')}</Body>
+        <Row title={t('dl_last')} subtitle={app.lastDownload ? new Date(app.lastDownload).toLocaleString(locale()) : t('set_never')} />
+        {dlMsg ? <Banner kind={dlMsg === t('dl_done') ? 'info' : 'bad'} text={dlMsg} /> : null}
+        <Button testID="downloadOffline" title={dl ? t('dl_busy', { done: dl.done, total: dl.total }) : t('dl_btn')} onPress={() => void download()} busy={!!dl} disabled={!app.online} />
       </Card>
 
       <Card>

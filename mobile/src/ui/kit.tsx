@@ -35,13 +35,20 @@ export function Button({ title, onPress, kind = 'main', busy, disabled, testID }
   );
 }
 
-export function CircleButton({ icon, onPress, label, dot, testID }: { icon: string; onPress: () => void; label: string; dot?: boolean; testID?: string }) {
+export function CircleButton({ icon, onPress, label, dot, badge, testID }: { icon: string; onPress: () => void; label: string; dot?: boolean; badge?: number; testID?: string }) {
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={s.circle}>
       <Icon name={icon} size={20} />
-      {dot ? <View style={s.dot} /> : null}
+      {dot && !badge ? <View style={s.dot} /> : null}
+      {badge ? <CountBadge n={badge} /> : null}
     </Pressable>
   );
+}
+
+/** Red count pill (99+ above 99), as the PWA's .nbadge. */
+export function CountBadge({ n, style }: { n: number; style?: StyleProp<ViewStyle> }) {
+  if (!n) return null;
+  return <View style={[s.badge, style]}><Text style={s.badgeText}>{n > 99 ? '99+' : String(n)}</Text></View>;
 }
 
 export function Field({ label, error, ...rest }: { label: string; error?: string } & TextInputProps) {
@@ -138,6 +145,8 @@ const s = StyleSheet.create({
   btnText: { fontSize: 16, fontWeight: '700' },
   circle: { width: 42, height: 42, borderRadius: 21, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', ...shadow },
   dot: { position: 'absolute', top: 8, end: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: color.dot },
+  badge: { position: 'absolute', top: -2, end: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: color.dot, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: color.white, fontSize: 11, fontWeight: '700' },
   label: { fontSize: 14, fontWeight: '600', color: color.ink, marginBottom: 6 },
   input: { minHeight: 48, borderRadius: radius.sm, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, paddingHorizontal: 14, fontSize: 16, color: color.ink },
   err: { color: color.danger, fontSize: 13, marginTop: 4 },

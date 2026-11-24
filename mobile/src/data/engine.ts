@@ -141,20 +141,25 @@ export class Engine {
     return { data, meta: r.meta, stale, at: r.at };
   }
 
-  /** Quietly saves pages so they open offline later. Stops on 429. Skips copies newer than maxAge. */
-  async prefetch(paths: string[], maxAge = 600000) {
+  /** Quietly saves pages so they open offline later. Stops on 429. Skips copies newer than maxAge. Reports progress as (done, total). */
+  async prefetch(paths: string[], maxAge = 600000, onProgress?: (done: number, total: number) => void): Promise<{ saved: number; stopped: boolean }> {
     const u = this.d.getUser();
-    if (!u) return;
+    let saved = 0;
+    if (!u) return { saved, stopped: true };
+    let i = 0;
     for (const p of paths) {
-      if (!this.d.isOnline()) return;
+      if (!this.d.isOnline()) return { saved, stopped: true };
       const c = await this.d.store.cacheGet(u.id, this.d.getPartner(), p);
-      if (c && this.now() - c.at < maxAge) continue;
-      try {
-        const res = await this.d.request('GET', p);
-        if (res.status === 429) return;
-        if (res.ok && res.json) await this.d.store.cachePut(u.id, this.d.getPartner(), p, { at: this.now(), payload: { data: res.json.data, meta: res.json.meta || {} } });
-      } catch { /* quiet */ }
+      if (!c || this.now() - c.at >= maxAge) {
+        try {
+          const res = await this.d.request('GET', p);
+          if (res.status === 429) return { saved, stopped: true };
+          if (res.ok && res.json) { await this.d.store.cachePut(u.id, this.d.getPartner(), p, { at: this.now(), payload: { data: res.json.data, meta: res.json.meta || {} } }); saved++; }
+        } catch { /* quiet */ }
+      }
+      onProgress?.(++i, paths.length);
     }
+    return { saved, stopped: false };
   }
 
   /* ---------- writes ---------- */

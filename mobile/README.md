@@ -17,8 +17,9 @@ Checks: `npm run typecheck && npm run lint && npm test`.
 - `src/api/client.ts` headers (Bearer, X-Device-Token, X-Partner, Idempotency-Key), 9 s timeout, non-JSON (WAF) safe.
 - `src/data/connectivity.ts` NetInfo + reachability probe. `src/data/session.ts` token in SecureStore, Remember me.
 - Screens: Login, first-login password (Welcome), new-device sheet, Settings (language EN/AR, outbox with Try again/Discard, password, devices, sessions, sign out with unsent warning).
+- Partner bar ("Working in …", chooser sheet, paused note), bell count (polled every 20 s) and chat badge (every 45 s), Settings > "Download for offline" with progress.
 - Shell: top bar, sync chip, offline/expired banners, role-filtered floating tab bar + More sheet (from permissions, never roles).
 - Design tokens + UI kit (`src/ui`), 44 PWA icons, English/Arabic strings copied from the handoff.
 
 ## Not done yet (by phase)
-Partner chip/chooser, notification bell + unread polling, biometrics, tablet rail, prefetch/"Download for offline", all feature screens (Phase 2+).
+Biometric unlock, tablet rail, notification list screen (the bell shows the count; tapping it does nothing yet), sounds, all feature screens (Phase 2+).
