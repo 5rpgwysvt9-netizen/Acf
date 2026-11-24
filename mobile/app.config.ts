@@ -24,6 +24,7 @@ const config: ExpoConfig = {
     ['expo-image-picker', { photosPermission: false, cameraPermission: 'ACF Staff uses the camera to take the orphan\'s photo.', microphonePermission: false }],
     ['expo-splash-screen', { image: './assets/icon-512.png', backgroundColor: '#f2f3ef', imageWidth: 160 }],
   ],
+  extra: { eas: { projectId: 'e65bb069-1b40-43c8-a0a6-7224487a79a4' } },
   // EXPO_PUBLIC_API_BASE is read at build time (see src/config.ts). Never commit a real server URL or any secret.
 };
 export default config;
