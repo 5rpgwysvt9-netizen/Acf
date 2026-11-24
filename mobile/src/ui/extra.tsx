@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useApp } from '../app/runtime';
 import { isRTL, t } from '../i18n';
 import { Icon } from './Icon';
@@ -49,6 +49,20 @@ export function Segmented({ options, value, onChange }: { options: string[]; val
         </Pressable>
       ))}
     </View>
+  );
+}
+
+/** A row of pill buttons that scrolls sideways (months, scope, areas): the chosen one is black. */
+export function PillRow({ items, value, onChange }: { items: { k: string; label: string }[]; value: string; onChange: (k: string) => void }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} accessibilityRole="tablist">
+      {items.map((i) => (
+        <Pressable key={i.k} accessibilityRole="tab" accessibilityState={{ selected: i.k === value }} onPress={() => onChange(i.k)}
+          style={[s.pill, i.k === value && { backgroundColor: color.ink }]}>
+          <Text style={{ color: i.k === value ? color.white : color.ink, fontWeight: '600', fontSize: 14 }}>{i.label}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -137,6 +151,7 @@ const s = StyleSheet.create({
   circle: { width: 42, height: 42, borderRadius: 21, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', ...shadow },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.card, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, paddingHorizontal: 16 },
   sdot: { position: 'absolute', top: 8, end: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: color.dot },
+  pill: { paddingHorizontal: 16, minHeight: 38, borderRadius: radius.pill, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
   seg: { flexDirection: 'row', backgroundColor: color.fill, borderRadius: radius.pill, padding: 3, alignSelf: 'flex-start', gap: 2 },
   segItem: { paddingHorizontal: 14, minHeight: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   bubble: { position: 'absolute', top: 0, backgroundColor: color.ink, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },

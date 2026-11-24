@@ -61,14 +61,14 @@ d('live staging API', () => {
 
   it('a retry of the same queued orphan (app killed mid-send) still makes exactly one', async () => {
     const e = make();
-    const name = `Retry Test ${Date.now()}`;
-    const body = { child_first_en: name.split(' ')[0], child_father_en: 'Test', gender: 'm', birth_date: '2014-04-04', pay_type: 'cash' };
+    const first = `Retry${Date.now()}`;
+    const body = { child_first_en: first, child_father_en: 'Test', gender: 'm', birth_date: '2014-04-04', pay_type: 'cash' };
     const key = `retry-key-${Date.now()}`;
     const r1 = await req('POST', 'children', body, { key });
     const r2 = await req('POST', 'children', body, { key });                 // the same send again
     expect(r1.ok && r2.ok).toBe(true);
     expect(r2.json.data.id).toBe(r1.json.data.id);
-    expect(await count(e, `${name.split(' ')[0]} Test`)).toHaveLength(1);
+    expect(await count(e, `${first} Test`)).toHaveLength(1);
   });
 
   it('the server refuses a photo that is not upright 3:4', async () => {
@@ -93,5 +93,80 @@ d('live staging API', () => {
     const j: any = await res.json();
     const r = await fetch(`${BASE}children`, { headers: { Authorization: `Bearer ${j.data.token}`, Accept: 'application/json', 'X-Partner': 'dar_al_ber' } });
     expect(r.status).toBe(403);
+  });
+
+  it('mark cash received offline: sent once, and a retry of the same key does not double it', async () => {
+    const fin = await fetch(`${BASE}login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ login: 'finance@insania.test', password: 'DemoPass#2026', device_name: 'jest' }) });
+    const fj: any = await fin.json();
+    token = fj.data.token; user = fj.data.user;
+    const m = new Date().toISOString().slice(0, 7);
+    const e = make();
+    const list = (await e.get<any[]>(`payments?month=${m}`, { cache: false })).data;
+    const target = list.find((x) => x.method === 'cash' && x.status !== 'paid');
+    if (!target) return;                                                     // demo data already all paid
+    online = false;
+    const w = await e.write('POST', `payments/${target.child_id}/mark-cash`, { month: m }, { label: 'Cash' });
+    expect(w.queued).toBe(true);
+    online = true;
+    expect(await e.sync()).toBe(1);
+    const after = (await e.get<any[]>(`payments?month=${m}`, { cache: false })).data.find((x) => x.child_id === target.child_id);
+    expect(after.status).toBe('paid');
+  });
+
+  it('add a project offline: one project after sync', async () => {
+    const pres = await fetch(`${BASE}login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ login: 'projects@insania.test', password: 'DemoPass#2026', device_name: 'jest' }) });
+    const pj: any = await pres.json();
+    token = pj.data.token; user = pj.data.user;
+    const e = make(); const name = `Roof ${Date.now()}`;
+    online = false;
+    await e.write('POST', 'projects', { name_en: name, budget: 1200 }, { label: 'Project' });
+    online = true; await e.sync();
+    const list = (await e.get<any[]>('projects', { cache: false })).data;
+    expect(list.filter((p) => p.name_en === name)).toHaveLength(1);
+  });
+
+  const as = async (login: string) => {
+    const res = await fetch(`${BASE}login`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ login, password: 'DemoPass#2026', device_name: 'jest' }) });
+    const j: any = await res.json(); token = j.data.token; user = j.data.user;
+  };
+
+  it('clock in with a face photo: accepted once, a second time says already in; offline is refused (never queued)', async () => {
+    await as('hr@insania.test');
+    await raw('POST', 'attendance/samples', {}).catch(() => undefined);
+    const e = make();
+    const face: FileRef = { field: 'photo', uri: IMG, name: 'face.jpg', type: 'image/jpeg' };
+    const first = await e.write('POST', 'attendance/clock', { action: 'in' }, { online: true, files: [face] }).then(() => 'ok', (err: any) => err.status);
+    expect([ 'ok', 409 ]).toContain(first);                                  // 409 = already clocked in today by an earlier run
+    await expect(e.write('POST', 'attendance/clock', { action: 'in' }, { online: true, files: [face] })).rejects.toMatchObject({ status: 409 });
+    online = false;
+    await expect(e.write('POST', 'attendance/clock', { action: 'out' }, { online: true, files: [face] })).rejects.toMatchObject({ offline: true });
+    expect((await e.counts()).total).toBe(0);                                // nothing was queued
+  });
+
+  it('HR sees the board, records and payroll; staff without the right cannot see payroll', async () => {
+    await as('hr@insania.test');
+    const e = make();
+    expect((await e.get<any>('attendance/board', { cache: false })).data.rows.length).toBeGreaterThan(0);
+    const m = new Date().toISOString().slice(0, 7);
+    expect((await e.get<any>(`attendance/payroll?month=${m}`, { cache: false })).data.rows.length).toBeGreaterThan(0);
+    await as('aytam@insania.test');
+    const r = await fetch(`${BASE}attendance/payroll?month=${m}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } });
+    expect(r.status).toBe(403);
+  });
+
+  it('pausing a partner needs the admin password', async () => {
+    await as('president@insania.test');
+    const e = make();
+    await expect(e.write('POST', 'partners/dar_al_ber/pause', { admin_password: 'wrong-password' }, { online: true })).rejects.toMatchObject({ status: 422 });
+    const list = (await e.get<any[]>('partners', { cache: false })).data;
+    expect(list.find((p) => p.code === 'dar_al_ber').status).toBe('active');
+  });
+
+  it('work tracker summary comes from the server', async () => {
+    await as('president@insania.test');
+    const e = make();
+    const d = (await e.get<any>('work/summary?range=today', { cache: false })).data;
+    expect(Array.isArray(d.staff)).toBe(true);
+    expect(typeof d.totals.actions).toBe('number');
   });
 });

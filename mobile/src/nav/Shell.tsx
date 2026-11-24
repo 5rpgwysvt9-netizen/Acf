@@ -5,8 +5,15 @@ import { useApp } from '../app/runtime';
 import { splitMenu, type MenuItem } from '../auth/menu';
 import { ApplicationScreen } from '../features/applications/ApplicationScreen';
 import { ApplicationsScreen } from '../features/applications/ApplicationsScreen';
+import { AttendanceScreen } from '../features/attendance/AttendanceScreen';
+import { AuditScreen } from '../features/audit/AuditScreen';
 import { DashboardScreen } from '../features/dashboard/DashboardScreen';
 import { DepartmentsScreen, PartnerScreen } from '../features/departments/DepartmentsScreen';
+import { PartnersScreen } from '../features/partners/PartnersScreen';
+import { WorkScreen } from '../features/work/WorkScreen';
+import { PaymentsScreen } from '../features/money/PaymentsScreen';
+import { ReportsScreen } from '../features/money/ReportsScreen';
+import { ProjectsScreen } from '../features/projects/ProjectsScreen';
 import { FamilyScreen } from '../features/family/FamilyScreen';
 import { HomeScreen } from '../features/HomeScreen';
 import { OrphanFormScreen } from '../features/orphans/OrphanFormScreen';
@@ -39,6 +46,13 @@ function Section({ id, open }: { id: string; open: (id: string) => void }) {
     case 'departments': return <DepartmentsScreen />;
     case 'applications': return <ApplicationsScreen />;
     case 'family': return <FamilyScreen />;
+    case 'payments': return <PaymentsScreen />;
+    case 'projects': return <ProjectsScreen />;
+    case 'reports': return <ReportsScreen />;
+    case 'audit': return <AuditScreen />;
+    case 'attendance': return <AttendanceScreen />;
+    case 'work': return <WorkScreen />;
+    case 'partners': return <PartnersScreen />;
     case 'settings': return <SettingsScreen />;
     default: return <HomeScreen section={id} onOpen={open} />;   // later phases
   }

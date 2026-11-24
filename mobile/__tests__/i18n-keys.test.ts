@@ -20,6 +20,18 @@ describe('text keys', () => {
   for (const k of ['birth_certificate', 'father_death_certificate', 'school_record', 'guardian_id', 'case_study']) used.add(`d_${k}`);
   for (const k of ['active', 'pending', 'ended', 'good', 'needs_followup', 'all']) used.add(k);
   for (const k of ['active', 'paused', 'not_setup']) used.add(`pt_s_${k}`);
+  const fam = (prefix: string, items: string[]) => items.forEach((i) => used.add(`${prefix}${i}`));
+  fam('st_', ['present', 'late', 'absent', 'leave', 'pending', 'leave_unpaid', 'rest', 'before', 'upcoming', 'holiday', 'excused']);
+  fam('tb_', ['today', 'records', 'people', 'payroll', 'setup']);
+  fam('wd', ['1', '2', '3', '4', '5', '6', '7']);
+  fam('at_s_', ['present', 'absent', 'excused', 'clear']);
+  fam('lv_', ['annual', 'sick', 'emergency', 'unpaid', 'other', 'paid', 'unp']);
+  fam('c_', ['present', 'late', 'absent', 'leave', 'pending']);
+  fam('wk_s_', ['active', 'recent', 'away', 'never']);
+  fam('wk_a_', ['orphans', 'finance', 'projects', 'education', 'attendance', 'chat', 'website', 'accounts', 'other']);
+  fam('wk_d_', ['aytam', 'finance', 'projects', 'relief', 'education', 'hr', 'administration']);
+  fam('au_', ['all', 'security', 'accounts', 'orphans', 'finance', 'projects', 'education', 'website', 'chat', 'attendance', 'system']);
+  fam('wk_', ['today', 'week', 'month']);
   it('exist in English', () => expect([...used].filter((k) => !(k in en))).toEqual([]));
   it('exist in Arabic', () => expect([...used].filter((k) => !(k in ar))).toEqual([]));
 });
