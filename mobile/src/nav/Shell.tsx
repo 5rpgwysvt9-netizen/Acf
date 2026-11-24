@@ -14,6 +14,11 @@ import { WorkScreen } from '../features/work/WorkScreen';
 import { PaymentsScreen } from '../features/money/PaymentsScreen';
 import { ReportsScreen } from '../features/money/ReportsScreen';
 import { ProjectsScreen } from '../features/projects/ProjectsScreen';
+import { CurriculumScreen } from '../features/education/CurriculumScreen';
+import { EduNewScreen } from '../features/education/EduNewScreen';
+import { EducationScreen } from '../features/education/EducationScreen';
+import { PlaceScreen } from '../features/education/PlaceScreen';
+import { TeacherScreen } from '../features/education/TeacherScreen';
 import { FamilyScreen } from '../features/family/FamilyScreen';
 import { HomeScreen } from '../features/HomeScreen';
 import { OrphanFormScreen } from '../features/orphans/OrphanFormScreen';
@@ -37,6 +42,11 @@ function RouteView({ route }: { route: Route }) {
     case 'person': return <PersonScreen id={route.id} />;
     case 'orphanForm': return <OrphanFormScreen id={route.id} />;
     case 'application': return <ApplicationScreen id={route.id} />;
+    case 'education': return <EducationScreen />;
+    case 'eduNew': return <EduNewScreen kind={route.kind} />;
+    case 'teacher': return <TeacherScreen id={route.id} />;
+    case 'place': return <PlaceScreen id={route.id} />;
+    case 'curriculum': return <CurriculumScreen id={route.id} />;
   }
 }
 

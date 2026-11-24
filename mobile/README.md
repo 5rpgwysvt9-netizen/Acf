@@ -1,6 +1,6 @@
 # ACF Staff app (Expo / React Native)
 
-Phases 0, 1 and 2 of `handoff/docs/09-build-plan.md`. Lives in `mobile/` of this repo for now; it is self-contained
+Phases 0, 1, 2 and 3 of `handoff/docs/09-build-plan.md`. Lives in `mobile/` of this repo for now; it is self-contained
 (its own `package.json`, CI in `.github/workflows/mobile.yml`) so it can be moved to its own repo with `git subtree split -P mobile`.
 The `handoff/` reference package (docs, PWA source, screenshots) is **not** committed here; `CLAUDE.md` refers to it.
 
@@ -29,7 +29,15 @@ Live check against a STAGING API with demo data (never production): `ACF_STAGING
 - Photos are cut to upright 3:4 on the phone (top kept), checked in a preview, kept in private storage and queued as a multipart upload that waits for the new orphan's id (`path: children/{id}/photos`, `after`).
 - Applications queue, review, approve into an orphan, reject (needs a connection). Family screen.
 
+## Phase 3 (programmes and money)
+- **Money:** Payments (months, scope, mark cash received offline with an instant change), Reports (summary, CSV shared from the phone), Projects (list, add offline), Activity log.
+- **Attendance:** my day with the server clock and a front-camera face photo, the office board, records with HR corrections (photos shown), people (shift, days, pay, linked account, face enrolment), payroll (CSV), leaves, holidays, sample data.
+- **Partners** (pause/resume with your password, report form PDF upload), **Work tracker**.
+- **Education** (online): teachers with contract state, add/renew contracts, salaries (generate, mark paid), progress ticks, institutions, curricula with units.
+- Clocking in/out is **online only on purpose**: the server takes the time from its own clock, so a queued clock-in would get the wrong time. Education, Attendance, Partners, Work and the Activity log are online only, as in the PWA.
+
 ## Not done yet (by phase)
 Biometric unlock, tablet rail, notification list screen (the bell shows the count; tapping it does nothing yet), sounds.
-Phase 2 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), date fields are typed as YYYY-MM-DD (no calendar picker yet).
-Other sections (Attendance, Work, Payments, Projects, Chat, …) still show a placeholder until their phase.
+Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), date fields are typed as YYYY-MM-DD (no calendar picker yet).
+Phase 3 gaps: sharing a payment/project/report as a chat card (Phase 4), the application link card and the partners' apply links (need the website address), the Dubai Charity logo (SVG, shown as initials), date and time fields are typed (YYYY-MM-DD, HH:MM), no PDF button on Reports (the PWA only says it is coming).
+Chat, Files, Accounts, Website, System, Security and Updates still show a placeholder until their phase.

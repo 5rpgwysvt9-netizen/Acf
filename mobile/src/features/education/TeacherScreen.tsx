@@ -1,0 +1,129 @@
+import React, { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { useApp } from '../../app/runtime';
+import { useResource } from '../../data/useResource';
+import { getLang, t } from '../../i18n';
+import { useNav } from '../../nav/stack';
+import { BackBar, Loading } from '../../ui/extra';
+import { Banner, Body, Button, Card, Chip, Field, Row, Sheet } from '../../ui/kit';
+import { toast } from '../../ui/toast';
+import { color, space } from '../../ui/theme';
+import { SCHEMA } from './fields';
+import { ContractChip, FieldRows, useDyn } from './kit';
+
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const day = (d: string, lang: string) => new Date(`${d}T00:00:00`).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const monthLabel = (m: string, lang: string) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', { month: 'long', year: 'numeric' }); };
+
+/** A teacher: details (tap to edit), where and what, contract (renew), salaries (mark paid) and curriculum progress (tick units). Needs a connection. */
+export function TeacherScreen({ id }: { id: number }) {
+  const app = useApp();
+  const nav = useNav();
+  const lang = getLang();
+  const dyn = useDyn();
+  const r = useResource<any>(`edu/teachers/${id}`, { cache: false });
+  const [renew, setRenew] = useState(false);
+  const d = r.data;
+  const can = app.can('education.manage');
+  if (!d) return <View style={{ flex: 1 }}><BackBar title={t('tp_title')} onBack={nav.pop} />{r.loading ? <Loading /> : <Banner kind="bad" text={app.online ? r.error ?? '' : t('edu_conn')} />}</View>;
+  const name = lang === 'ar' && d.name_ar ? d.name_ar : d.name_en;
+  const hidden = app.user?.preferences?.show_amounts === false;
+  const php = (n: number) => (hidden ? '••••' : `PHP ${Number(n || 0).toLocaleString('en-US')}`);
+  const c = d.contract;
+  const fail = (e: any) => toast(e?.offline ? t('edu_conn') : e?.message ?? '');
+  const put = async (path: string, body: unknown) => { try { await app.engine.write('PUT', path, body, { online: true }); r.reload(); } catch (e) { fail(e); } };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <BackBar title={d.ref} onBack={nav.pop} />
+      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+        <Card>
+          <Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{name}</Text>
+          {d.name_ar && lang !== 'ar' ? <Text style={{ color: color.text, writingDirection: 'rtl', textAlign: 'left' }}>{d.name_ar}</Text> : null}
+          <Text style={{ color: color.muted }}>{d.ref}{d.institution ? ` · ${d.institution}` : ''}</Text>
+          <View style={{ flexDirection: 'row', marginTop: space.sm }}><ContractChip state={d.contract_state} days={d.days_left} /></View>
+        </Card>
+
+        <Card><Text style={H}>{t('tp_info')}</Text><FieldRows fields={SCHEMA.teacher} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} /></Card>
+        <Card><Text style={H}>{t('tp_assign')}</Text><FieldRows fields={SCHEMA.assign} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} /></Card>
+
+        <Card>
+          <Text style={H}>{t('tp_contract')}</Text>
+          {c ? (
+            <>
+              <Row title={t('tp_state')} trailing={<ContractChip state={d.contract_state} days={d.days_left} />} subtitle={d.contract_state === 'active' ? t('tp_left', { n: c.days_left }) : undefined} />
+              <Row title={t('tp_start')} subtitle={day(c.start_date, lang)} />
+              <Row title={t('tp_end')} subtitle={day(c.end_date, lang)} />
+              {d.can_salary ? <Row title={t('tp_salary')} subtitle={php(c.monthly_salary)} /> : null}
+            </>
+          ) : null}
+          {can ? <Button testID="renew" kind="ghost" title={t(c ? 'tp_renew' : 'tp_new')} onPress={() => setRenew(true)} /> : null}
+          {d.contracts.length > 1 ? (
+            <>
+              <Text style={{ fontWeight: '700', color: color.ink, marginTop: space.md }}>{t('tp_hist')}</Text>
+              {d.contracts.slice(1).map((x: any) => <Row key={x.id ?? x.start_date} title={`${day(x.start_date, lang)} → ${day(x.end_date, lang)}`} subtitle={d.can_salary ? php(x.monthly_salary) : undefined} />)}
+            </>
+          ) : null}
+        </Card>
+
+        {d.can_salary ? (
+          <Card>
+            <Text style={H}>{t('tp_sal')}</Text>
+            {(d.salaries ?? []).length === 0 ? <Body muted>{t('tp_sal_none')}</Body> : d.salaries.map((s: any) => {
+              const paid = s.status === 'paid';
+              return <Row key={s.month} title={monthLabel(s.month, lang)} subtitle={`${php(s.amount)} · ${t(s.method === 'bank' ? 'tp_bank' : 'tp_cash')}`}
+                trailing={<Button kind={paid ? 'ghost' : 'main'} title={t(paid ? 'tp_undo' : 'tp_mark')} onPress={() => void put(`edu/teachers/${id}/salaries/${s.month}`, { status: paid ? 'pending' : 'paid' })} />} />;
+            })}
+            {can && c ? <Button kind="ghost" title={t('tp_add_month')} onPress={() => void put(`edu/teachers/${id}/salaries/${today().slice(0, 7)}`, { status: 'pending' })} /> : null}
+          </Card>
+        ) : null}
+
+        <Card>
+          <Text style={H}>{t('tp_prog')}</Text>
+          {!d.curriculum ? <Body muted>{t('tp_none')}</Body> : (
+            <>
+              <Body muted>{t('tp_prog_of', { d: d.curriculum.units.filter((u: any) => u.done).length, n: d.curriculum.units.length })}</Body>
+              {d.curriculum.units.map((u: any) => (
+                <Row key={u.id} title={lang === 'ar' && u.title_ar ? u.title_ar : u.title_en} trailing={<Chip text={u.done ? '✓' : '·'} kind={u.done ? 'ok' : 'default'} />}
+                  onPress={can ? () => void put(`edu/teachers/${id}/progress/${u.id}`, { done: !u.done }) : undefined} />
+              ))}
+            </>
+          )}
+        </Card>
+      </ScrollView>
+      {renew ? <RenewSheet id={id} current={c} canSalary={!!d.can_salary} onClose={() => setRenew(false)} onSaved={() => { setRenew(false); toast(t('tp_contract_saved')); r.reload(); }} /> : null}
+    </View>
+  );
+}
+const H = { fontSize: 18, fontWeight: '700' as const, color: color.ink };
+
+function RenewSheet({ id, current, canSalary, onClose, onSaved }: { id: number; current: any; canSalary: boolean; onClose: () => void; onSaved: () => void }) {
+  const app = useApp();
+  const [start, setStart] = useState(current && current.end_date >= today() ? '' : today());
+  const [months, setMonths] = useState('6');
+  const [salary, setSalary] = useState(current ? String(current.monthly_salary) : '');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function go() {
+    setMsg(''); setBusy(true);
+    const body: Record<string, unknown> = {};
+    if (start) body.start_date = start;
+    if (parseInt(months, 10)) body.months = parseInt(months, 10);
+    if (canSalary && salary !== '') body.monthly_salary = Number(salary);
+    try { await app.engine.write('POST', `edu/teachers/${id}/contracts`, body, { online: true }); onSaved(); }
+    catch (e: any) { setBusy(false); setMsg(e?.offline ? t('edu_conn') : e?.message ?? ''); }
+  }
+  return (
+    <Sheet visible title={t(current ? 'tp_renew' : 'tp_new')} onClose={onClose}>
+      <Body muted>{t('tp_renew_note')}</Body>
+      <Field label={t('f_start')} value={start} onChangeText={setStart} placeholder="YYYY-MM-DD" />
+      <Field label={t('f_months')} value={months} onChangeText={(v) => setMonths(v.replace(/\D/g, ''))} keyboardType="number-pad" />
+      {canSalary ? <Field label={t('f_salary')} value={salary} onChangeText={(v) => setSalary(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" /> : null}
+      {msg ? <Banner kind="bad" text={msg} /> : null}
+      <View style={{ flexDirection: 'row', gap: space.sm }}>
+        <View style={{ flex: 1 }}><Button kind="ghost" title={t('tp_cancel')} onPress={onClose} /></View>
+        <View style={{ flex: 1 }}><Button testID="createContract" title={t('tp_create')} onPress={go} busy={busy} /></View>
+      </View>
+    </Sheet>
+  );
+}

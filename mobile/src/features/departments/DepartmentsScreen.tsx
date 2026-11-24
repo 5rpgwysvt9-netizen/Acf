@@ -47,7 +47,7 @@ export function DepartmentsScreen() {
   );
 }
 
-/** One partner's own page: its departments (Orphans now; Education arrives with the programmes phase). */
+/** One partner's own page: its departments (Orphans and Education). */
 export function PartnerScreen({ code }: { code: string }) {
   const app = useApp();
   const nav = useNav();
@@ -65,6 +65,7 @@ export function PartnerScreen({ code }: { code: string }) {
               <Text style={{ fontWeight: '700', color: color.ink }}>{t('pp_deps')}</Text>
               <Card>
                 {app.can('children.view') ? <Row icon="users" title={t('dp_aytam')} subtitle={t('dp_aytam_sub')} onPress={() => nav.push({ name: 'people' })} /> : null}
+                {app.can('education.view') ? <Row icon="book" title={t('dp_edu')} subtitle={t('dp_edu_sub')} onPress={() => nav.push({ name: 'education' })} /> : null}
               </Card>
             </>
           )}

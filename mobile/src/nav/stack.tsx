@@ -6,7 +6,12 @@ export type Route =
   | { name: 'people' }
   | { name: 'person'; id: number }
   | { name: 'orphanForm'; id?: number }
-  | { name: 'application'; id: number };
+  | { name: 'application'; id: number }
+  | { name: 'education' }
+  | { name: 'eduNew'; kind: 'teacher' | 'institution' | 'curriculum' }
+  | { name: 'teacher'; id: number }
+  | { name: 'place'; id: number }
+  | { name: 'curriculum'; id: number };
 
 export interface Nav {
   push: (r: Route) => void;

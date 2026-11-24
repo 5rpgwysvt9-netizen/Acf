@@ -169,4 +169,43 @@ d('live staging API', () => {
     expect(Array.isArray(d.staff)).toBe(true);
     expect(typeof d.totals.actions).toBe('number');
   });
+
+  it('education: add a curriculum with units, a madrasa and a teacher with a contract; tick progress; salaries', async () => {
+    await as('education@insania.test');
+    const e = make(); const stamp = Date.now();
+    const cur = (await e.write('POST', 'edu/curricula', { title_en: `Quran ${stamp}`, source: 'Dar Al Ber', units: ['Fatiha', 'An-Nas'] }, { online: true })).data;
+    const inst = (await e.write('POST', 'edu/institutions', { kind: 'madrasa', partnership: 'own', name_en: `Madrasa ${stamp}` }, { online: true })).data;
+    const tch = (await e.write('POST', 'edu/teachers', { name_en: `Teacher ${stamp}`, institution_id: inst.id, curriculum_id: cur.id, start_date: new Date().toISOString().slice(0, 10), months: 6, monthly_salary: 9500 }, { online: true })).data;
+    const d = (await e.get<any>(`edu/teachers/${tch.id}`, { cache: false })).data;
+    expect(d.contract_state).toBe('active');
+    expect(d.curriculum.units).toHaveLength(2);
+    await e.write('PUT', `edu/teachers/${tch.id}/progress/${d.curriculum.units[0].id}`, { done: true }, { online: true });
+    const m = new Date().toISOString().slice(0, 7);
+    await e.write('POST', 'edu/salaries/generate', { month: m }, { online: true });
+    await e.write('PUT', `edu/teachers/${tch.id}/salaries/${m}`, { status: 'paid' }, { online: true });
+    const after = (await e.get<any>(`edu/teachers/${tch.id}`, { cache: false })).data;
+    expect(after.curriculum.units.filter((u: any) => u.done)).toHaveLength(1);
+    expect(after.salaries.find((x: any) => x.month === m).status).toBe('paid');
+    await e.write('PATCH', `edu/teachers/${tch.id}`, { city: 'Molave' }, { online: true });
+    expect((await e.get<any>(`edu/teachers/${tch.id}`, { cache: false })).data.city).toBe('Molave');
+    online = false;
+    await expect(e.write('PATCH', `edu/teachers/${tch.id}`, { city: 'X' }, { online: true })).rejects.toMatchObject({ offline: true });
+  });
+
+  it('every demo account is offered exactly the screens the server allows it', async () => {
+    const m = new Date().toISOString().slice(0, 7);
+    const probes: [string, string][] = [['children.view', 'children'], ['payments.view', `payments?month=${m}`], ['projects.view', 'projects'], ['applications.review', 'applications'], ['audit.read', 'audit'],
+      ['attendance.manage', 'attendance/board'], ['attendance.clock', 'attendance/me'], ['work.view', 'work/summary?range=today'], ['education.view', 'edu/summary'], ['family.view_own', 'my/family']];
+    const accounts = ['president', 'aytam', 'finance', 'projects', 'education', 'hr', 'family'];
+    const wrong: string[] = [];
+    for (const a of accounts) {
+      await as(`${a}@insania.test`);
+      for (const [perm, path] of probes) {
+        const r = await fetch(`${BASE}${path}`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'X-Partner': 'dar_al_ber' } });
+        const allowed = user.permissions.includes(perm);
+        if ((r.status === 200) !== allowed && !(allowed && r.status === 422)) wrong.push(`${a} ${perm} -> ${r.status}${allowed ? ' (allowed by permissions)' : ' (not allowed)'}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
 });
