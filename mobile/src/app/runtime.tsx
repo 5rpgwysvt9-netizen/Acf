@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { clearSaved, clearTmp, downloadFile, mimeOf, removeFile, type Downloaded, type DownloadOptions } from '../data/download';
 import { addSaved, clearSavedList, listSaved, removeSavedEntry, type SavedFile } from '../data/saved';
 import * as Updates from 'expo-updates';
+import { unregisterPush } from '../features/notifications/push';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { createRequest } from '../api/client';
@@ -45,6 +46,8 @@ export interface AppApi {
   /** Unread chat messages and unread notices (polled while the app is open). */
   unread: number;
   notices: number;
+  /** Sets the bell's number (after reading notices). */
+  setNotices: (n: number) => void;
   selectPartner: (code: string) => Promise<void>;
   /** Saves the pages this person needs so they open offline. Returns false when it had to stop early (offline / rate limit). */
   downloadForOffline: (onProgress?: (done: number, total: number) => void) => Promise<boolean>;
@@ -160,7 +163,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const request = createRequest({ base: () => API_BASE, token: () => session.token, deviceToken: () => session.deviceToken, partner: () => session.partner });
     return {
       ready, lang: getLang(), user: session.user, online, sync, newDevice, engine, partner: session.partner || DEFAULT_PARTNER,
-      partners, unread, notices, lastDownload,
+      partners, unread, notices, setNotices, lastDownload,
       privateSource: (path) => ({
         uri: API_BASE.replace(/\/?$/, '/') + path.replace(/^\//, ''),
         headers: { Accept: '*/*', ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}), ...(session.deviceToken ? { 'X-Device-Token': session.deviceToken } : {}), 'X-Partner': session.partner || DEFAULT_PARTNER },
@@ -200,6 +203,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         void refreshPartnersInternal();
       },
       async signOut() {
+        if (net.online && session.token) { await unregisterPush(engine); }
         if (net.online && session.token) { try { await request('POST', 'logout', undefined, { timeout: 4000 }); } catch { /* sign out locally anyway */ } }
         await engine.wipeAll();
         clearSaved(); clearTmp(); await clearSavedList(store);   // reports, ZIPs and backups saved on this phone go with the sign-out

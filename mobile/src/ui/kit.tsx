@@ -125,7 +125,7 @@ export function Row({ title, subtitle, onPress, icon, trailing, testID }: { titl
 export function Sheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.scrim} onPress={onClose} accessibilityLabel={t('cancel')} />
+      <Pressable style={s.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('cancel')} />
       <SafeAreaView edges={['bottom']} style={s.sheet}>
         <View style={s.handle} />
         <Text style={s.sheetTitle}>{title}</Text>

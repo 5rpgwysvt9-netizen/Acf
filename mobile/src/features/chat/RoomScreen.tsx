@@ -174,7 +174,7 @@ export function RoomScreen({ id }: { id: number }) {
     return (
       <View key={p.id} testID={`pending-${p.kind}`} style={{ alignItems: 'flex-end', gap: 4 }}>
         {p.kind === 'audio' ? <View style={bubble(true)}><VoicePlayer cid={id} localUri={p.uri} ms={p.ms} peaks={p.peaks} /></View> : null}
-        {p.kind === 'image' && p.uri ? <Image source={{ uri: p.uri }} style={{ width: 200, height: 200, borderRadius: 16, opacity: 0.7 }} contentFit="cover" /> : null}
+        {p.kind === 'image' && p.uri ? <Image source={{ uri: p.uri }} style={{ width: 200, height: 200, borderRadius: 16, opacity: 0.7 }} contentFit="cover" accessibilityLabel={t('rm_photo_msg')} /> : null}
         {p.kind === 'card' ? <View style={bubble(true)}><Text style={{ color: ink(true) }}>{t('rm_share')}</Text></View> : null}
         {p.body ? <View style={[bubble(true), { opacity: 0.7 }]}><Text style={{ color: ink(true), fontSize: 16 }}>{p.body}</Text></View> : null}
         {p.status === 'failed' ? (
@@ -236,7 +236,7 @@ export function RoomScreen({ id }: { id: number }) {
 
       <Modal visible={viewer !== null} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('wk_close')} onPress={() => setViewer(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-          {viewer !== null ? <Image source={app.privateSource(`chat/conversations/${id}/messages/${viewer}/file`)} style={{ width: '100%', height: '80%' }} contentFit="contain" cachePolicy="none" /> : null}
+          {viewer !== null ? <Image source={app.privateSource(`chat/conversations/${id}/messages/${viewer}/file`)} style={{ width: '100%', height: '80%' }} contentFit="contain" cachePolicy="none" accessibilityLabel={t('rm_photo_msg')} /> : null}
         </Pressable>
       </Modal>
     </KeyboardAvoidingView>

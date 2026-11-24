@@ -9,6 +9,9 @@ import { SetupScreen } from '../features/admin/SetupScreen';
 import { SystemScreen } from '../features/admin/SystemScreen';
 import { UpdatesScreen } from '../features/admin/UpdatesScreen';
 import { SecurityScreen } from '../features/admin/SecurityScreen';
+import { NotificationsScreen, openTarget } from '../features/notifications/NotificationsScreen';
+import { targetFor } from '../features/notifications/links';
+import { onLink } from '../features/notifications/linkBus';
 import { WebsiteScreen } from '../features/website/WebsiteScreen';
 import { AccountsScreen } from '../features/admin/AccountsScreen';
 import { AttendanceScreen } from '../features/attendance/AttendanceScreen';
@@ -64,6 +67,7 @@ function RouteView({ route }: { route: Route }) {
     case 'chatInfo': return <ChatInfoScreen id={route.id} />;
     case 'report': return <ReportScreen id={route.id} />;
     case 'setup': return <SetupScreen />;
+    case 'notifications': return <NotificationsScreen />;
   }
 }
 
@@ -120,6 +124,7 @@ export function Shell() {
     const sub = BackHandler.addEventListener('hardwareBackPress', onBack);
     return () => sub.remove();
   }, [onBack]);
+  useEffect(() => onLink((url) => openTarget(nav, targetFor(url))), [nav]);
   const top = stack[stack.length - 1];
 
   return (
@@ -140,7 +145,7 @@ export function Shell() {
                   <Text numberOfLines={1} style={{ fontWeight: '700', color: color.ink }}>{t('brand')}</Text>
                 </View>
                 <SyncChip state={app.sync} onPress={() => setCurrent('settings')} />
-                <CircleButton icon="bell" label={t('notif_title')} onPress={() => undefined} badge={app.notices} dot={app.sync.failed > 0 || app.sync.expired} />
+                <CircleButton icon="bell" label={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))} testID="bell" badge={app.notices} dot={app.sync.failed > 0 || app.sync.expired} />
                 <CircleButton icon="globe" label={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} testID="langToggle" />
                 <Pressable accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><Avatar name={app.user?.name} size={42} /></Pressable>
               </View>

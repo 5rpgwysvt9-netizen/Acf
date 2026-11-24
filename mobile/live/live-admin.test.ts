@@ -3,6 +3,7 @@
  *   ACF_STAGING_API=http://127.0.0.1:8000/api/ ACF_TEST_IMG=/path/p34.jpg npm run test:live -- live-admin
  */
 import fs from 'fs';
+import { targetFor } from '../src/features/notifications/links';
 
 const BASE = process.env.ACF_STAGING_API;
 const IMG = process.env.ACF_TEST_IMG ?? '';
@@ -151,6 +152,21 @@ d('live admin API', () => {
       expect((await call('finance', 'GET', 'site')).status).toBe(403);
       expect((await call('finance', 'PUT', 'site', { content: {} })).status).toBe(403);
       expect((await call('finance', 'POST', 'site/publish', {})).status).toBe(403);
+    });
+  });
+
+  describe('notifications (Phase 7)', () => {
+    it('the list has the expected shape, every link is either understood or ignored, and read works', async () => {
+      const r = await call('president', 'GET', 'notices');
+      expect(r.status).toBe(200); expect(Array.isArray(r.data.items)).toBe(true); expect(typeof r.data.unread).toBe('number');
+      for (const n of r.data.items) { expect(['chat', 'notice']).toContain(n.kind); const t = targetFor(n.url); expect(t === null || typeof t === 'object').toBe(true); }
+      expect((await call('president', 'GET', 'notices/count')).data.total).toBeGreaterThanOrEqual(0);
+      expect((await call('president', 'POST', 'notices/read', {})).status).toBeLessThan(300);
+      expect((await call('president', 'GET', 'notices')).data.items.filter((n: any) => n.kind === 'notice' && n.unread)).toEqual([]);
+    });
+    it('the server has no push-token route yet (the app copes with that)', async () => {
+      const r = await call('president', 'POST', 'devices/push-token', { token: 'x', platform: 'android' });
+      expect([404, 405]).toContain(r.status);
     });
   });
 });

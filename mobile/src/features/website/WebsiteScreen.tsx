@@ -147,7 +147,7 @@ function Editor({ site, people, reload }: { site: any; people: { id: number; nam
           return (
             <View key={base} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: color.line, paddingTop: i ? space.sm : 0 }}>
               <Pressable testID={`item-${base}`} accessibilityRole="button" accessibilityState={{ expanded: !!open[base] }} onPress={() => setOpen((o) => ({ ...o, [base]: !o[base] }))} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 6 }}>
-                {photoOf(it.photo) ? <Image source={{ uri: photoOf(it.photo) }} style={{ width: 36, height: 36, borderRadius: 8 }} contentFit="cover" /> : null}
+                {photoOf(it.photo) ? <Image source={{ uri: photoOf(it.photo) }} style={{ width: 36, height: 36, borderRadius: 8 }} contentFit="cover" accessibilityLabel={t('ws_photo')} /> : null}
                 <Text style={{ flex: 1, fontWeight: '600', color: color.ink }}>{itemTitle(it, lang) || t('ws_untitled')}</Text>
                 {!isVisible(it) ? <Chip text="·" /> : null}
                 <View style={{ transform: [{ rotate: open[base] ? '90deg' : '0deg' }] }}><Icon name="chev" size={16} tint={color.muted} /></View>
@@ -252,7 +252,7 @@ function PostSheet({ onClose, onDone }: { onClose: () => void; onDone: () => voi
         <Field label={t('wp_t_ar')} value={f.ta} onChangeText={set('ta')} maxLength={150} />
         <Field label={t('wp_s_en')} value={f.se} onChangeText={set('se')} multiline numberOfLines={3} maxLength={600} />
         <Field label={t('wp_s_ar')} value={f.sa} onChangeText={set('sa')} multiline numberOfLines={3} maxLength={600} />
-        {photo ? <Image source={{ uri: photo.url }} style={{ width: 96, height: 96, borderRadius: radius.sm }} contentFit="cover" /> : null}
+        {photo ? <Image source={{ uri: photo.url }} style={{ width: 96, height: 96, borderRadius: radius.sm }} contentFit="cover" accessibilityLabel={t('ws_photo')} /> : null}
         <Button kind="ghost" title={t('wp_photo')} onPress={() => void pick()} />
         {m ? <Banner kind="bad" text={m} /> : null}
       </ScrollView>

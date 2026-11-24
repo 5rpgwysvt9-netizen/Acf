@@ -1,0 +1,14 @@
+# The bell opens the notification list and Back returns.
+appId: com.alinsania.app
+---
+- launchApp:
+    clearState: true
+- tapOn: { id: loginId }
+- inputText: "president@insania.test"
+- tapOn: { id: loginPassword }
+- inputText: "DemoPass#2026"
+- tapOn: { id: loginSubmit }
+- tapOn: { id: bell }
+- assertVisible: { id: back }
+- tapOn: { id: back }
+- assertVisible: { id: bell }

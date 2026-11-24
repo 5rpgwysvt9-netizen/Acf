@@ -106,7 +106,7 @@ function Wizard({ id, initial, status: initialStatus }: { id?: number; initial: 
           {!edit && step === last ? (
             <View style={{ marginTop: space.sm, gap: space.sm }}>
               <Text style={{ fontWeight: '700', color: color.ink }}>{t('sec_photos')}</Text>
-              {photo ? <Image source={{ uri: photo.uri }} style={{ width: 120, height: 160, borderRadius: 12 }} contentFit="cover" /> : null}
+              {photo ? <Image source={{ uri: photo.uri }} style={{ width: 120, height: 160, borderRadius: 12 }} contentFit="cover" accessibilityLabel={t('ws_photo')} /> : null}
               <Button kind="ghost" testID="addPhoto" title={t('p_add_photo')} onPress={() => setPicker(true)} />
             </View>
           ) : null}

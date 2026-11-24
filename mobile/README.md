@@ -58,9 +58,16 @@ Live check against a STAGING API with demo data (never production): `ACF_STAGING
 - Tested: unit/screen tests, plus `live/live-admin.test.ts` against the demo API (accounts, system, security, website, and the refusals for each role).
 
 ## Not done yet (by phase)
-Biometric unlock, tablet rail, notification list screen (the bell shows the count; tapping it does nothing yet), sounds.
+Biometric unlock, tablet rail, sounds.
 Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), date fields are typed as YYYY-MM-DD (no calendar picker yet).
 Phase 3 gaps: sharing a payment/project/report as a chat card (Phase 4), the application link card and the partners' apply links (need the website address), the Dubai Charity logo (SVG, shown as initials), date and time fields are typed (YYYY-MM-DD, HH:MM), no PDF button on Reports (the PWA only says it is coming).
 Phase 5 gaps: PDFs open in the system's viewer (no viewer inside the app), the web-only import/sheet-merge tools are left out on purpose, OCR is skipped (decision 7).
-Phase 4 gaps: notification list and push (Phase 7); cards for accounts and the landing page show their label but open nothing yet.
+Phase 4 gaps: cards for accounts and the landing page show their label but open nothing yet.
 Phase 6 gaps: the Website editor has no "Preview" / "Open public page" (needs the website address), no warning when you leave with unsaved edits, dates are typed (YYYY-MM-DD); applying an update was tested only as far as the server's refusals, since the demo has no signed patch.
+
+## Phase 7 (release)
+- **Notification list:** the bell opens it; Today / Earlier, mark one or all as read; a row opens the screen it is about (chat room, application, teacher contract, security, family …). Links the app does not know do nothing.
+- **Push (phone side):** asks permission once, sends the phone's push token to the server, opens the link of a tapped push, removes the token at sign-out. **The server part does not exist yet** (token routes and a sender, see `docs/RELEASE.md`): until then pushes cannot arrive and the app keeps working as before.
+- **Accessibility:** darker secondary text (contrast 4.9:1 on the page colour, was 3.0:1), labelled pictures and buttons, and a test that fails if a new button, text box or picture has no accessible name. Text follows the phone's size setting.
+- **Release material:** `eas.json` profiles (development, preview APK, production bundle), Maestro flows in `e2e/`, `docs/DEVICE-CHECKLIST.md`, `docs/STORE-LISTING.md` (EN/AR drafts, privacy and data-safety drafts, review notes), `docs/RELEASE.md` (what the client must provide).
+- **Not done (needs accounts or devices):** EAS builds, TestFlight, Play internal testing, store screenshots, the manual device pass, a performance pass on a real mid-range Android, running the Maestro flows.

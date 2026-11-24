@@ -84,7 +84,7 @@ export function BarChart({ bars, height = 130 }: { bars: [string, number][]; hei
       {bars.map((b, i) => {
         const h = Math.max(4, (b[1] / top) * height);
         return (
-          <Pressable key={`${i}-${b[0]}`} onPress={() => setSel(i)} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: height + 14 }}>
+          <Pressable key={`${i}-${b[0]}`} accessibilityRole="button" accessibilityLabel={`${b[0]} ${b[1]}`} onPress={() => setSel(i)} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height: height + 14 }}>
             {i === pick ? <View style={s.bubble}><Text style={s.bubbleText}>{b[1]}</Text></View> : null}
             <View style={{ width: '100%', maxWidth: 38, height: h, borderRadius: 10, backgroundColor: i === pick ? color.lime : color.lime2, opacity: i === pick ? 1 : 0.7 }} />
             <Text numberOfLines={1} style={{ fontSize: 11, color: color.muted, marginTop: 6 }}>{b[0]}</Text>

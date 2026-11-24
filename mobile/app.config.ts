@@ -17,6 +17,8 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-sqlite',
     'expo-localization',
+    ['expo-audio', { microphonePermission: 'ACF Staff uses the microphone to record voice messages in chat.' }],
+    ['expo-notifications', { icon: './assets/icon-512.png', color: '#c8f169' }],
     ['expo-image-picker', { photosPermission: false, cameraPermission: 'ACF Staff uses the camera to take the orphan\'s photo.', microphonePermission: false }],
     ['expo-splash-screen', { image: './assets/icon-512.png', backgroundColor: '#f2f3ef', imageWidth: 160 }],
   ],
