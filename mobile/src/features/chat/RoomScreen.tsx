@@ -1,0 +1,245 @@
+import * as ImageManipulator from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { Image } from 'expo-image';
+import { useApp } from '../../app/runtime';
+import { useOutbox } from '../../data/useOutbox';
+import { useResource } from '../../data/useResource';
+import { isRTL, locale, t } from '../../i18n';
+import { useNav } from '../../nav/stack';
+import { BackBar, Loading, PrivateImage, StaleNote } from '../../ui/extra';
+import { Icon } from '../../ui/Icon';
+import { Banner, Button, Chip, Row, Sheet } from '../../ui/kit';
+import { color, space } from '../../ui/theme';
+import { CardPicker } from './CardPicker';
+import { groupRuns, mergeById, pendingFor, type Msg, type Pending } from './messages';
+import { playSound } from './sound';
+import { VoicePlayer } from './VoicePlayer';
+import { VoiceRecorder, type Recorded } from './VoiceRecorder';
+
+export const THEMES: Record<string, { bg: string; fg: string }> = {
+  lime: { bg: color.lime, fg: color.ink }, ocean: { bg: '#3b82c4', fg: '#fff' }, sunset: { bg: '#f08a4b', fg: '#1b1208' },
+  rose: { bg: '#e56b8a', fg: '#fff' }, violet: { bg: '#8b6bd6', fg: '#fff' }, graphite: { bg: '#3a3d38', fg: '#fff' },
+};
+const KIND_ICON: Record<string, string> = { child: 'users', application: 'file', project: 'folder', payment: 'wallet', user: 'shield', report: 'file', site: 'globe' };
+
+/** One conversation: messages, polling every 4 s while open, send text / photo / voice / a card. Offline, what you send waits on the phone and shows as "Sending…". */
+export function RoomScreen({ id }: { id: number }) {
+  const app = useApp();
+  const nav = useNav();
+  const path = `chat/conversations/${id}/messages`;
+  const r = useResource<Msg[]>(path);
+  const [extra, setExtra] = useState<Msg[]>([]);
+  const [draft, setDraft] = useState('');
+  const [err, setErr] = useState('');
+  const [attach, setAttach] = useState(false);
+  const [kind, setKind] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+  const [viewer, setViewer] = useState<number | null>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const stick = useRef(true);
+  const outbox = useOutbox();
+  const meta = r.meta?.conversation as { type: string; title: string; other?: { id: number; name: string; role_label?: string; avatar?: string | null }; is_group: boolean; theme?: string | null } | undefined;
+  const shareable: string[] = r.meta?.shareable ?? [];
+  const msgs = useMemo(() => mergeById(r.data ?? [], extra), [r.data, extra]);
+  const pending = useMemo(() => pendingFor(outbox, id), [outbox, id]);
+  const lastId = msgs.reduce((n, m) => Math.max(n, m.id), 0);
+  const sounds = app.user?.preferences?.sounds !== false;
+  const theme = THEMES[meta?.theme ?? 'lime'] ?? THEMES.lime;
+  const title = meta ? (meta.type === 'general' ? t('chat_general') : meta.title) : '';
+
+  // new messages: every 4 seconds while the room is open and the app is in front
+  useEffect(() => {
+    if (!r.data || !app.online) return;
+    const tick = async () => {
+      if (AppState.currentState !== 'active') return;
+      try {
+        const res = await app.engine.get<Msg[]>(`${path}?after_id=${lastId}`, { cache: false });
+        const fresh = res.data.filter((m) => m.id > lastId);
+        if (!fresh.length) return;
+        setExtra((cur) => mergeById(cur, fresh));
+        void app.engine.patchCache(path, (p) => (Array.isArray(p.data) ? { ...p, data: mergeById(p.data, fresh) } : undefined));   // keep the saved history current for offline
+        playSound(fresh.some((m) => !m.mine) ? 'receive' : 'send', sounds);
+      } catch { /* the next tick tries again */ }
+    };
+    const timer = setInterval(() => void tick(), 4000);
+    return () => clearInterval(timer);
+  }, [app.engine, app.online, path, lastId, r.data, sounds]);
+
+  const onScroll = (e: { nativeEvent: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } } }) => {
+    const n = e.nativeEvent; stick.current = n.contentSize.height - n.contentOffset.y - n.layoutMeasurement.height < 160;
+  };
+  const toEnd = () => { if (stick.current) scroll.current?.scrollToEnd({ animated: false }); };
+
+  async function sendText() {
+    const text = draft.trim();
+    if (!text) return;
+    setErr(''); setDraft('');
+    try {
+      const res = await app.engine.write('POST', path, { body: text }, { label: `${title}: ${text.slice(0, 40)}` });
+      stick.current = true;
+      if (!res.queued && res.data) { setExtra((cur) => mergeById(cur, [res.data])); playSound('send', sounds); r.reload(); }
+    } catch (e: any) { setDraft(text); setErr(e?.message ?? ''); }
+  }
+  async function sendCard(card: Record<string, unknown>) {
+    setErr('');
+    try {
+      const res = await app.engine.write('POST', path, { card }, { label: `${title}: ${t(`k_${card.kind}`)}` });
+      stick.current = true;
+      if (!res.queued && res.data) { setExtra((cur) => mergeById(cur, [res.data])); r.reload(); }
+    } catch (e: any) { setErr(e?.message ?? ''); }
+  }
+  async function sendFile(file: { uri: string; name: string; type: string }, fields: Record<string, unknown>, label: string) {
+    setErr('');
+    try {
+      const kept = await app.keepFile(file.uri, file.name);
+      const res = await app.engine.write('POST', `chat/conversations/${id}/files`, fields, { label: `${title}: ${label}`, files: [{ field: 'file', uri: kept, name: file.name, type: file.type }] });
+      stick.current = true;
+      if (!res.queued && res.data) { setExtra((cur) => mergeById(cur, [res.data])); playSound('send', sounds); r.reload(); }
+    } catch (e: any) { setErr(e?.message ?? ''); }
+  }
+  async function sendPhoto(camera: boolean) {
+    setAttach(false); setErr('');
+    try {
+      const picked = camera
+        ? ((await ImagePicker.requestCameraPermissionsAsync()).granted ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 }) : null)
+        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      if (!picked || picked.canceled || !picked.assets?.[0]) return;
+      const a = picked.assets[0];
+      const ctx = ImageManipulator.ImageManipulator.manipulate(a.uri);
+      const big = Math.max(a.width, a.height) > 1600;                                  // the server keeps at most 1600 px and 4 MB
+      const img = await (big ? (a.width >= a.height ? ctx.resize({ width: 1600 }) : ctx.resize({ height: 1600 })) : ctx).renderAsync();
+      const out = await img.saveAsync({ format: ImageManipulator.SaveFormat.JPEG, compress: 0.8 });
+      const text = draft.trim();
+      if (text) setDraft('');
+      await sendFile({ uri: out.uri, name: 'photo.jpg', type: 'image/jpeg' }, { kind: 'image', ...(text ? { body: text } : {}) }, t('rm_photo_msg'));
+    } catch { setErr(t('p_photo_bad')); }
+  }
+  async function sendVoice(rec: Recorded) {
+    setRecording(false);
+    await sendFile({ uri: rec.uri, name: 'voice.m4a', type: 'audio/mp4' }, { kind: 'audio', ms: Math.round(rec.ms), ...(rec.peaks ? { peaks: rec.peaks } : {}) }, t('rm_voice_msg'));
+  }
+
+  /** Tap a person in a group to talk to them on their own. */
+  async function openDirect(userId: number) {
+    try { const res = await app.engine.write('POST', 'chat/direct', { user_id: userId }, { online: true }); nav.replace({ name: 'room', id: res.data.id }); }
+    catch (e: any) { setErr(e?.offline ? t('chat_offline') : e?.message ?? ''); }
+  }
+  function openCard(c: NonNullable<Msg['card']>) {
+    const target = c.href ? /[?&]id=(\d+)/.exec(c.href)?.[1] : undefined;
+    if (c.kind === 'child' && target) nav.push({ name: 'person', id: Number(target) });
+    else if (c.kind === 'application' && target) nav.push({ name: 'application', id: Number(target) });
+    else if (c.kind === 'project') nav.openSection('projects');
+    else if (c.kind === 'payment') nav.openSection('payments');
+    else if (c.kind === 'report') nav.openSection('reports');
+  }
+
+  const runs = groupRuns(msgs);
+  const group = meta?.type === 'group' || meta?.type === 'general';
+  const bubble = (mine: boolean) => ({ backgroundColor: mine ? theme.bg : color.card, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '86%' as const, borderWidth: mine ? 0 : 1, borderColor: color.line });
+  const ink = (mine: boolean) => (mine ? theme.fg : color.ink);
+
+  const cardView = (c: NonNullable<Msg['card']>, mine: boolean) => {
+    const live = !c.gone && c.access;
+    return (
+      <Pressable key="card" disabled={!live} onPress={() => openCard(c)} accessibilityRole={live ? 'button' : 'text'} style={[bubble(mine), { flexDirection: 'row', alignItems: 'center', gap: 8, opacity: live ? 1 : 0.7 }]}>
+        <Icon name={KIND_ICON[c.kind] || 'file'} size={20} tint={ink(mine)} />
+        <View style={{ flexShrink: 1 }}>
+          <Text style={{ fontSize: 11, color: ink(mine), opacity: 0.7 }}>{t(`k_${c.kind}`)}</Text>
+          {live && c.label ? <Text style={{ fontWeight: '700', color: ink(mine) }}>{c.label}</Text> : null}
+          {c.sub ? <Text style={{ fontSize: 12, color: ink(mine) }}>{c.sub}</Text> : null}
+          {!live ? <Text style={{ fontSize: 12, color: ink(mine) }}>{t(c.gone ? 'chat_gone' : 'chat_noaccess')}</Text> : null}
+        </View>
+      </Pressable>
+    );
+  };
+
+  function messageView(m: Msg) {
+    return (
+      <View key={m.id} style={{ gap: 4, alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
+        {m.card ? cardView(m.card, m.mine) : null}
+        {m.file?.kind === 'image' ? (
+          <Pressable testID={`img-${m.id}`} accessibilityRole="button" accessibilityLabel={t('rm_photo_msg')} onPress={() => setViewer(m.id)}>
+            <PrivateImage path={`chat/conversations/${id}/messages/${m.id}/file`} style={{ width: 200, height: 200, borderRadius: 16, overflow: 'hidden' }} />
+          </Pressable>
+        ) : null}
+        {m.file?.kind === 'audio' ? <View style={bubble(m.mine)}><VoicePlayer cid={id} id={m.id} ms={m.file.ms} peaks={m.file.peaks} /></View> : null}
+        {m.body ? <View style={bubble(m.mine)}><Text selectable style={{ color: ink(m.mine), fontSize: 16 }}>{m.body}</Text></View> : null}
+      </View>
+    );
+  }
+
+  function pendingView(p: Pending) {
+    return (
+      <View key={p.id} testID={`pending-${p.kind}`} style={{ alignItems: 'flex-end', gap: 4 }}>
+        {p.kind === 'audio' ? <View style={bubble(true)}><VoicePlayer cid={id} localUri={p.uri} ms={p.ms} peaks={p.peaks} /></View> : null}
+        {p.kind === 'image' && p.uri ? <Image source={{ uri: p.uri }} style={{ width: 200, height: 200, borderRadius: 16, opacity: 0.7 }} contentFit="cover" accessibilityLabel={t('rm_photo_msg')} /> : null}
+        {p.kind === 'card' ? <View style={bubble(true)}><Text style={{ color: ink(true) }}>{t('rm_share')}</Text></View> : null}
+        {p.body ? <View style={[bubble(true), { opacity: 0.7 }]}><Text style={{ color: ink(true), fontSize: 16 }}>{p.body}</Text></View> : null}
+        {p.status === 'failed' ? (
+          <View style={{ alignItems: 'flex-end', gap: 4 }}>
+            <Chip text={p.error || t('c_failed', { n: 1 })} kind="bad" />
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <Button kind="ghost" title={t('retry')} onPress={() => void app.engine.retry(p.id)} />
+              <Button kind="ghost" title={t('discard')} onPress={() => void app.engine.discard(p.id)} />
+            </View>
+          </View>
+        ) : <Text style={{ fontSize: 11, color: color.muted }}>{t('rm_sending')}</Text>}
+      </View>
+    );
+  }
+
+  if (!r.data) return <View style={{ flex: 1 }}><BackBar title={title || t('n_chat')} onBack={nav.pop} />{r.loading ? <Loading /> : <Banner kind="bad" text={r.error ?? t('chat_gone')} />}</View>;
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <BackBar title={title} onBack={nav.pop} action={meta?.is_group ? <Pressable testID="info" accessibilityRole="button" accessibilityLabel={t('ci_title')} onPress={() => nav.push({ name: 'chatInfo', id })}><Icon name="users" size={22} /></Pressable> : undefined} />
+      <View style={{ paddingHorizontal: space.lg }}><StaleNote stale={r.stale} /></View>
+      <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={64} onContentSizeChange={toEnd} contentContainerStyle={{ padding: space.lg, gap: space.sm }} keyboardShouldPersistTaps="handled">
+        {msgs.length === 0 && pending.length === 0 ? <Text style={{ color: color.muted, textAlign: 'center', padding: space.xl }}>{t('chat_empty')}</Text> : null}
+        {runs.map((run) => (
+          <View key={run.items[0].id} style={{ gap: 4 }}>
+            {run.time ? <Text style={{ textAlign: 'center', color: color.muted, fontSize: 12, marginVertical: 6 }}>{new Date(run.time).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Text> : null}
+            {!run.mine && group ? (
+              <Pressable testID={`dm-${run.userId}`} disabled={run.guest || !app.can('chat.use') || !app.online} accessibilityRole="button" accessibilityLabel={t('rm_dm', { n: run.user ?? '' })} onPress={() => void openDirect(run.userId)}>
+                <Text style={{ color: color.muted, fontSize: 12 }}>{run.user}</Text>
+              </Pressable>
+            ) : null}
+            {run.items.map(messageView)}
+          </View>
+        ))}
+        {pending.map(pendingView)}
+      </ScrollView>
+
+      {err ? <View style={{ paddingHorizontal: space.lg }}><Banner kind="bad" text={err} /></View> : null}
+      {recording ? <VoiceRecorder onSend={sendVoice} onClose={() => setRecording(false)} onError={setErr} /> : (
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.sm, paddingBottom: space.md }}>
+          <Pressable testID="attach" accessibilityRole="button" accessibilityLabel={t('chat_attach')} onPress={() => setAttach(true)} style={round}><Icon name="clip" size={20} /></Pressable>
+          <TextInput testID="message" value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('chat_type')} placeholderTextColor={color.muted} accessibilityLabel={t('chat_type')}
+            style={{ flex: 1, minHeight: 44, maxHeight: 130, backgroundColor: color.card, borderRadius: 22, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontSize: 16, color: color.ink, borderWidth: 1, borderColor: color.line, textAlign: isRTL() ? 'right' : 'left' }} />
+          {draft.trim() ? (
+            <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t('chat_send')} onPress={() => void sendText()} style={[round, { backgroundColor: theme.bg }]}><Icon name="send" size={20} tint={theme.fg} /></Pressable>
+          ) : (
+            <Pressable testID="mic" accessibilityRole="button" accessibilityLabel={t('rm_voice')} onPress={() => setRecording(true)} style={round}><Icon name="mic" size={20} /></Pressable>
+          )}
+        </View>
+      )}
+
+      <Sheet visible={attach} title={t('chat_attach')} onClose={() => setAttach(false)}>
+        <Row icon="camera" title={t('rm_photo_item')} subtitle={t('rm_photo_sub')} onPress={() => void sendPhoto(false)} />
+        <Row icon="camera" title={t('at_cam_file')} onPress={() => void sendPhoto(true)} />
+        {shareable.length ? <Text style={{ color: color.muted, marginTop: space.md }}>{t('rm_share')}</Text> : null}
+        {shareable.map((k) => <Row key={k} icon={KIND_ICON[k] || 'file'} title={t(`k_${k}`)} onPress={() => { setAttach(false); if (k === 'site') void sendCard({ kind: 'site' }); else setKind(k); }} />)}
+      </Sheet>
+      {kind ? <CardPicker kind={kind} onClose={() => setKind(null)} onPick={(card) => { setKind(null); void sendCard(card); }} /> : null}
+
+      <Modal visible={viewer !== null} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('wk_close')} onPress={() => setViewer(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' }}>
+          {viewer !== null ? <Image source={app.privateSource(`chat/conversations/${id}/messages/${viewer}/file`)} style={{ width: '100%', height: '80%' }} contentFit="contain" cachePolicy="none" accessibilityLabel={t('rm_photo_msg')} /> : null}
+        </Pressable>
+      </Modal>
+    </KeyboardAvoidingView>
+  );
+}
+const round = { width: 44, height: 44, borderRadius: 22, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center' as const, justifyContent: 'center' as const };

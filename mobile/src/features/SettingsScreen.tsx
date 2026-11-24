@@ -3,6 +3,7 @@ import { Alert, ScrollView, Text, View } from 'react-native';
 import { useApp } from '../app/runtime';
 import type { OutboxItem } from '../data/types';
 import { locale, t } from '../i18n';
+import { SavedFiles } from './SavedFiles';
 import { Banner, Body, Button, Card, H1, PasswordField, Row, Sheet } from '../ui/kit';
 import { color, space } from '../ui/theme';
 
@@ -68,6 +69,8 @@ export function SettingsScreen() {
         ))}
         <Button title={t('retry')} onPress={() => void app.engine.sync()} disabled={!app.online} />
       </Card>
+
+      <SavedFiles />
 
       <Card>
         <Text style={{ fontWeight: '700', color: color.ink, fontSize: 18 }}>{t('dl_title')}</Text>

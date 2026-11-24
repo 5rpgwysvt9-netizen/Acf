@@ -1,0 +1,36 @@
+import React, { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+import { useApp } from '../../app/runtime';
+import { useResource } from '../../data/useResource';
+import { getLang, locale, t } from '../../i18n';
+import { useNav } from '../../nav/stack';
+import { Empty, Loading, Segmented } from '../../ui/extra';
+import { Banner, Body, Chip, H1, Row } from '../../ui/kit';
+import { color, space } from '../../ui/theme';
+
+export interface AppRow { id: number; reference: string; status: 'new' | 'approved' | 'rejected'; name_en?: string | null; name_ar?: string | null; submitted_at?: string; photos?: number }
+const TABS = ['new', 'approved', 'rejected'] as const;
+export const appName = (a: { name_en?: string | null; name_ar?: string | null }) => (getLang() === 'ar' && a.name_ar ? a.name_ar : a.name_en || a.name_ar || '-');
+
+/** Applications from the public form: a review queue. Needs a connection (not saved on the phone). */
+export function ApplicationsScreen() {
+  const app = useApp();
+  const nav = useNav();
+  const r = useResource<{ items: AppRow[]; counts: Record<string, number> }>('applications', { cache: false });
+  const [tab, setTab] = useState(0);
+  const d = r.data;
+  const cur = TABS[tab];
+  const items = d?.items.filter((a) => a.status === cur) ?? [];
+  return (
+    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+      <View><H1>{t('ap_title')}</H1><Body muted>{t('ap_sub')}</Body></View>
+      {!app.online && !d ? <Banner text={t('need_conn')} /> : null}
+      {d ? <Segmented options={TABS.map((k) => `${t(`ap_${k}`)} (${d.counts?.[k] ?? 0})`)} value={tab} onChange={setTab} /> : null}
+      {r.loading && !d ? <Loading /> : r.error && !d ? <Empty text={r.error} /> : items.length === 0 ? <Empty text={t('ap_none')} /> : items.map((a) => (
+        <Row key={a.id} title={appName(a)} subtitle={`${a.reference} · ${a.submitted_at ? new Date(a.submitted_at).toLocaleString(locale()) : ''}${a.photos ? ` · ${t('ap_photos', { n: a.photos })}` : ''}`}
+          trailing={<Chip text={t(`ap_${a.status}`)} kind={a.status === 'new' ? 'bad' : a.status === 'approved' ? 'ok' : 'default'} />} onPress={() => nav.push({ name: 'application', id: a.id })} />
+      ))}
+      <Text style={{ color: color.muted, fontSize: 12 }}>{''}</Text>
+    </ScrollView>
+  );
+}

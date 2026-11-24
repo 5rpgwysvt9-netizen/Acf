@@ -22,6 +22,9 @@ describe('choosePartner', () => {
   });
 });
 
+const engs: Engine[] = [];
+afterEach(() => { engs.forEach((e) => e.stop()); engs.length = 0; });
+
 describe('offline download', () => {
   it('asks only for pages the person may see', () => {
     expect(offlinePaths(() => false)).toEqual(['dashboard', 'notices']);
@@ -37,6 +40,7 @@ describe('offline download', () => {
       return s === '429' ? { status: 429, ok: false, json: null, text: '' } : { status: 200, ok: true, json: { data: [path] }, text: '' };
     };
     const engine = new Engine({ store: new MemoryStore(), request, getUser: () => ({ id: 1, permissions: [] }), getPartner: () => 'dar_al_ber', isOnline: () => true, uid: () => `id${++n}abcdefgh`, debounceMs: 1e9 });
+    engs.push(engine);
     return { engine, calls };
   }
   it('saves every page and reports progress', async () => {

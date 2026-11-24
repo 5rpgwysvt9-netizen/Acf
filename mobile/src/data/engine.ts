@@ -1,5 +1,5 @@
 import type { Store } from './store';
-import { ApiError, type HttpResult, type Json, type OutboxItem, type ReadResult, type RequestFn, type SyncState, type User } from './types';
+import { ApiError, type FileRef, type HttpResult, type Json, type OutboxItem, type ReadResult, type RequestFn, type SyncState, type User } from './types';
 
 export interface EngineDeps {
   store: Store;
@@ -10,6 +10,8 @@ export interface EngineDeps {
   /** True when the server was reachable at last check (NetInfo + probe). */
   isOnline: () => boolean;
   uid: () => string;
+  /** Called when an outbox item with files is sent or discarded, so its private copies on the phone are deleted. */
+  dropFiles?: (files: FileRef[]) => Promise<void>;
   now?: () => number;
   /** Delay before syncing after a queued write (ms). Tests set 0 or never call schedule. */
   debounceMs?: number;
@@ -44,7 +46,13 @@ export interface WriteOpts {
   optimistic?: () => void | Promise<void>;
   /** Never queued: fails with "This needs an internet connection." when offline. */
   online?: boolean;
+  /** Files sent as multipart fields (kept on the phone while they wait). */
+  files?: FileRef[];
+  /** Outbox id (the `itemId` of an earlier queued write) whose new record id replaces `{id}` in `path`. */
+  after?: string;
 }
+
+export const DEPENDENCY_FAILED = 'Not sent because the item before it was not saved.';
 
 export class Engine {
   private listeners: ((s: SyncState) => void)[] = [];
@@ -92,9 +100,11 @@ export class Engine {
 
   /** Different person, sign-out, or remote sign-out: nothing of the previous user stays on the phone. */
   async wipeAll() {
+    for (const o of await this.d.store.outboxAll()) if (o.files) await this.drop(o.files);
     await this.d.store.cacheWipe();
     await this.d.store.outboxClear();
     await this.d.store.metaSet('sync', {});
+    await this.d.store.metaSet('resolved', {});
     await this.emit();
   }
 
@@ -163,21 +173,22 @@ export class Engine {
   }
 
   /* ---------- writes ---------- */
-  async write(method: string, path: string, body?: Json, opts: WriteOpts = {}): Promise<{ queued: boolean; data?: any }> {
+  async write(method: string, path: string, body?: Json, opts: WriteOpts = {}): Promise<{ queued: boolean; data?: any; itemId?: string }> {
     const key = this.d.uid();
     const u = this.d.getUser();
     const queue = async () => {
       if (!u) throw new ApiError('Not signed in.');
-      await this.d.store.outboxAdd({ id: this.d.uid(), key, userId: u.id, method, path, body, label: opts.label || path, status: 'waiting', tries: 0, at: this.now() });
+      const itemId = this.d.uid();
+      await this.d.store.outboxAdd({ id: itemId, key, userId: u.id, method, path, body, files: opts.files, after: opts.after, label: opts.label || path, status: 'waiting', tries: 0, at: this.now() });
       if (opts.optimistic) { try { await opts.optimistic(); } catch { /* cosmetic only */ } }
       await this.emit();
       this.schedule();
-      return { queued: true };
+      return { queued: true, itemId };
     };
     if (opts.online) {
       if (!this.d.isOnline()) { const e = new ApiError('This needs an internet connection.'); e.offline = true; throw e; }
       try {
-        const res = await this.d.request(method, path, body);
+        const res = await this.d.request(method, path, body, opts.files ? { files: opts.files } : undefined);
         if (!res.ok) throw failOf(res);
         return { queued: false, data: res.json?.data };
       } catch (err: any) {
@@ -186,12 +197,13 @@ export class Engine {
       }
     }
     // Offline, or other changes already wait: this one waits behind them so the order is kept.
-    if (!this.d.isOnline() || (await this.counts()).waiting > 0) return queue();
+    if (opts.after || !this.d.isOnline() || (await this.counts()).waiting > 0) return queue();
     try {
-      const res = await this.d.request(method, path, body, { key });
+      const res = await this.d.request(method, path, body, { key, files: opts.files });
       if (res.status === 401 && u) await this.markExpired(true);
       if (!res.ok) throw failOf(res);
       if (opts.optimistic) { try { await opts.optimistic(); } catch { /* cosmetic only */ } }
+      if (opts.files) await this.drop(opts.files);
       return { queued: false, data: res.json?.data };
     } catch (err: any) {
       if (err?.network) return queue();
@@ -212,11 +224,35 @@ export class Engine {
       while (!stop) {
         const item = (await this.d.store.outboxAll()).find((o) => o.userId === u.id && o.status === 'waiting');
         if (!item) break;
+        // an item that needs the id of an earlier new record (an orphan, then its photo)
+        let path = item.path;
+        if (item.after) {
+          const all = await this.d.store.outboxAll();
+          const resolved = (await this.d.store.metaGet<Record<string, number | string>>('resolved')) ?? {};
+          const parentFailed = all.some((o) => o.id === item.after);   // still in the box: it was not sent
+          const rid = resolved[item.after];
+          if (parentFailed || rid === undefined) {
+            await this.d.store.outboxUpdate(item.id, { status: 'failed', error: DEPENDENCY_FAILED });
+            continue;
+          }
+          path = path.replace('{id}', String(rid));
+        }
         let res: HttpResult;
         try {
-          res = await this.d.request(item.method, item.path, item.body, { key: item.key });
+          res = await this.d.request(item.method, path, item.body, { key: item.key, files: item.files });
         } catch { stop = true; break; }
-        if (res.ok) { await this.d.store.outboxRemove(item.id); done++; continue; }
+        if (res.ok) {
+          const waitingOnIt = (await this.d.store.outboxAll()).some((o) => o.after === item.id);
+          if (waitingOnIt && res.json?.data?.id !== undefined) {
+            const r = (await this.d.store.metaGet<Record<string, number | string>>('resolved')) ?? {};
+            r[item.id] = res.json.data.id;
+            await this.d.store.metaSet('resolved', r);
+          }
+          await this.d.store.outboxRemove(item.id);
+          if (item.files) await this.drop(item.files);
+          done++;
+          continue;
+        }
         if (res.status === 401) { await this.setMeta({ expired: true }); stop = true; break; }   // keep everything
         if (res.status === 409 && res.json?.code === 'REQUEST_IN_PROGRESS') { stop = true; break; }
         if (res.status >= 500 || res.status === 429) {
@@ -240,7 +276,18 @@ export class Engine {
     const ms = this.d.debounceMs ?? 1500;
     this.timer = setTimeout(() => { void this.sync(); }, ms);
   }
-  async discard(id: string) { await this.d.store.outboxRemove(id); await this.emit(); }
+  private async drop(files: FileRef[]) { try { await this.d.dropFiles?.(files); } catch { /* a leftover file is harmless */ } }
+  /** Changes the saved lists/profiles that start with `prefix`, so a queued change shows at once. */
+  async patchCache(prefix: string, fn: (payload: { data: any; meta: any }, path: string) => { data: any; meta: any } | undefined) {
+    const u = this.d.getUser();
+    if (u) await this.d.store.cachePatch(u.id, prefix, fn);
+  }
+  async discard(id: string) {
+    const it = (await this.d.store.outboxAll()).find((o) => o.id === id);
+    await this.d.store.outboxRemove(id);
+    if (it?.files) await this.drop(it.files);
+    await this.emit();
+  }
   async retry(id: string) {
     await this.d.store.outboxUpdate(id, { status: 'waiting', tries: 0, error: undefined });
     await this.emit();

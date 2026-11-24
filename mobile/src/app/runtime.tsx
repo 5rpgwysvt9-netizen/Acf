@@ -1,5 +1,10 @@
 import * as SecureStore from 'expo-secure-store';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import { clearSaved, clearTmp, downloadFile, mimeOf, removeFile, type Downloaded, type DownloadOptions } from '../data/download';
+import { addSaved, clearSavedList, listSaved, removeSavedEntry, type SavedFile } from '../data/saved';
 import * as Updates from 'expo-updates';
+import { unregisterPush } from '../features/notifications/push';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { createRequest } from '../api/client';
@@ -41,10 +46,22 @@ export interface AppApi {
   /** Unread chat messages and unread notices (polled while the app is open). */
   unread: number;
   notices: number;
+  /** Sets the bell's number (after reading notices). */
+  setNotices: (n: number) => void;
   selectPartner: (code: string) => Promise<void>;
   /** Saves the pages this person needs so they open offline. Returns false when it had to stop early (offline / rate limit). */
   downloadForOffline: (onProgress?: (done: number, total: number) => void) => Promise<boolean>;
   lastDownload: number | null;
+  /** Full URL + auth headers for a private image/file (fetched with the token, never saved to the gallery). */
+  privateSource: (path: string) => { uri: string; headers: Record<string, string> };
+  /** Private copy of a picked/captured file, kept until it is sent. */
+  keepFile: (uri: string, name: string) => Promise<string>;
+  /** Streams a private file to the app's own storage. Files saved on purpose are listed under Settings and open without a connection. */
+  download: (path: string, o: DownloadOptions) => Promise<Downloaded>;
+  savedFiles: () => Promise<SavedFile[]>;
+  deleteSaved: (uri: string) => Promise<void>;
+  /** Hands a file on the phone to the system's share / "Open in" sheet (the person's own choice to take it out of the app). */
+  openFile: (f: { uri: string; name: string }) => Promise<void>;
 }
 
 const Ctx = createContext<AppApi | null>(null);
@@ -81,7 +98,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (lg) setLang(lg);
       const request = createRequest({ base: () => API_BASE, token: () => session.token, deviceToken: () => session.deviceToken, partner: () => session.partner });
       const net = new Connectivity(request);
-      const engine = new Engine({ store, request, getUser: () => session.user, getPartner: () => session.partner || DEFAULT_PARTNER, isOnline: () => net.online, uid });
+      const engine = new Engine({ dropFiles: async (files) => { for (const f of files) await FileSystem.deleteAsync(f.uri, { idempotent: true }); }, store, request, getUser: () => session.user, getPartner: () => session.partner || DEFAULT_PARTNER, isOnline: () => net.online, uid });
       ref.current = { store, session, engine, net };
       off.push(engine.onChange(setSync));
       off.push(net.onChange((v) => { setOnline(v); void engine.emit(); if (v) { void engine.sync(); void refreshMeInternal(); void refreshPartnersInternal(); } }));
@@ -146,7 +163,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const request = createRequest({ base: () => API_BASE, token: () => session.token, deviceToken: () => session.deviceToken, partner: () => session.partner });
     return {
       ready, lang: getLang(), user: session.user, online, sync, newDevice, engine, partner: session.partner || DEFAULT_PARTNER,
-      partners, unread, notices, lastDownload,
+      partners, unread, notices, setNotices, lastDownload,
+      privateSource: (path) => ({
+        uri: API_BASE.replace(/\/?$/, '/') + path.replace(/^\//, ''),
+        headers: { Accept: '*/*', ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}), ...(session.deviceToken ? { 'X-Device-Token': session.deviceToken } : {}), 'X-Partner': session.partner || DEFAULT_PARTNER },
+      }),
+      async download(path, o) {
+        const src = { uri: API_BASE.replace(/\/?$/, '/') + path.replace(/^\//, ''), headers: { Accept: '*/*', ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}), ...(session.deviceToken ? { 'X-Device-Token': session.deviceToken } : {}), 'X-Partner': session.partner || DEFAULT_PARTNER } };
+        const d = await downloadFile(src, o);
+        if ((o.where ?? 'saved') === 'saved') await addSaved(store, { uri: d.uri, name: d.name, at: Date.now(), size: d.size, mime: d.mime });
+        return d;
+      },
+      savedFiles: () => listSaved(store),
+      async deleteSaved(uri) { removeFile(uri); await removeSavedEntry(store, uri); },
+      async openFile(f) { if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: mimeOf(f.name), dialogTitle: f.name }); },
+      async keepFile(uri, name) {
+        const dir = `${FileSystem.documentDirectory}outbox/`;
+        await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => undefined);
+        const to = `${dir}${Date.now()}-${name}`;
+        await FileSystem.copyAsync({ from: uri, to });
+        return to;
+      },
       can: (p) => session.can(p),
       async signIn(login, password, remember) {
         if (!net.online && !(await net.probe())) throw new ApiError(t('login_offline'));
@@ -158,7 +195,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const d = res.json.data;
         if (d.device_token) await session.setDeviceToken(d.device_token);
         const different = await session.signIn(d.token, d.user, remember);
-        if (different) await engine.wipeAll();
+        if (different) { await engine.wipeAll(); clearSaved(); clearTmp(); await clearSavedList(store); }
         await engine.markExpired(false);
         setNewDevice(d.device && !d.device.trusted ? d.device : null);
         void engine.sync();
@@ -166,8 +203,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         void refreshPartnersInternal();
       },
       async signOut() {
+        if (net.online && session.token) { await unregisterPush(engine); }
         if (net.online && session.token) { try { await request('POST', 'logout', undefined, { timeout: 4000 }); } catch { /* sign out locally anyway */ } }
         await engine.wipeAll();
+        clearSaved(); clearTmp(); await clearSavedList(store);   // reports, ZIPs and backups saved on this phone go with the sign-out
         await session.clear();
         setNewDevice(null);
         setUnread(0); setNotices(0); setPartners([]); setLastDownload(null);

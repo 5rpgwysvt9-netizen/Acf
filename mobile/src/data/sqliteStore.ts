@@ -20,10 +20,15 @@ export class SqliteStore implements Store {
         seq INTEGER PRIMARY KEY AUTOINCREMENT,
         id TEXT NOT NULL UNIQUE, key TEXT NOT NULL, user_id INTEGER NOT NULL,
         method TEXT NOT NULL, path TEXT NOT NULL, body_json TEXT, label TEXT NOT NULL,
-        status TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, error TEXT, created_at INTEGER NOT NULL
+        status TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, error TEXT, created_at INTEGER NOT NULL,
+        files_json TEXT, after_id TEXT
       );
       CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value_json TEXT NOT NULL);
     `);
+    // older installs: add the two columns once
+    const cols = await s.db.getAllAsync<{ name: string }>('PRAGMA table_info(outbox)');
+    if (!cols.some((c) => c.name === 'files_json')) await s.db.execAsync('ALTER TABLE outbox ADD COLUMN files_json TEXT');
+    if (!cols.some((c) => c.name === 'after_id')) await s.db.execAsync('ALTER TABLE outbox ADD COLUMN after_id TEXT');
     return s;
   }
 
@@ -54,20 +59,22 @@ export class SqliteStore implements Store {
   private row(r: any): OutboxItem {
     return { id: r.id, key: r.key, userId: r.user_id, method: r.method, path: r.path,
       body: r.body_json == null ? undefined : JSON.parse(r.body_json), label: r.label,
-      status: r.status, tries: r.tries, error: r.error ?? undefined, at: r.created_at };
+      status: r.status, tries: r.tries, error: r.error ?? undefined, at: r.created_at,
+      files: r.files_json ? JSON.parse(r.files_json) : undefined, after: r.after_id ?? undefined };
   }
   async outboxAll() {
     return (await this.db.getAllAsync<any>('SELECT * FROM outbox ORDER BY seq ASC')).map((r) => this.row(r));
   }
   async outboxAdd(o: OutboxItem) {
-    await this.db.runAsync('INSERT INTO outbox (id,key,user_id,method,path,body_json,label,status,tries,error,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-      o.id, o.key, o.userId, o.method, o.path, o.body === undefined ? null : JSON.stringify(o.body), o.label, o.status, o.tries, o.error ?? null, o.at);
+    await this.db.runAsync('INSERT INTO outbox (id,key,user_id,method,path,body_json,label,status,tries,error,created_at,files_json,after_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+      o.id, o.key, o.userId, o.method, o.path, o.body === undefined ? null : JSON.stringify(o.body), o.label, o.status, o.tries, o.error ?? null, o.at,
+      o.files ? JSON.stringify(o.files) : null, o.after ?? null);
   }
   async outboxUpdate(id: string, patch: Partial<OutboxItem>) {
     const cur = (await this.outboxAll()).find((o) => o.id === id);
     if (!cur) return;
     const n = { ...cur, ...patch };
-    await this.db.runAsync('UPDATE outbox SET status=?, tries=?, error=? WHERE id=?', n.status, n.tries, n.error ?? null, id);
+    await this.db.runAsync('UPDATE outbox SET status=?, tries=?, error=?, path=? WHERE id=?', n.status, n.tries, n.error ?? null, n.path, id);
   }
   async outboxRemove(id: string) {
     await this.db.runAsync('DELETE FROM outbox WHERE id=?', id);

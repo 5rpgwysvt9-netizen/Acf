@@ -1,6 +1,6 @@
 # ACF Staff app (Expo / React Native)
 
-Phases 0 and 1 of `handoff/docs/09-build-plan.md`. Lives in `mobile/` of this repo for now; it is self-contained
+Phases 0 to 5 of `handoff/docs/09-build-plan.md`. Lives in `mobile/` of this repo for now; it is self-contained
 (its own `package.json`, CI in `.github/workflows/mobile.yml`) so it can be moved to its own repo with `git subtree split -P mobile`.
 The `handoff/` reference package (docs, PWA source, screenshots) is **not** committed here; `CLAUDE.md` refers to it.
 
@@ -11,6 +11,7 @@ cp .env.example .env        # point EXPO_PUBLIC_API_BASE at a STAGING server wit
 npx expo start              # needs a dev build (expo-sqlite/secure-store) or Expo Go for a first look
 ```
 Checks: `npm run typecheck && npm run lint && npm test`.
+Live check against a STAGING API with demo data (never production): `ACF_STAGING_API=http://127.0.0.1:8000/api/ ACF_TEST_IMG=/path/upright-3x4.jpg ACF_TEST_IMG_WIDE=/path/wide.jpg npm run test:live`
 
 ## What exists
 - `src/data` offline engine: SQLite cache + outbox + meta, ordered sync with idempotency keys, 401/409/5xx/429 rules, 8-try failure, per-user wipe.
@@ -21,5 +22,52 @@ Checks: `npm run typecheck && npm run lint && npm test`.
 - Shell: top bar, sync chip, offline/expired banners, role-filtered floating tab bar + More sheet (from permissions, never roles).
 - Design tokens + UI kit (`src/ui`), 44 PWA icons, English/Arabic strings copied from the handoff.
 
+## Phase 2 (Aytam)
+- Home: cards + age/city/status charts, needs attention, latest orphans (family accounts see their own card).
+- Departments → partner → Orphans: full list saved on the phone, search (Arabic/English, any word order) and filters work offline; profile (all groups of the Dar Al Ber form, bank card with the verify switch, photos, documents, record dates).
+- Add orphan wizard (6 steps, queued offline) with an optional photo; edit all / edit one section (needs a connection, as the PWA).
+- Photos are cut to upright 3:4 on the phone (top kept), checked in a preview, kept in private storage and queued as a multipart upload that waits for the new orphan's id (`path: children/{id}/photos`, `after`).
+- Applications queue, review, approve into an orphan, reject (needs a connection). Family screen.
+
+## Phase 3 (programmes and money)
+- **Money:** Payments (months, scope, mark cash received offline with an instant change), Reports (summary, CSV shared from the phone), Projects (list, add offline), Activity log.
+- **Attendance:** my day with the server clock and a front-camera face photo, the office board, records with HR corrections (photos shown), people (shift, days, pay, linked account, face enrolment), payroll (CSV), leaves, holidays, sample data.
+- **Partners** (pause/resume with your password, report form PDF upload), **Work tracker**.
+- **Education** (online): teachers with contract state, add/renew contracts, salaries (generate, mark paid), progress ticks, institutions, curricula with units.
+- Clocking in/out is **online only on purpose**: the server takes the time from its own clock, so a queued clock-in would get the wrong time. Education, Attendance, Partners, Work and the Activity log are online only, as in the PWA.
+
+## Phase 4 (chat)
+- Conversations (General, groups, one-to-one), new chat, new group (staff, and orphans/families as guests who see only that group), group settings (name, theme, cover, members, leave).
+- Room: text, photos (up to 1600 px), voice notes, record cards (orphan, application, project, payment, account, report, landing page; the receiver opens them with their own access). New messages every 4 s while open, the list every 15 s, unread badge every 45 s. Soft send/receive sounds.
+- **Offline:** what you send waits on the phone as "Sending…", in order, with a private copy of any photo or voice file; a refused one shows why with Try again / Discard. The saved history shows offline.
+- Voice notes: mono AAC (.m4a), live level while recording, listen before sending, at most 2 minutes, 32-sign `peaks` string; played from the app's private cache folder, never the gallery.
+
+## Phase 5 (documents and reports)
+- **Orphan report (Dar Al Ber):** year, person responsible, form choices, the three texts the server writes ("Write another"; typing by hand forgets that text's code), letter counters, save, approve, and the PDF made by the server from the partner's own form. **Batch:** ZIP parts of up to 20 reports.
+- **Files (President):** folders, search, save a file, ZIP of a folder (parts), and the **backup** (your own password, every part saved on the phone).
+- **Orphan papers:** view a picture paper, or open a PDF in the system's "Open in" sheet; the temporary copy is deleted afterwards. **Orphan accounts:** all at once (in batches) or one, passwords shown once and shared as CSV, never saved.
+- Everything downloaded on purpose is streamed to the app's private folder (never the gallery) and listed under Settings > "Saved on this phone"; it opens without a connection and is removed on sign-out or when another person signs in.
+
+## Phase 6 (administration, all online-only)
+- **Accounts (President):** staff, orphan and family folders with search and paging; add (who, role, access, sign-in), edit, reset password (generated, shown once), end all sessions, switch off. The President Admin and System Admin rows are locked. Your own password confirms every change.
+- **Getting started:** the setup checklist (and the dashboard card that links to it), plus making the first Security Admin / President Admin.
+- **System (System Admin):** health and security check, organisation settings, safe limits (range-checked before sending), Cloudflare (connect, rules, level, disconnect), partner keys (shown once, copy, revoke), President Admin. Admin Maintenance sees health only.
+- **Security (System Admin):** traffic by range, countries, paths, busiest addresses, events, manual blocks (with the "this address is in use, block anyway" question), Cloudflare figures, alert settings. Refreshes every 30 s.
+- **Updates:** version, key fingerprint, history with undo; pick the signed zip and its signature (or the one-file update) from the phone's files, check, then apply. **The signing key never goes on the phone**; only the server checks signatures.
+- **Website (President):** all texts in English and Arabic, numbers, contact, projects (category, photo), team (link to a staff account), news, "Post an update", draft vs published, versions with restore. Photos are shrunk to 1600 px before upload. A saved draft stays private until you press Publish; Publish saves unsaved edits first.
+- Tested: unit/screen tests, plus `live/live-admin.test.ts` against the demo API (accounts, system, security, website, and the refusals for each role).
+
 ## Not done yet (by phase)
-Biometric unlock, tablet rail, notification list screen (the bell shows the count; tapping it does nothing yet), sounds, all feature screens (Phase 2+).
+Biometric unlock, tablet rail, sounds.
+Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), date fields are typed as YYYY-MM-DD (no calendar picker yet).
+Phase 3 gaps: sharing a payment/project/report as a chat card (Phase 4), the application link card and the partners' apply links (need the website address), the Dubai Charity logo (SVG, shown as initials), date and time fields are typed (YYYY-MM-DD, HH:MM), no PDF button on Reports (the PWA only says it is coming).
+Phase 5 gaps: PDFs open in the system's viewer (no viewer inside the app), the web-only import/sheet-merge tools are left out on purpose, OCR is skipped (decision 7).
+Phase 4 gaps: cards for accounts and the landing page show their label but open nothing yet.
+Phase 6 gaps: the Website editor has no "Preview" / "Open public page" (needs the website address), no warning when you leave with unsaved edits, dates are typed (YYYY-MM-DD); applying an update was tested only as far as the server's refusals, since the demo has no signed patch.
+
+## Phase 7 (release)
+- **Notification list:** the bell opens it; Today / Earlier, mark one or all as read; a row opens the screen it is about (chat room, application, teacher contract, security, family …). Links the app does not know do nothing.
+- **Push (phone side):** asks permission once, sends the phone's push token to the server, opens the link of a tapped push, removes the token at sign-out. **The server part does not exist yet** (token routes and a sender, see `docs/RELEASE.md`): until then pushes cannot arrive and the app keeps working as before.
+- **Accessibility:** darker secondary text (contrast 4.9:1 on the page colour, was 3.0:1), labelled pictures and buttons, and a test that fails if a new button, text box or picture has no accessible name. Text follows the phone's size setting.
+- **Release material:** `eas.json` profiles (development, preview APK, production bundle), Maestro flows in `e2e/`, `docs/DEVICE-CHECKLIST.md`, `docs/STORE-LISTING.md` (EN/AR drafts, privacy and data-safety drafts, review notes), `docs/RELEASE.md` (what the client must provide).
+- **Not done (needs accounts or devices):** EAS builds, TestFlight, Play internal testing, store screenshots, the manual device pass, a performance pass on a real mid-range Android, running the Maestro flows.

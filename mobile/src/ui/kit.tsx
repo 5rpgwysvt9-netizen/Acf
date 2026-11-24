@@ -107,9 +107,9 @@ export function Avatar({ name, size = 40 }: { name?: string; size?: number }) {
   );
 }
 
-export function Row({ title, subtitle, onPress, icon, trailing }: { title: string; subtitle?: string; onPress?: () => void; icon?: string; trailing?: React.ReactNode }) {
+export function Row({ title, subtitle, onPress, icon, trailing, testID }: { title: string; subtitle?: string; onPress?: () => void; icon?: string; trailing?: React.ReactNode; testID?: string }) {
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={s.row}>
+    <Pressable testID={testID} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={s.row}>
       {icon ? <Icon name={icon} size={20} /> : null}
       <View style={{ flex: 1 }}>
         <Text style={s.rowTitle}>{title}</Text>
@@ -125,7 +125,7 @@ export function Row({ title, subtitle, onPress, icon, trailing }: { title: strin
 export function Sheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.scrim} onPress={onClose} accessibilityLabel={t('cancel')} />
+      <Pressable style={s.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('cancel')} />
       <SafeAreaView edges={['bottom']} style={s.sheet}>
         <View style={s.handle} />
         <Text style={s.sheetTitle}>{title}</Text>
