@@ -1,0 +1,24 @@
+import type { ExpoConfig } from 'expo/config';
+
+const config: ExpoConfig = {
+  name: 'ACF Staff',
+  slug: 'acf-staff',
+  version: '0.1.0',
+  orientation: 'portrait',
+  icon: './assets/icon-512.png',
+  userInterfaceStyle: 'light',
+  scheme: 'acf',
+  ios: { bundleIdentifier: 'com.alinsania.app', supportsTablet: true },
+  android: {
+    package: 'com.alinsania.app',
+    adaptiveIcon: { foregroundImage: './assets/icon-maskable-512.png', backgroundColor: '#f2f3ef' },
+  },
+  plugins: [
+    'expo-secure-store',
+    'expo-sqlite',
+    'expo-localization',
+    ['expo-splash-screen', { image: './assets/icon-512.png', backgroundColor: '#f2f3ef', imageWidth: 160 }],
+  ],
+  // EXPO_PUBLIC_API_BASE is read at build time (see src/config.ts). Never commit a real server URL or any secret.
+};
+export default config;
