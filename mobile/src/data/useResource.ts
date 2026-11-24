@@ -4,6 +4,8 @@ import { t } from '../i18n';
 
 export interface Resource<T> {
   data: T | null;
+  /** The server's `meta` of the answer (page counts, and for chat the conversation and what can be shared). */
+  meta: any;
   /** True when this is the saved copy (offline or the server could not be reached). */
   stale: boolean;
   loading: boolean;
@@ -18,7 +20,7 @@ export interface Resource<T> {
  */
 export function useResource<T = any>(path: string | null, opts: { every?: boolean; cache?: boolean } = {}): Resource<T> {
   const app = useApp();
-  const [s, setS] = useState<{ data: T | null; stale: boolean; loading: boolean; error: string | null }>({ data: null, stale: false, loading: !!path, error: null });
+  const [s, setS] = useState<{ data: T | null; meta: any; stale: boolean; loading: boolean; error: string | null }>({ data: null, meta: null, stale: false, loading: !!path, error: null });
   const seq = useRef(0);
   const { engine, online, partner } = app;
   const lastSync = app.sync.lastSync;
@@ -29,7 +31,7 @@ export function useResource<T = any>(path: string | null, opts: { every?: boolea
     const my = ++seq.current;
     try {
       const r = opts.every ? await engine.getEvery<any>(path, { cache: opts.cache }) : await engine.get<T>(path, { cache: opts.cache });
-      if (my === seq.current) setS({ data: r.data as T, stale: r.stale, loading: false, error: null });
+      if (my === seq.current) setS({ data: r.data as T, meta: r.meta, stale: r.stale, loading: false, error: null });
     } catch (e: any) {
       if (my !== seq.current) return;
       setS((p) => ({ ...p, loading: false, error: e?.offline ? t('offline_none') : e?.message || 'Something went wrong.' }));

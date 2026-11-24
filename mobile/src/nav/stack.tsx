@@ -11,7 +11,10 @@ export type Route =
   | { name: 'eduNew'; kind: 'teacher' | 'institution' | 'curriculum' }
   | { name: 'teacher'; id: number }
   | { name: 'place'; id: number }
-  | { name: 'curriculum'; id: number };
+  | { name: 'curriculum'; id: number }
+  | { name: 'room'; id: number }
+  | { name: 'newGroup' }
+  | { name: 'chatInfo'; id: number };
 
 export interface Nav {
   push: (r: Route) => void;

@@ -32,6 +32,10 @@ describe('text keys', () => {
   fam('wk_d_', ['aytam', 'finance', 'projects', 'relief', 'education', 'hr', 'administration']);
   fam('au_', ['all', 'security', 'accounts', 'orphans', 'finance', 'projects', 'education', 'website', 'chat', 'attendance', 'system']);
   fam('wk_', ['today', 'week', 'month']);
+  fam('th_', ['lime', 'ocean', 'sunset', 'rose', 'violet', 'graphite']);
+  fam('k_', ['child', 'application', 'project', 'payment', 'user', 'report', 'site', 'voice', 'photo']);
+  fam('grp_k_', ['orphan', 'family']);
+  fam('grp_t_', ['staff', 'orphan', 'family']);
   fam('cs_', ['active', 'ending_soon', 'expired', 'none']);
   fam('tb_', ['teachers', 'salaries', 'institutions', 'curricula']);
   for (const k of ['nw_teacher', 'nw_institution', 'nw_curriculum', 'nw_s_basic', 'nw_s_work', 'nw_s_assign', 'nw_s_place', 'nw_s_contact', 'f_male', 'f_female', 's_active', 's_inactive', 's_ended', 's_archived', 'f_madrasa', 'f_markaz', 'f_own', 'f_partner', 'sal_bank', 'sal_cash', 'tp_bank', 'tp_cash']) used.add(k);

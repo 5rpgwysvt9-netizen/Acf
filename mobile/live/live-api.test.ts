@@ -208,4 +208,54 @@ d('live staging API', () => {
     }
     expect(wrong).toEqual([]);
   });
+
+  it('chat offline: text, voice, photo and a card wait on the phone, then arrive once and in order', async () => {
+    await as('president@insania.test');
+    const e = make(); const stamp = Date.now();
+    const people = (await e.get<any[]>('chat/people', { cache: false })).data;
+    const grp = (await e.write('POST', 'chat/groups', { title: `Offline ${stamp}`, user_ids: [people[0].id] }, { online: true })).data;
+    const room = `chat/conversations/${grp.id}`;
+    online = false;
+    const wav = IMG.replace(/[^/]*$/, 'v.wav');
+    await e.write('POST', `${room}/messages`, { body: `one ${stamp}` }, { label: 'text' });
+    await e.write('POST', `${room}/files`, { kind: 'audio', ms: 2000, peaks: '0123456789abcdefghijklmnopqrstuv' }, { label: 'voice', files: [{ field: 'file', uri: wav, name: 'voice.wav', type: 'audio/wav' }] });
+    await e.write('POST', `${room}/files`, { kind: 'image', body: `look ${stamp}` }, { label: 'photo', files: [{ field: 'file', uri: IMG, name: 'p.jpg', type: 'image/jpeg' }] });
+    await e.write('POST', `${room}/messages`, { card: { kind: 'child', id: 1 } }, { label: 'card' });
+    await e.write('POST', `${room}/messages`, { body: `five ${stamp}` }, { label: 'text 2' });
+    expect((await e.counts()).waiting).toBe(5);
+    online = true;
+    expect(await e.sync()).toBe(5);
+    const got = (await e.get<any[]>(`${room}/messages`, { cache: false })).data;
+    expect(got).toHaveLength(5);
+    expect(got.map((m) => (m.file ? m.file.kind : m.card ? 'card' : 'text'))).toEqual(['text', 'audio', 'image', 'card', 'text']);
+    expect(got[0].body).toBe(`one ${stamp}`); expect(got[4].body).toBe(`five ${stamp}`);
+    expect(got[1].file).toMatchObject({ ms: 2000, peaks: '0123456789abcdefghijklmnopqrstuv' });
+    expect(got[3].card).toMatchObject({ kind: 'child', access: true });
+    // the same send again (the app was killed after it went out) does not make a second message
+    const key = `chat-retry-${stamp}`;
+    const a = await req('POST', `${room}/messages`, { body: 'once' }, { key }); const b = await req('POST', `${room}/messages`, { body: 'once' }, { key });
+    expect(b.json.data.id).toBe(a.json.data.id);
+    const after = (await e.get<any[]>(`${room}/messages?after_id=${got[4].id}`, { cache: false })).data;
+    expect(after.filter((m) => m.body === 'once')).toHaveLength(1);
+    // polling: only what is newer comes back
+    expect(after.every((m) => m.id > got[4].id)).toBe(true);
+  });
+
+  it('guests: an orphan or family account sees only its own group, not General, and cannot list staff', async () => {
+    await as('president@insania.test');
+    const e = make(); const stamp = Date.now();
+    const guests = (await e.get<any[]>('chat/people?guests=1', { cache: false })).data;
+    const fam = guests.find((g) => g.kind === 'family' || g.kind === 'orphan');
+    if (!fam) return;
+    const grp = (await e.write('POST', 'chat/groups', { title: `Guests ${stamp}`, user_ids: [fam.id] }, { online: true })).data;
+    await e.write('POST', `chat/conversations/${grp.id}/messages`, { body: 'hello family' }, { online: true });
+    await as('family@insania.test');
+    const g = make();
+    const list = (await g.get<any[]>('chat/conversations', { cache: false })).data;
+    expect(list.some((c) => c.type === 'general')).toBe(false);
+    expect(list.find((c) => c.id === grp.id)).toBeTruthy();
+    const staffList = await fetch(`${BASE}chat/people`, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'X-Partner': 'dar_al_ber' } });
+    expect([403, 200]).toContain(staffList.status);
+    if (staffList.status === 200) expect(((await staffList.json()) as any).data).toHaveLength(0);
+  });
 });
