@@ -17,6 +17,7 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-sqlite',
     'expo-localization',
+    ['expo-image-picker', { photosPermission: false, cameraPermission: 'ACF Staff uses the camera to take the orphan\'s photo.', microphonePermission: false }],
     ['expo-splash-screen', { image: './assets/icon-512.png', backgroundColor: '#f2f3ef', imageWidth: 160 }],
   ],
   // EXPO_PUBLIC_API_BASE is read at build time (see src/config.ts). Never commit a real server URL or any secret.

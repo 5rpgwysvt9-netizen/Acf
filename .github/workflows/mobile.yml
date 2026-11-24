@@ -21,3 +21,8 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test -- --ci
+      - name: Bundle for Android and iOS (catches broken imports)
+        run: npx expo export --platform android --platform ios --output-dir /tmp/acf-export
+        env:
+          CI: '1'
+          EXPO_NO_TELEMETRY: '1'

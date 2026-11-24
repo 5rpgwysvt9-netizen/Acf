@@ -1679,5 +1679,8 @@
  "dl_done": "This phone is ready for offline use.",
  "dl_partial": "Stopped early. Check the connection and try again.",
  "dl_last": "Last downloaded",
- "pt_choose": "Choose partner"
+ "pt_choose": "Choose partner",
+ "o_edit": "Edit",
+ "bank_all_or_none": "Fill in all three bank fields, or none.",
+ "bank_reverify": "A changed bank account must be verified again."
 }

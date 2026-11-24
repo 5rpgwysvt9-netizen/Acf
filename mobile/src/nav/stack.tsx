@@ -1,0 +1,22 @@
+import { createContext, useContext } from 'react';
+
+/** Screens opened on top of the main sections (profile, wizard, …). */
+export type Route =
+  | { name: 'partner'; code: string }
+  | { name: 'people' }
+  | { name: 'person'; id: number }
+  | { name: 'orphanForm'; id?: number }
+  | { name: 'application'; id: number };
+
+export interface Nav {
+  push: (r: Route) => void;
+  pop: () => void;
+  /** Replace the top screen (e.g. after saving a new orphan). */
+  replace: (r: Route) => void;
+  /** Close every opened screen and show a main section (dashboard, applications, …). */
+  openSection: (id: string) => void;
+}
+
+const Ctx = createContext<Nav | null>(null);
+export const NavProvider = Ctx.Provider;
+export const useNav = (): Nav => { const v = useContext(Ctx); if (!v) throw new Error('NavProvider missing'); return v; };

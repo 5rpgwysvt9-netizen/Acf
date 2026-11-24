@@ -8,7 +8,7 @@ import { Icon } from '../ui/Icon';
 import { color, space } from '../ui/theme';
 
 /** Sections whose records belong to one partner (orphans, applications, education). */
-export const PARTNER_SECTIONS = ['departments', 'applications'];
+export const PARTNER_SECTIONS = ['applications'];
 
 /** "Working in <partner>" bar. Tap to choose another partner; a paused partner shows the pause note. */
 export function PartnerBar() {

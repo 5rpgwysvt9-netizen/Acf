@@ -1,0 +1,78 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, Text, View } from 'react-native';
+import { useApp } from '../../app/runtime';
+import { useResource } from '../../data/useResource';
+import { personName, t } from '../../i18n';
+import { useNav } from '../../nav/stack';
+import { BackBar, Empty, Loading, PrivateImage, SearchBar, StaleNote } from '../../ui/extra';
+import { Icon } from '../../ui/Icon';
+import { Button, Chip, Row, Sheet } from '../../ui/kit';
+import { PartnerBar } from '../../nav/partnerBar';
+import { color, radius, shadow, space } from '../../ui/theme';
+import { filterChildren, type ChildRow, type SortKey } from './form';
+
+const TABS = ['all', 'active', 'pending', 'ended'] as const;
+const SORTS: [SortKey, string][] = [['ref', 'sort_ref'], ['name', 'sort_name'], ['new', 'sort_new'], ['no', 'sort_no']];
+
+/** Orphans of the current partner: the full list is saved on the phone, so search and filters work offline. */
+export function PeopleScreen() {
+  const app = useApp();
+  const nav = useNav();
+  const r = useResource<ChildRow[]>('children', { every: true });
+  const [q, setQ] = useState('');
+  const [tab, setTab] = useState<(typeof TABS)[number]>('all');
+  const [sort, setSort] = useState<SortKey>('ref');
+  const [sheet, setSheet] = useState(false);
+  const rows = useMemo(() => r.data ?? [], [r.data]);
+  const shown = useMemo(() => filterChildren(rows, q, tab, sort, app.lang), [rows, q, tab, sort, app.lang]);
+  const n = (k: string) => (k === 'all' ? rows.length : rows.filter((c) => (c.status || 'active') === k).length);
+
+  // save every profile on the phone so each one also opens offline (as the PWA does)
+  const ids = r.data && !r.stale ? r.data.filter((c) => c.id > 0).slice(0, 200).map((c) => `children/${c.id}`) : null;
+  const key = ids ? ids.length : -1;
+  useEffect(() => { if (ids && app.online) void app.engine.prefetch(ids, 900000); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, app.online]);
+
+  return (
+    <View style={{ flex: 1 }}>
+      <BackBar title={t('people')} onBack={nav.pop} />
+      <PartnerBar />
+      <View style={{ paddingHorizontal: space.lg, gap: space.sm, paddingBottom: space.sm }}>
+        <Text style={{ color: color.muted }}>{t('total_n', { n: rows.length })}</Text>
+        <StaleNote stale={r.stale} />
+        <SearchBar value={q} onChange={setQ} placeholder={t('search')} onSort={() => setSheet(true)} active={tab !== 'all' || sort !== 'ref'} />
+      </View>
+      {r.loading && !r.data ? <Loading /> : r.error && !r.data ? <Empty text={r.error} /> : (
+        <FlatList
+          data={shown}
+          keyExtractor={(c) => String(c.id)}
+          contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 140, gap: space.sm }}
+          ListEmptyComponent={<Empty text={t('none')} />}
+          renderItem={({ item: c }) => (
+            <Pressable testID={`orphan-${c.id}`} accessibilityRole="button" onPress={() => nav.push({ name: 'person', id: c.id })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, padding: space.md, borderWidth: 1, borderColor: color.cardLine, ...shadow }}>
+              <PrivateImage path={c.photo ? `children/${c.id}/photos/${c.photo}` : null} fallback={personName(c).charAt(0)} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden' }} />
+              <Text style={{ flex: 1, fontWeight: '600', color: color.ink, fontSize: 16 }} numberOfLines={1}>{personName(c)}</Text>
+              {c._pending ? <Chip text={t('waiting')} /> : <Icon name="chev" size={18} tint={color.muted} />}
+            </Pressable>
+          )}
+        />
+      )}
+      {app.can('children.create') ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: 24, alignItems: 'center' }}>
+          <Pressable testID="addOrphan" accessibilityRole="button" onPress={() => nav.push({ name: 'orphanForm' })}
+            style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: color.lime, borderRadius: radius.pill, paddingHorizontal: 22, minHeight: 52, ...shadow }}>
+            <Icon name="plus" size={20} /><Text style={{ fontWeight: '700', color: color.ink, fontSize: 16 }}>{t('add_child')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      <Sheet visible={sheet} title={t('sort_btn')} onClose={() => setSheet(false)}>
+        <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 4 }}>{t('sort_show')}</Text>
+        {TABS.map((k) => <Row key={k} title={`${t(k)} (${n(k)})`} trailing={tab === k ? <Icon name="check" size={18} /> : undefined} onPress={() => setTab(k)} />)}
+        <Text style={{ fontWeight: '700', color: color.ink, marginTop: space.md, marginBottom: 4 }}>{t('sort_by')}</Text>
+        {SORTS.map(([k, label]) => <Row key={k} title={t(label)} trailing={sort === k ? <Icon name="check" size={18} /> : undefined} onPress={() => setSort(k)} />)}
+        <View style={{ marginTop: space.md }}><Button title={t('sort_apply')} onPress={() => setSheet(false)} /></View>
+      </Sheet>
+    </View>
+  );
+}

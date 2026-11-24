@@ -7,9 +7,14 @@ export interface HttpResult {
   text: string;
 }
 
+/** A file kept on the phone (private app storage) that is sent as one multipart field. */
+export interface FileRef { field: string; uri: string; name: string; type: string }
+
 export interface RequestExtra {
   key?: string;
   timeout?: number;
+  /** Sends multipart/form-data: `body` fields as text plus these files. */
+  files?: FileRef[];
 }
 
 /** Sends one request. Rejects with an Error whose `network` is true when the server cannot be reached. */
@@ -24,6 +29,10 @@ export interface OutboxItem {
   method: string;
   path: string;
   body?: Json;
+  /** Files for a multipart upload (photos, documents, voice). */
+  files?: FileRef[];
+  /** Outbox id of an earlier item whose result (the new record's id) replaces `{id}` in `path`. */
+  after?: string;
   label: string;
   status: OutboxStatus;
   tries: number;

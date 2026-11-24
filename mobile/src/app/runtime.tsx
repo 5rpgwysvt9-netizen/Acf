@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import * as FileSystem from 'expo-file-system/legacy';
 import * as Updates from 'expo-updates';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -45,6 +46,10 @@ export interface AppApi {
   /** Saves the pages this person needs so they open offline. Returns false when it had to stop early (offline / rate limit). */
   downloadForOffline: (onProgress?: (done: number, total: number) => void) => Promise<boolean>;
   lastDownload: number | null;
+  /** Full URL + auth headers for a private image/file (fetched with the token, never saved to the gallery). */
+  privateSource: (path: string) => { uri: string; headers: Record<string, string> };
+  /** Private copy of a picked/captured file, kept until it is sent. */
+  keepFile: (uri: string, name: string) => Promise<string>;
 }
 
 const Ctx = createContext<AppApi | null>(null);
@@ -81,7 +86,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (lg) setLang(lg);
       const request = createRequest({ base: () => API_BASE, token: () => session.token, deviceToken: () => session.deviceToken, partner: () => session.partner });
       const net = new Connectivity(request);
-      const engine = new Engine({ store, request, getUser: () => session.user, getPartner: () => session.partner || DEFAULT_PARTNER, isOnline: () => net.online, uid });
+      const engine = new Engine({ dropFiles: async (files) => { for (const f of files) await FileSystem.deleteAsync(f.uri, { idempotent: true }); }, store, request, getUser: () => session.user, getPartner: () => session.partner || DEFAULT_PARTNER, isOnline: () => net.online, uid });
       ref.current = { store, session, engine, net };
       off.push(engine.onChange(setSync));
       off.push(net.onChange((v) => { setOnline(v); void engine.emit(); if (v) { void engine.sync(); void refreshMeInternal(); void refreshPartnersInternal(); } }));
@@ -147,6 +152,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return {
       ready, lang: getLang(), user: session.user, online, sync, newDevice, engine, partner: session.partner || DEFAULT_PARTNER,
       partners, unread, notices, lastDownload,
+      privateSource: (path) => ({
+        uri: API_BASE.replace(/\/?$/, '/') + path.replace(/^\//, ''),
+        headers: { Accept: '*/*', ...(session.token ? { Authorization: `Bearer ${session.token}` } : {}), ...(session.deviceToken ? { 'X-Device-Token': session.deviceToken } : {}), 'X-Partner': session.partner || DEFAULT_PARTNER },
+      }),
+      async keepFile(uri, name) {
+        const dir = `${FileSystem.documentDirectory}outbox/`;
+        await FileSystem.makeDirectoryAsync(dir, { intermediates: true }).catch(() => undefined);
+        const to = `${dir}${Date.now()}-${name}`;
+        await FileSystem.copyAsync({ from: uri, to });
+        return to;
+      },
       can: (p) => session.can(p),
       async signIn(login, password, remember) {
         if (!net.online && !(await net.probe())) throw new ApiError(t('login_offline'));
