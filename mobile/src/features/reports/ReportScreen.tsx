@@ -9,6 +9,7 @@ import { Banner, Body, Button, Card, Chip, Field } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { CHOICES, codeLetter, counterOf, draftFrom, KINDS, optionLabel, reportBody, reportYears, type Draft, type Kind } from './report';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 /** The Dar Al Ber yearly report of one orphan: person responsible, the form's choices, three texts the system writes (change them freely), approve, and the PDF made from Dar Al Ber's own form on the server. Needs a connection. */
 export function ReportScreen({ id }: { id: number }) {
@@ -82,7 +83,7 @@ export function ReportScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('rp_title')} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: color.muted }}>{t('rp_year')}</Text>
         <PillRow items={reportYears().map((y) => ({ k: String(y), label: String(y) }))} value={String(year)} onChange={(k) => { setData(null); setLoadErr(''); setYear(Number(k)); }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>

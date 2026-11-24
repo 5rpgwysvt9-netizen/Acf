@@ -91,7 +91,7 @@ export function AddUserSheet({ preset, onClose, onDone }: { preset?: { role?: st
   }
   return (
     <Sheet visible title={t('add_user')} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: color.muted }}>{step + 1} / {steps.length} · {t(cur)}</Text>
         {cur === 'wz_who' ? (
           <>
@@ -165,7 +165,7 @@ export function EditUserSheet({ u, onClose, onDone }: { u: UserRow; onClose: () 
   }
   return (
     <Sheet visible title={t('edit_user')} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
         <Text style={{ fontWeight: '700', color: color.ink, fontSize: 18 }}>{u.name}</Text>
         <Text style={{ color: color.muted, marginBottom: space.sm }}>{u.email}</Text>
         <Field label={t('f_uuser')} value={f.username} onChangeText={set('username') as (v: string) => void} error={errs.username} autoCapitalize="none" autoCorrect={false} testID="e_username" />

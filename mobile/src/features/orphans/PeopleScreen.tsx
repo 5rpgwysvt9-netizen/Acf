@@ -12,6 +12,7 @@ import { color, radius, shadow, space } from '../../ui/theme';
 import { AccountsSheet } from './AccountsSheet';
 import { BatchReports } from '../reports/BatchReports';
 import { filterChildren, type ChildRow, type SortKey } from './form';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 const TABS = ['all', 'active', 'pending', 'ended'] as const;
 const SORTS: [SortKey, string][] = [['ref', 'sort_ref'], ['name', 'sort_name'], ['new', 'sort_new'], ['no', 'sort_no']];
@@ -50,6 +51,7 @@ export function PeopleScreen() {
       </View>
       {r.loading && !r.data ? <Loading /> : r.error && !r.data ? <Empty text={r.error} /> : (
         <FlatList
+          refreshControl={<PullRefresh />}
           data={shown}
           keyExtractor={(c) => String(c.id)}
           contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: 140, gap: space.sm }}

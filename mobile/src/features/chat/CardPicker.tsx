@@ -50,7 +50,7 @@ export function CardPicker({ kind, onPick, onClose }: { kind: string; onPick: (c
           {kind === 'payment' ? <PillRow items={months} value={month} onChange={(m) => { setItems(null); setMonth(m); }} /> : null}
           <Field label={t('chat_search')} value={q} onChangeText={setQ} testID="cardSearch" />
           {err ? <Banner kind="bad" text={err} /> : null}
-          <ScrollView style={{ maxHeight: 360 }} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 360 }} keyboardShouldPersistTaps="handled">
             {!items && !err ? <Loading /> : shown.length === 0 && !err ? <Empty text={t('chat_none_item')} /> : shown.map((x) => (
               <Row key={x.id} title={x.label} subtitle={x.sub} onPress={() => onPick(kind === 'payment' ? { kind, id: x.id, month } : { kind, id: x.id })} />
             ))}

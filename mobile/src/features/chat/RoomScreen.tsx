@@ -1,8 +1,9 @@
 import * as ImageManipulator from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
+import { pickImage, shootImage } from '../../ui/pickers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../app/runtime';
 import { useOutbox } from '../../data/useOutbox';
 import { useResource } from '../../data/useResource';
@@ -28,6 +29,7 @@ const KIND_ICON: Record<string, string> = { child: 'users', application: 'file',
 export function RoomScreen({ id }: { id: number }) {
   const app = useApp();
   const nav = useNav();
+  const insets = useSafeAreaInsets();
   const path = `chat/conversations/${id}/messages`;
   const r = useResource<Msg[]>(path);
   const [extra, setExtra] = useState<Msg[]>([]);
@@ -102,11 +104,8 @@ export function RoomScreen({ id }: { id: number }) {
   async function sendPhoto(camera: boolean) {
     setAttach(false); setErr('');
     try {
-      const picked = camera
-        ? ((await ImagePicker.requestCameraPermissionsAsync()).granted ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 }) : null)
-        : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-      if (!picked || picked.canceled || !picked.assets?.[0]) return;
-      const a = picked.assets[0];
+      const a = camera ? await shootImage({ quality: 0.9 }) : await pickImage();
+      if (!a) return;
       const ctx = ImageManipulator.ImageManipulator.manipulate(a.uri);
       const big = Math.max(a.width, a.height) > 1600;                                  // the server keeps at most 1600 px and 4 MB
       const img = await (big ? (a.width >= a.height ? ctx.resize({ width: 1600 }) : ctx.resize({ height: 1600 })) : ctx).renderAsync();
@@ -133,6 +132,8 @@ export function RoomScreen({ id }: { id: number }) {
     else if (c.kind === 'project') nav.openSection('projects');
     else if (c.kind === 'payment') nav.openSection('payments');
     else if (c.kind === 'report') nav.openSection('reports');
+    else if (c.kind === 'user' && app.can('users.manage')) nav.openSection('users');
+    else if (c.kind === 'site' && app.can('site.edit')) nav.openSection('website');
   }
 
   const runs = groupRuns(msgs);
@@ -193,7 +194,7 @@ export function RoomScreen({ id }: { id: number }) {
   if (!r.data) return <View style={{ flex: 1 }}><BackBar title={title || t('n_chat')} onBack={nav.pop} />{r.loading ? <Loading /> : <Banner kind="bad" text={r.error ?? t('chat_gone')} />}</View>;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}>
       <BackBar title={title} onBack={nav.pop} action={meta?.is_group ? <Pressable testID="info" accessibilityRole="button" accessibilityLabel={t('ci_title')} onPress={() => nav.push({ name: 'chatInfo', id })}><Icon name="users" size={22} /></Pressable> : undefined} />
       <View style={{ paddingHorizontal: space.lg }}><StaleNote stale={r.stale} /></View>
       <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={64} onContentSizeChange={toEnd} contentContainerStyle={{ padding: space.lg, gap: space.sm }} keyboardShouldPersistTaps="handled">
@@ -214,7 +215,7 @@ export function RoomScreen({ id }: { id: number }) {
 
       {err ? <View style={{ paddingHorizontal: space.lg }}><Banner kind="bad" text={err} /></View> : null}
       {recording ? <VoiceRecorder onSend={sendVoice} onClose={() => setRecording(false)} onError={setErr} /> : (
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.sm, paddingBottom: space.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.sm, paddingBottom: Math.max(space.md, insets.bottom) }}>
           <Pressable testID="attach" accessibilityRole="button" accessibilityLabel={t('chat_attach')} onPress={() => setAttach(true)} style={round}><Icon name="clip" size={20} /></Pressable>
           <TextInput testID="message" value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('chat_type')} placeholderTextColor={color.muted} accessibilityLabel={t('chat_type')}
             style={{ flex: 1, minHeight: 44, maxHeight: 130, backgroundColor: color.card, borderRadius: 22, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontSize: 16, color: color.ink, borderWidth: 1, borderColor: color.line, textAlign: isRTL() ? 'right' : 'left' }} />

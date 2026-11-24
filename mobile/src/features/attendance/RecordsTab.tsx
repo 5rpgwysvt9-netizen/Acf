@@ -9,6 +9,7 @@ import { color, space } from '../../ui/theme';
 import { Figures, MonthNav } from './parts';
 import { statusKind } from './TodayTab';
 import { amount, dayLabel, dayStatusKey, t12 } from './time';
+import { DateField } from '../../ui/DateField';
 
 /** A month of days for me (or for a chosen person when HR). HR taps a day to see the photos and correct it (with a note). */
 export function RecordsTab({ data, month, setMonth, setEmp, reload, lang }: { data: any; month: string; setMonth: (m: string) => void; setEmp: (id: number) => void; reload: () => void; lang: string }) {
@@ -94,8 +95,8 @@ function DaySheet({ day, emp, lang, onClose, onSaved }: { day: any; emp: any; la
       <Text style={{ fontWeight: '700', color: color.ink }}>{t('at_fix')}</Text>
       <SelectField label={t('at_status')} value={st} options={['present', 'absent', 'excused', 'clear'].map((k) => ({ value: k, label: t(`at_s_${k}`) }))} onChange={setSt} />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <View style={{ flex: 1 }}><Field label={t('at_ci')} value={cin} onChangeText={setCin} placeholder="HH:MM" keyboardType="numbers-and-punctuation" /></View>
-        <View style={{ flex: 1 }}><Field label={t('at_co')} value={cout} onChangeText={setCout} placeholder="HH:MM" keyboardType="numbers-and-punctuation" /></View>
+        <View style={{ flex: 1 }}><DateField mode="time" label={t('at_ci')} value={cin} onChange={setCin} /></View>
+        <View style={{ flex: 1 }}><DateField mode="time" label={t('at_co')} value={cout} onChange={setCout} /></View>
       </View>
       <Field label={t('at_note')} value={note} onChangeText={setNote} error={noteErr} maxLength={300} testID="dayNote" />
       {err ? <Banner kind="bad" text={err} /> : null}

@@ -7,6 +7,7 @@ import { useNav } from '../../nav/stack';
 import { Banner, Body, Card, Chip, H1, Row } from '../../ui/kit';
 import { BackBar, Empty } from '../../ui/extra';
 import { color, space } from '../../ui/theme';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 /** Departments: the partners (tap one to open its departments) and the departments shared by all partners. */
 export function DepartmentsScreen() {
@@ -18,7 +19,7 @@ export function DepartmentsScreen() {
   if (app.can('work.view')) shared.push({ id: 'work', icon: 'pulse', title: 'dp_work', sub: 'dp_work_sub' });
   const label = (s: string, usable: boolean, here: boolean) => (s === 'paused' ? t(usable ? 'pk_ro' : 'pt_s_paused') : here ? t('pt_here') : t(`pt_s_${s}`));
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
       <H1>{t('dp_title')}</H1>
       {app.partners.length ? (
         <View style={{ gap: space.sm }}>
@@ -57,7 +58,7 @@ export function PartnerScreen({ code }: { code: string }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={p ? partnerName(p, app.lang) : t('pp_back')} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
         {!p ? <Banner text={t('pp_gone')} /> : p.status === 'not_setup' ? <Card><Text style={{ fontWeight: '700', color: color.ink }}>{t('pp_none')}</Text><Body muted>{t('pp_none_sub')}</Body></Card>
           : !usable ? <Banner text={t('pp_paused')} /> : (
             <>

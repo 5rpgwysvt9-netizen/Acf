@@ -9,6 +9,7 @@ import { Icon } from '../../ui/Icon';
 import { Button, Card, CountBadge, Row } from '../../ui/kit';
 import { color, space } from '../../ui/theme';
 import { targetFor, type Target } from './links';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface Item { kind: 'chat' | 'notice'; id: string | number; type: string; title: string; body?: string | null; url?: string | null; unread: boolean; at?: string | null; count: number }
 const ICON: Record<string, string> = { chat: 'chat', application: 'file', education: 'book', security: 'shield', system: 'bell' };
@@ -53,7 +54,7 @@ export function NotificationsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('nt_title')} onBack={nav.pop} action={r.data?.unread ? <Icon name="bell" size={18} tint={color.muted} /> : undefined} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 120 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 120 }}>
         {r.data?.unread ? <Button testID="ntAll" kind="ghost" title={t('nt_all')} onPress={() => void readAll()} disabled={!app.online} /> : null}
         {!r.data ? (r.loading ? <Loading /> : <Empty text={app.online ? r.error ?? '' : t('need_conn')} />) : items.length === 0 ? <Empty text={t('nt_none')} /> : <>{group(t('nt_today'), today)}{group(t('nt_earlier'), earlier)}</>}
       </ScrollView>

@@ -34,7 +34,7 @@ export function AddressSheet({ ip, onClose, onBlock, onChanged }: { ip: string; 
   }
   return (
     <Sheet visible title={ip} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 520 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }}>
         {!a ? (err ? <Banner kind="bad" text={err} /> : <Loading />) : (
           <View style={{ gap: 4 }}>
             {a.is_me ? <Banner text={t('sc_is_me')} /> : null}
@@ -112,7 +112,7 @@ export function AllAddresses({ range, myIp, onClose, onPick }: { range: string; 
   return (
     <Sheet visible title={t('sc_all')} onClose={onClose}>
       <SearchBar value={typed} onChange={setTyped} placeholder="203.0.113 · PH" />
-      <ScrollView style={{ maxHeight: 440 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 440 }}>
         {state === 'loading' && !rows.length ? <Loading /> : rows.length === 0 ? <Body muted>{t('none')}</Body> : rows.map((v) => (
           <Row key={v.ip} title={`${v.ip}${v.ip === myIp ? ` (${t('sc_you')})` : ''}${v.is_blocked ? ` · ${t('sc_is_blocked')}` : ''}`} subtitle={`${countryName(v.country, lang, t('sc_unknown'))} · ${t('sc_req_n', { n: num(v.requests, lang) })}${v.failed ? ` · ${num(v.failed, lang)} ${t('sc_failed').toLowerCase()}` : ''} · ${t('sc_last', { d: when(v.last_at) })}`} onPress={() => onPick(v.ip)} />
         ))}
@@ -141,7 +141,7 @@ export function AllEvents({ range, onClose, onIp }: { range: string; onClose: ()
   return (
     <Sheet visible title={t('sc_all_ev')} onClose={onClose}>
       <PillRow items={KINDS.map((k) => ({ k, label: k ? t(`k_ev_${k}`) : t('sc_ev_all') }))} value={kind} onChange={(k) => { setState('loading'); setRows([]); setKind(k); }} />
-      <ScrollView style={{ maxHeight: 440 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 440 }}>
         {state === 'loading' && !rows.length ? <Loading /> : rows.length === 0 ? <Body muted>{t('none')}</Body> : rows.map((e) => <EventRow key={e.id} e={e} onIp={onIp} />)}
         {page < last ? <Button kind="ghost" title={t('sc_more')} onPress={() => void load(page + 1, true)} /> : null}
       </ScrollView>

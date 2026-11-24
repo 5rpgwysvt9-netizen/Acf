@@ -57,13 +57,21 @@ Live check against a STAGING API with demo data (never production): `ACF_STAGING
 - **Website (President):** all texts in English and Arabic, numbers, contact, projects (category, photo), team (link to a staff account), news, "Post an update", draft vs published, versions with restore. Photos are shrunk to 1600 px before upload. A saved draft stays private until you press Publish; Publish saves unsaved edits first.
 - Tested: unit/screen tests, plus `live/live-admin.test.ts` against the demo API (accounts, system, security, website, and the refusals for each role).
 
+## Review fixes (after the first test in Expo Go)
+- **Voice messages:** records in a setting every phone handles (AAC 44.1 kHz mono, 64 kbps); a downloaded message gets the file ending of its real type. Messages recorded in a computer or Android **browser** are WebM: Android plays them, an **iPhone cannot**, and the app now says so instead of doing nothing. The lasting fix is on the server/web side (record or convert to M4A).
+- **Keyboard on iPhone:** pop-up forms move up with the keyboard and scroll; long forms keep the active field above the keyboard; the chat box stays above the home bar.
+- **Phone basics:** pull down to refresh on every main screen; swipe from the screen edge to go back (right edge in Arabic); the phone's own date and time pickers instead of typing YYYY-MM-DD / HH:MM.
+- **Camera, microphone, files:** when access is switched off the app says so and offers the phone's Settings (was silent, or said "allow it in the browser"); picker errors show a message; a second tap while a picker is open is ignored.
+- Chat cards for an account or the website now open those screens. If the app cannot restart itself after switching language, it asks you to reopen it.
+- **New check:** `npm run test:liveui` signs in as every demo role and opens every section and screen with real server data, and (with `UI_PRESS=1`) presses every button, failing on crashes, React errors, server errors or text like "undefined"/"NaN".
+
 ## Not done yet (by phase)
 Biometric unlock, tablet rail, sounds.
-Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), date fields are typed as YYYY-MM-DD (no calendar picker yet).
-Phase 3 gaps: sharing a payment/project/report as a chat card (Phase 4), the application link card and the partners' apply links (need the website address), the Dubai Charity logo (SVG, shown as initials), date and time fields are typed (YYYY-MM-DD, HH:MM), no PDF button on Reports (the PWA only says it is coming).
+Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), 
+Phase 3 gaps: sharing a payment/project/report as a chat card (Phase 4), the application link card and the partners' apply links (need the website address), the Dubai Charity logo (SVG, shown as initials), no PDF button on Reports (the PWA only says it is coming).
 Phase 5 gaps: PDFs open in the system's viewer (no viewer inside the app), the web-only import/sheet-merge tools are left out on purpose, OCR is skipped (decision 7).
-Phase 4 gaps: cards for accounts and the landing page show their label but open nothing yet.
-Phase 6 gaps: the Website editor has no "Preview" / "Open public page" (needs the website address), no warning when you leave with unsaved edits, dates are typed (YYYY-MM-DD); applying an update was tested only as far as the server's refusals, since the demo has no signed patch.
+
+Phase 6 gaps: the Website editor has no "Preview" / "Open public page" (needs the website address), no warning when you leave with unsaved edits, applying an update was tested only as far as the server's refusals, since the demo has no signed patch.
 
 ## Phase 7 (release)
 - **Notification list:** the bell opens it; Today / Earlier, mark one or all as read; a row opens the screen it is about (chat room, application, teacher contract, security, family …). Links the app does not know do nothing.

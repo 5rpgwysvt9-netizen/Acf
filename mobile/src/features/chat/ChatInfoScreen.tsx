@@ -1,4 +1,4 @@
-import * as ImagePicker from 'expo-image-picker';
+import { pickImage } from '../../ui/pickers';
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { useApp } from '../../app/runtime';
@@ -11,6 +11,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { cropTo34 } from '../orphans/photo';
 import { THEMES } from './RoomScreen';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface Member { id: number; name: string; role_label: string; department?: string | null; guest?: boolean; owner?: boolean; kind?: string }
 interface Info { id: number; type: 'general' | 'group' | 'direct'; title: string; theme: string | null; cover: string | null; themes: string[]; can_manage: boolean; me: number; members: Member[] }
@@ -32,9 +33,8 @@ export function ChatInfoScreen({ id }: { id: number }) {
   const patch = async (body: Record<string, unknown>, done?: string) => { try { await app.engine.write('PATCH', `chat/conversations/${id}`, body, { online: true }); if (done) toast(t(done)); r.reload(); } catch (e) { fail(e); } };
 
   async function setCover() {
-    const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-    if (picked.canceled || !picked.assets?.[0]) return;
-    const a = picked.assets[0];
+    const a = await pickImage();
+    if (!a) return;
     try {
       const c = await cropTo34(a.uri, a.width, a.height);
       await app.engine.write('POST', `chat/conversations/${id}/cover`, {}, { online: true, files: [{ field: 'file', uri: c.uri, name: 'cover.jpg', type: 'image/jpeg' }] });
@@ -57,7 +57,7 @@ export function ChatInfoScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={d.type === 'general' ? t('ci_general') : d.title} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <Card>
           <PrivateImage path={d.cover ? `chat/conversations/${id}/cover` : null} style={{ height: 140, borderRadius: 16, overflow: 'hidden' }} fallback="" />
           <Text style={{ fontWeight: '700', color: color.ink, fontSize: 16, marginTop: space.sm }}>{t('ci_cover')}</Text>
@@ -125,7 +125,7 @@ function AddMembers({ id, have, onClose, onDone }: { id: number; have: number[];
   }
   return (
     <Sheet visible title={t('ci_add')} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 400 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 400 }}>
         {pool.length === 0 ? <Body muted>{t('ci_none_to_add')}</Body> : pool.map((p) => (
           <Row key={p.id} title={p.name} subtitle={p.guest ? t(p.kind === 'orphan' ? 'ci_k_orphan' : 'ci_k_family') : p.role_label} trailing={picked[p.id] ? <Chip text="✓" kind="ok" /> : undefined}
             onPress={() => setPicked((c) => { const x = { ...c }; if (x[p.id]) delete x[p.id]; else x[p.id] = true; return x; })} />

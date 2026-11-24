@@ -1,17 +1,21 @@
-import { AudioQuality, createAudioPlayer, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState, type AudioPlayer, type RecordingOptions } from 'expo-audio';
+import { AudioQuality, createAudioPlayer, getRecordingPermissionsAsync, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState, type AudioPlayer, type RecordingOptions } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { t } from '../../i18n';
+import { askSettings } from '../../ui/pickers';
 import { Icon } from '../../ui/Icon';
 import { color, radius, space } from '../../ui/theme';
 import { Wave } from './VoicePlayer';
 import { fmtMs, levelFromDb, MAX_MS, MIN_MS, peaksOf } from './voice';
 
-/** Mono AAC in an .m4a file: a voice at about 48 kbps, so two minutes stay far below the server's 3 MB. */
+/**
+ * Mono AAC in an .m4a file at 44.1 kHz / 64 kbps: a setting every iPhone and Android phone records and plays, and two minutes
+ * (about 1 MB) stay far below the server's 3 MB.
+ */
 const OPTIONS: RecordingOptions = {
-  extension: '.m4a', sampleRate: 22050, numberOfChannels: 1, bitRate: 48000, isMeteringEnabled: true,
+  extension: '.m4a', sampleRate: 44100, numberOfChannels: 1, bitRate: 64000, isMeteringEnabled: true,
   android: { outputFormat: 'mpeg4', audioEncoder: 'aac' },
-  ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.MEDIUM, linearPCMBitDepth: 16, linearPCMIsBigEndian: false, linearPCMIsFloat: false },
+  ios: { outputFormat: IOSOutputFormat.MPEG4AAC, audioQuality: AudioQuality.HIGH, linearPCMBitDepth: 16, linearPCMIsBigEndian: false, linearPCMIsFloat: false },
   web: { mimeType: 'audio/webm', bitsPerSecond: 48000 },
 };
 
@@ -36,15 +40,20 @@ export function VoiceRecorder({ onSend, onClose, onError }: { onSend: (r: Record
     started.current = true;
     (async () => {
       try {
-        const perm = await requestRecordingPermissionsAsync();
-        if (!perm.granted) { onError(t('rm_no_mic')); onClose(); return; }
+        let perm = await getRecordingPermissionsAsync();
+        if (!perm.granted && perm.canAskAgain) perm = await requestRecordingPermissionsAsync();
+        if (!perm.granted) { askSettings(t('mic_off')); onClose(); return; }
         await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
         await recorder.prepareToRecordAsync();
         recorder.record();
         setPhase('rec');
-      } catch { onError(t('rm_no_mic')); onClose(); }
+      } catch { onError(t('rm_rec_fail')); onClose(); }
     })();
-    return () => { try { player.current?.remove(); } catch { /* gone */ } };
+    return () => {
+      try { player.current?.remove(); } catch { /* gone */ }
+      // leave recording mode, or later sounds play quietly through the earpiece on an iPhone
+      void setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => undefined);
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

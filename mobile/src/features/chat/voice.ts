@@ -41,3 +41,16 @@ export function fmtMs(ms: number): string {
 export const MAX_MS = 120000;
 /** A tap is not a message. */
 export const MIN_MS = 700;
+
+/** The file type the server sends for a voice message, as a file ending the phone's player understands. */
+const EXT: Record<string, string> = { 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'video/mp4': 'm4a', 'audio/aac': 'aac', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/webm': 'webm', 'video/webm': 'webm', 'audio/ogg': 'ogg', 'application/ogg': 'ogg' };
+export const VOICE_EXTS = ['m4a', 'aac', 'mp3', 'wav', 'webm', 'ogg'];
+export function extFor(mime: string | null | undefined): string {
+  const m = (mime ?? '').split(';')[0].trim().toLowerCase();
+  return EXT[m] ?? 'm4a';
+}
+/**
+ * Voice messages recorded in a computer browser (Chrome, Firefox, Android browsers) are WebM/Ogg. Android plays them; an iPhone's own player
+ * cannot, so the app says so instead of failing silently. Messages recorded on an iPhone or in this app (M4A) play everywhere.
+ */
+export const playableOn = (ext: string, os: string) => !(os === 'ios' && (ext === 'webm' || ext === 'ogg'));

@@ -11,6 +11,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { SCHEMA } from './fields';
 import { FieldRows, useDyn } from './kit';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 /** A curriculum: its details (tap to edit), its units (add, rename, remove) and the teachers following it. Needs a connection. */
 export function CurriculumScreen({ id }: { id: number }) {
@@ -31,7 +32,7 @@ export function CurriculumScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={title} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <Card><Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{title}</Text><Text style={{ color: color.muted }}>{d.source || ''}{d.level ? ` · ${d.level}` : ''}</Text></Card>
         <Card><Text style={H}>{t('cu_title')}</Text><FieldRows fields={SCHEMA.curriculum} data={d} path={`edu/curricula/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} /></Card>
         <Card>

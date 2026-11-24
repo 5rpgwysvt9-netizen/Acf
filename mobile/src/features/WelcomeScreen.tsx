@@ -4,6 +4,7 @@ import { useApp } from '../app/runtime';
 import { t } from '../i18n';
 import { Banner, Body, Button, Card, H1, PasswordField, Screen } from '../ui/kit';
 import { space } from '../ui/theme';
+import { PullRefresh } from '../ui/PullRefresh';
 
 /** First sign-in: the person chooses their own password. Online only; never queued. */
 export function WelcomeScreen() {
@@ -27,7 +28,7 @@ export function WelcomeScreen() {
   }
   return (
     <Screen>
-      <ScrollView contentContainerStyle={{ padding: space.lg }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }} keyboardShouldPersistTaps="handled">
         <Card>
           <H1>{t('wel_title')}</H1>
           <Body muted style={{ marginBottom: space.lg }}>{t('wel_lead')}</Body>

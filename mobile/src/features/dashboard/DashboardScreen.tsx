@@ -7,6 +7,7 @@ import { useNav } from '../../nav/stack';
 import { Body, Card, H1, Row } from '../../ui/kit';
 import { BarChart, Empty, Loading, Segmented, StaleNote, StatCard } from '../../ui/extra';
 import { color, space } from '../../ui/theme';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface Dash {
   kind: 'office' | 'family' | string;
@@ -32,7 +33,7 @@ export function DashboardScreen() {
   const d = r.data;
   const hidden = app.user?.preferences?.show_amounts === false;
 
-  if (!d) return <ScrollView contentContainerStyle={{ padding: space.lg }}><H1>{t('n_home')}</H1>{r.loading ? <Loading /> : <Empty text={r.error ?? t('none')} />}</ScrollView>;
+  if (!d) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }}><H1>{t('n_home')}</H1>{r.loading ? <Loading /> : <Empty text={r.error ?? t('none')} />}</ScrollView>;
 
   const c = d.children;
   const sets: { label: string; bars: [string, number][] }[] = c ? [
@@ -43,7 +44,7 @@ export function DashboardScreen() {
   const cur = sets[Math.min(chart, Math.max(sets.length - 1, 0))];
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
       <View>
         <H1>{t('h_welcome')}, {app.user?.name}</H1>
         <StaleNote stale={r.stale} />

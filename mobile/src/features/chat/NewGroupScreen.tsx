@@ -9,6 +9,7 @@ import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, Field } from '../../ui/kit';
 import { color, radius, space } from '../../ui/theme';
 import { normalize } from '../orphans/form';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface P { id: number; name: string; username?: string; role_label: string; department?: string | null; guest?: boolean; kind?: 'orphan' | 'family' }
 
@@ -47,7 +48,7 @@ export function NewGroupScreen() {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('grp_title')} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Card>
           <Field label={t('grp_name')} value={title} onChangeText={setTitle} placeholder={t('grp_name_ph')} maxLength={60} error={errs.title} testID="g_title" />
           <Body muted>{t('grp_note')}</Body>

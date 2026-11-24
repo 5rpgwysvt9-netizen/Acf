@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t, isRTL } from '../i18n';
 import { Icon } from './Icon';
@@ -125,12 +125,15 @@ export function Row({ title, subtitle, onPress, icon, trailing, testID }: { titl
 export function Sheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('cancel')} />
-      <SafeAreaView edges={['bottom']} style={s.sheet}>
-        <View style={s.handle} />
-        <Text style={s.sheetTitle}>{title}</Text>
-        {children}
-      </SafeAreaView>
+      {/* the sheet moves up with the keyboard (iPhone), and its content scrolls when the keyboard leaves less room, so no field or button is hidden */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <Pressable style={s.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('cancel')} />
+        <SafeAreaView edges={['bottom']} style={s.sheet}>
+          <View style={s.handle} />
+          <Text style={s.sheetTitle}>{title}</Text>
+          <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -158,8 +161,8 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   rowTitle: { fontSize: 16, fontWeight: '600', color: color.ink },
   rowSub: { fontSize: 14, color: color.muted, marginTop: 2 },
-  scrim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.35)' },
-  sheet: { backgroundColor: color.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg, maxHeight: '85%' },
+  scrim: { flex: 1, minHeight: 40, backgroundColor: 'rgba(0,0,0,0.35)' },
+  sheet: { backgroundColor: color.card, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.lg, maxHeight: '85%', flexShrink: 1 },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: color.line, marginBottom: space.md },
   sheetTitle: { fontSize: 20, fontWeight: '700', color: color.ink, marginBottom: space.md },
 });

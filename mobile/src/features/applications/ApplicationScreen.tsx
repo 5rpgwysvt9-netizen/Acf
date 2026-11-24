@@ -10,6 +10,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { displayValue, fieldLabel, GROUPS } from '../orphans/form';
 import { appName } from './ApplicationsScreen';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 /** One application: what the family wrote, photos and papers; approve it into an orphan record or reject it (needs a connection). */
 export function ApplicationScreen({ id }: { id: number }) {
@@ -45,7 +46,7 @@ export function ApplicationScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('ad_title')} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <Card>
           <Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{appName(a)}</Text>
           <Text style={{ color: color.muted }}>{a.reference}{a.submitted_at ? ` · ${new Date(a.submitted_at).toLocaleString(locale())}` : ''}</Text>

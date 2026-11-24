@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '../app/runtime';
 import { t } from '../i18n';
+import { onRefresh } from './refresh';
 
 export interface Resource<T> {
   data: T | null;
@@ -40,5 +41,6 @@ export function useResource<T = any>(path: string | null, opts: { every?: boolea
   }, [path, engine, opts.every, opts.cache, partner]);
 
   useEffect(() => { void load(); }, [load, online, lastSync, waiting]);
+  useEffect(() => onRefresh(load), [load]);   // pull down to refresh
   return { ...s, reload: () => { void load(); } };
 }

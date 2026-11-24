@@ -6,6 +6,7 @@ import { Empty, Loading, PillRow } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, H1 } from '../../ui/kit';
 import { color, radius, space } from '../../ui/theme';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface AuditRow { id: number; at: string; area: string; text: { en: string; ar: string }; actor?: { name: string; role_label?: string } | null; subject?: { label: string } | null; details: { en: string; ar: string; value: string }[]; ip?: string | null }
 const AREAS = ['all', 'security', 'accounts', 'orphans', 'finance', 'projects', 'education', 'website', 'chat', 'attendance', 'system'];
@@ -40,7 +41,7 @@ export function AuditScreen() {
 
   let lastDay = '';
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <H1>{t('audit_title')}</H1>
       <Body muted>{t('audit_note')}</Body>
       <PillRow items={AREAS.map((k) => ({ k, label: t(`au_${k}`) }))} value={area} onChange={setArea} />

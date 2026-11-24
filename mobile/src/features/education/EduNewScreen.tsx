@@ -8,6 +8,8 @@ import { Banner, Button, Card, Field } from '../../ui/kit';
 import { color, space } from '../../ui/theme';
 import { fieldOf, NEW_STEPS, newBody, SCHEMA } from './fields';
 import { EduInput, useDyn } from './kit';
+import { PullRefresh } from '../../ui/PullRefresh';
+import { DateField } from '../../ui/DateField';
 
 type Kind = 'teacher' | 'institution' | 'curriculum';
 const PATH: Record<Kind, string> = { teacher: 'edu/teachers', institution: 'edu/institutions', curriculum: 'edu/curricula' };
@@ -54,7 +56,7 @@ export function EduNewScreen({ kind }: { kind: Kind }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t(`nw_${kind}`)} onBack={() => (step > 0 ? setStep(step - 1) : nav.pop())} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: color.muted }}>{step + 1} / {last + 1}</Text>
         <Card>
           {!onExtra ? (
@@ -65,7 +67,7 @@ export function EduNewScreen({ kind }: { kind: Kind }) {
           ) : kind === 'teacher' ? (
             <>
               <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: color.ink, marginBottom: space.md }}>{t('nw_contract')}</Text>
-              <Field label={t('f_start')} value={extra.start} onChangeText={(v) => setExtra((p) => ({ ...p, start: v }))} placeholder="YYYY-MM-DD" />
+              <DateField label={t('f_start')} value={extra.start} onChange={(v) => setExtra((p) => ({ ...p, start: v }))} required />
               <Field label={t('f_months')} value={extra.months} onChangeText={(v) => setExtra((p) => ({ ...p, months: v.replace(/\D/g, '') }))} keyboardType="number-pad" />
               {app.can('education.salary') ? <Field label={t('f_salary')} value={extra.salary} onChangeText={(v) => setExtra((p) => ({ ...p, salary: v.replace(/[^0-9.]/g, '') }))} keyboardType="decimal-pad" /> : null}
             </>

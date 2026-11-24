@@ -9,6 +9,7 @@ import { toast } from '../../ui/toast';
 import { color, radius, space } from '../../ui/theme';
 import { AddUserSheet, EditUserSheet } from './UserSheets';
 import { KINDS, type UserRow } from './users';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface Folder { rows: UserRow[]; page: number; last: number; loaded: boolean; error: string }
 const empty = (): Folder => ({ rows: [], page: 0, last: 1, loaded: false, error: '' });
@@ -56,7 +57,7 @@ export function AccountsScreen() {
     setEdit(u);
   }
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
       <H1>{t('users_title')}</H1>
       <Body muted>{t('users_note')}</Body>
       <SearchBar value={typed} onChange={setTyped} placeholder={t('accf_search')} />

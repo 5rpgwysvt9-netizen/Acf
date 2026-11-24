@@ -9,6 +9,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { AddressSheet, AllAddresses, AllEvents, BlockSheet, EventRow } from './SecuritySheets';
 import { chartBars, countryName, device, flag, num } from './security';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 const H = { fontSize: 18, fontWeight: '700' as const, color: color.ink };
 const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(locale()) : '');
@@ -47,7 +48,7 @@ export function SecurityScreen() {
     reloadAll();
   }
 
-  if (!d) return <ScrollView contentContainerStyle={{ padding: space.lg }}><H1>{t('sc_title')}</H1>{o.loading ? <Loading /> : <Empty text={app.online ? o.error ?? '' : t('need_conn')} />}</ScrollView>;
+  if (!d) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }}><H1>{t('sc_title')}</H1>{o.loading ? <Loading /> : <Empty text={app.online ? o.error ?? '' : t('need_conn')} />}</ScrollView>;
   const st = d.settings;
   const tot = d.totals;
   const c = cf.data;
@@ -60,7 +61,7 @@ export function SecurityScreen() {
   );
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
       <View><H1>{t('sc_title')}</H1><Body muted>{t('sc_note', { n: st.retention_days })}</Body></View>
       {!d.via_cloudflare && !tot.countries ? <Body muted>{t('sc_cf_note')}</Body> : null}
       <PillRow items={['today', '7d', '30d'].map((k) => ({ k, label: t(`sc_r_${k}`) }))} value={range} onChange={setRange} />

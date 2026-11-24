@@ -11,6 +11,7 @@ import { color, space } from '../../ui/theme';
 import { generatePassword } from './password';
 import { setupTarget } from './setup';
 import { AddUserSheet } from './UserSheets';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface Step { key: string; required: boolean; done: boolean; to: string }
 
@@ -34,7 +35,7 @@ export function SetupScreen() {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('setup_title')} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
         {!d.steps.length ? <Empty text={t('setup_empty')} /> : (
           <>
             <Body muted>{t('setup_sub')}</Body>

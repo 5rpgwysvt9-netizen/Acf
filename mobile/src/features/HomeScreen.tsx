@@ -5,13 +5,14 @@ import { MENU } from '../auth/menu';
 import { t } from '../i18n';
 import { Body, Card, H1, Row } from '../ui/kit';
 import { color, space } from '../ui/theme';
+import { PullRefresh } from '../ui/PullRefresh';
 
 /** Phase 1 placeholder for every section: real screens arrive phase by phase (see handoff/docs/09-build-plan.md). */
 export function HomeScreen({ section, onOpen }: { section: string; onOpen: (id: string) => void }) {
   const app = useApp();
   const item = MENU.find((m) => m.id === section);
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 }}>
       <H1>{item ? t(item.label) : t('n_home')}</H1>
       {section === 'dashboard' ? (
         <Card>

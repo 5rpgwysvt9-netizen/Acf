@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@react-native-community/datetimepicker": "9.2.1",
     "@react-native-community/netinfo": "^12.0.1",
     "@react-navigation/bottom-tabs": "^7.22.0",
     "@react-navigation/native": "^7.5.2",
@@ -58,7 +59,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "format": "prettier --write .",
-    "test:live": "jest -c jest.live.config.js"
+    "test:live": "jest -c jest.live.config.js",
+    "test:liveui": "jest -c jest.liveui.config.js"
   },
   "private": true,
   "jest": {
@@ -66,6 +68,9 @@
     "preset": "jest-expo",
     "testMatch": [
       "**/__tests__/**/*.test.ts?(x)"
+    ],
+    "setupFiles": [
+      "./jest.setup.js"
     ]
   }
 }

@@ -10,6 +10,7 @@ import { Banner, Body, Button, Card, H1, PasswordField, Row, Sheet } from '../..
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { cleanFolder, FIXED_AR, fileSize, folderQuery } from './format';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface FileRow { ref: string; name: string; kind: 'image' | 'pdf' | 'audio' | 'other'; size: number; at: string; by?: string | null; where?: string | null }
 interface Folder { id: string; name: string; count: number; size: number; at_iso: string | null }
@@ -51,7 +52,7 @@ export function FilesScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
       <H1>{t('fm_title')}</H1>
       {!d ? (r.loading ? <Loading /> : <Empty text={app.online ? r.error ?? '' : t('fm_offline')} />) : (
         <>
@@ -151,7 +152,7 @@ function BackupSheet({ onClose }: { onClose: () => void }) {
   }
   return (
     <Sheet visible title={t('fm_bk_title')} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
         <Body muted>{t('fm_bk_sub')}</Body>
         <Text style={{ fontWeight: '700', color: color.ink, marginTop: space.sm }}>{t('fm_bk_what')}</Text>
         <Body>• {t('fm_bk_files')}</Body>

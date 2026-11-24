@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import * as ImageManipulator from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
+import { pickImage } from '../../ui/pickers';
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useApp } from '../../app/runtime';
@@ -12,6 +12,8 @@ import { Banner, Body, Button, Card, Chip, Field, H1, Sheet } from '../../ui/kit
 import { toast } from '../../ui/toast';
 import { color, radius, space } from '../../ui/theme';
 import { emptyItem, errorMap, fieldLabel, getIn, imageMap, isVisible, itemTitle, moveItem, removeItem, setIn, type Content, type ListName } from './website';
+import { PullRefresh } from '../../ui/PullRefresh';
+import { DateField } from '../../ui/DateField';
 
 const H = { fontSize: 18, fontWeight: '700' as const, color: color.ink };
 const msg = (e: any) => (e?.offline ? t('need_conn') : e?.message ?? '');
@@ -22,7 +24,7 @@ export function WebsiteScreen() {
   const r = useResource<any>('site', { cache: false });
   const staff = useResource<any[]>('chat/people', { cache: false });
   const [epoch, setEpoch] = useState(0);
-  if (!r.data) return <ScrollView contentContainerStyle={{ padding: space.lg }}><H1>{t('ws_title')}</H1>{r.loading ? <Loading /> : <Empty text={app.online ? r.error ?? '' : t('need_conn')} />}</ScrollView>;
+  if (!r.data) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }}><H1>{t('ws_title')}</H1>{r.loading ? <Loading /> : <Empty text={app.online ? r.error ?? '' : t('need_conn')} />}</ScrollView>;
   const me = app.user ? [{ id: app.user.id, name: app.user.name ?? '', role_label: t('f_you') }] : [];
   return <Editor key={`${r.data.version}-${epoch}`} site={r.data} people={[...me, ...(staff.data ?? [])]} reload={() => { setEpoch((x) => x + 1); r.reload(); }} />;
 }
@@ -67,9 +69,8 @@ function Editor({ site, people, reload }: { site: any; people: { id: number; nam
   }
   async function choosePhoto(path: string) {
     try {
-      const p = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
-      if (p.canceled || !p.assets?.[0]) return;
-      const a = p.assets[0];
+      const a = await pickImage();
+      if (!a) return;
       toast(t('ws_uploading'));
       const ctx = ImageManipulator.ImageManipulator.manipulate(a.uri);
       const big = Math.max(a.width, a.height) > 1600;
@@ -133,7 +134,7 @@ function Editor({ site, people, reload }: { site: any; people: { id: number; nam
       <>
         {pair(`${b}.title`, 'f_title_en', 'f_title_ar', { max: 150 })}
         {pair(`${b}.summary`, 'f_summary_en', 'f_summary_ar', { long: true, max: 600 })}
-        <Field label={t('f_date')} value={val(`${b}.date`)} onChangeText={(v) => edit(`${b}.date`, v)} placeholder="YYYY-MM-DD" error={err(`${b}.date`)} />
+        <DateField label={t('f_date')} value={val(`${b}.date`)} onChange={(v) => edit(`${b}.date`, v)} error={err(`${b}.date`)} required />
       </>
     ),
   };
@@ -178,7 +179,7 @@ function Editor({ site, people, reload }: { site: any; people: { id: number; nam
   const pub = meta.version ? `${t('ws_pub', { n: meta.version })}${meta.at ? ` · ${t('ws_at', { d: new Date(meta.at).toLocaleString(locale()) })}` : ''}` : t('ws_never');
   const state = dirty ? t('ws_unsaved') : meta.unpublished ? t('ws_draft_changes') : t('ws_in_sync');
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
       <H1>{t('ws_title')}</H1>
       <Body muted>{t('ws_note')}</Body>
       {errors ? <Card><Text style={{ fontWeight: '700', color: color.danger }}>{t('ws_fix')}</Text>{Object.entries(errors).map(([k, m]) => <Text key={k} style={{ color: color.text }}>{k}: {m}</Text>)}</Card> : null}
@@ -233,9 +234,8 @@ function PostSheet({ onClose, onDone }: { onClose: () => void; onDone: () => voi
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
   async function pick() {
     try {
-      const p = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
-      if (p.canceled || !p.assets?.[0]) return;
-      const a = p.assets[0];
+      const a = await pickImage(0.85);
+      if (!a) return;
       const res = await app.engine.write('POST', 'site/images', {}, { online: true, files: [{ field: 'image', uri: a.uri, name: 'photo.jpg', type: 'image/jpeg' }] });
       setPhoto({ id: res.data.id, url: res.data.url });
     } catch (e) { setM(msg(e)); }
@@ -247,7 +247,7 @@ function PostSheet({ onClose, onDone }: { onClose: () => void; onDone: () => voi
   }
   return (
     <Sheet visible title={t('wp_title')} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 460 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 460 }} keyboardShouldPersistTaps="handled">
         <Field label={t('wp_t_en')} value={f.te} onChangeText={set('te')} maxLength={150} testID="pTe" />
         <Field label={t('wp_t_ar')} value={f.ta} onChangeText={set('ta')} maxLength={150} />
         <Field label={t('wp_s_en')} value={f.se} onChangeText={set('se')} multiline numberOfLines={3} maxLength={600} />

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { BackHandler, Dimensions, Image, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../app/runtime';
 import { splitMenu, type MenuItem } from '../auth/menu';
@@ -40,7 +40,7 @@ import { OrphanFormScreen } from '../features/orphans/OrphanFormScreen';
 import { PeopleScreen } from '../features/orphans/PeopleScreen';
 import { PersonScreen } from '../features/orphans/PersonScreen';
 import { SettingsScreen } from '../features/SettingsScreen';
-import { t } from '../i18n';
+import { isRTL, t } from '../i18n';
 import { Banner, Avatar, CircleButton, CountBadge, Sheet, Row } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { SyncChip } from '../ui/SyncChip';
@@ -50,7 +50,7 @@ import { PartnerBar, PARTNER_SECTIONS } from './partnerBar';
 import { NavProvider, type Nav, type Route } from './stack';
 
 /** A screen opened on top of the main sections. */
-function RouteView({ route }: { route: Route }) {
+export function RouteView({ route }: { route: Route }) {
   switch (route.name) {
     case 'partner': return <PartnerScreen code={route.code} />;
     case 'people': return <PeopleScreen />;
@@ -71,7 +71,7 @@ function RouteView({ route }: { route: Route }) {
   }
 }
 
-function Section({ id, open }: { id: string; open: (id: string) => void }) {
+export function Section({ id, open }: { id: string; open: (id: string) => void }) {
   switch (id) {
     case 'dashboard': return <DashboardScreen />;
     case 'departments': return <DepartmentsScreen />;
@@ -126,12 +126,22 @@ export function Shell() {
   }, [onBack]);
   useEffect(() => onLink((url) => openTarget(nav, targetFor(url))), [nav]);
   const top = stack[stack.length - 1];
+  // swipe from the edge of the screen to go back, as on any iPhone app (from the right edge in Arabic)
+  const swipe = useMemo(() => {
+    const fromEdge = (x0: number) => (isRTL() ? x0 > Dimensions.get('window').width - 30 : x0 < 30);
+    const forward = (dx: number) => (isRTL() ? -dx : dx);
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: (_e, g) => fromEdge(g.x0) && forward(g.dx) > 14 && Math.abs(g.dy) < Math.abs(g.dx),
+      onPanResponderRelease: (_e, g) => { if (forward(g.dx) > 70 || forward(g.vx) > 0.6) setStack((s) => s.slice(0, -1)); },
+      onPanResponderTerminationRequest: () => false,
+    });
+  }, []);
 
   return (
     <NavProvider value={nav}>
       <View style={{ flex: 1, backgroundColor: color.bg }}>
         {top ? (
-          <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+          <SafeAreaView edges={['top']} style={{ flex: 1 }} {...swipe.panHandlers}>
             <RouteView route={top} />
           </SafeAreaView>
         ) : (
@@ -183,7 +193,7 @@ export function Shell() {
 
         <ToastHost />
         <Sheet visible={more} title={t('n_more')} onClose={() => setMore(false)}>
-          <ScrollView>
+          <ScrollView automaticallyAdjustKeyboardInsets>
             {rest.map((m) => <Row key={m.id} icon={m.icon} title={label(m)} onPress={() => go(m)} />)}
             <Row icon="gear" title={t('n_set')} onPress={() => { setStack([]); setCurrent('settings'); setMore(false); }} />
           </ScrollView>

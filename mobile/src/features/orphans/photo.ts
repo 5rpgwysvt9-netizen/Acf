@@ -1,5 +1,5 @@
 import * as ImageManipulator from 'expo-image-manipulator';
-import * as ImagePicker from 'expo-image-picker';
+import { pickImage, shootImage } from '../../ui/pickers';
 
 /** The upright 3:4 box of the Dar Al Ber report photo. The server refuses other shapes (3 % tolerance). */
 export const RATIO = 3 / 4;
@@ -40,19 +40,10 @@ export async function cropTo34(uri: string, width: number, height: number): Prom
 
 /** Picks a photo from the library. Returns null when cancelled. */
 export async function pickPhoto(): Promise<{ uri: string; width: number; height: number } | null> {
-  // the system photo picker needs no storage permission
-  const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsEditing: false });
-  if (r.canceled || !r.assets?.[0]) return null;
-  const a = r.assets[0];
-  return { uri: a.uri, width: a.width, height: a.height };
+  return pickImage();
 }
 
 /** Takes a photo with the camera. Returns null when cancelled or not allowed. */
 export async function takePhoto(): Promise<{ uri: string; width: number; height: number } | null> {
-  const perm = await ImagePicker.requestCameraPermissionsAsync();
-  if (!perm.granted) return null;
-  const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
-  if (r.canceled || !r.assets?.[0]) return null;
-  const a = r.assets[0];
-  return { uri: a.uri, width: a.width, height: a.height };
+  return shootImage();
 }

@@ -6,7 +6,7 @@ import { addSaved, clearSavedList, listSaved, removeSavedEntry, type SavedFile }
 import * as Updates from 'expo-updates';
 import { unregisterPush } from '../features/notifications/push';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { createRequest } from '../api/client';
 import { API_BASE, DEFAULT_PARTNER, DEVICE_NAME } from '../config';
 import { Connectivity } from '../data/connectivity';
@@ -216,7 +216,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       async changeLanguage(l) {
         const rtlChanged = setLang(l);
         await store.metaSet('lang', l);
-        if (rtlChanged) { try { await Updates.reloadAsync(); } catch { /* dev client: the user restarts the app */ } }
+        if (rtlChanged) { try { await Updates.reloadAsync(); } catch { Alert.alert(t('lang_reopen')); } }   // the screens flip direction only after a restart
       },
       async trustThisDevice() {
         const res = await engine.write('POST', 'me/devices/new', {}, { online: true });

@@ -1,4 +1,3 @@
-import * as DocumentPicker from 'expo-document-picker';
 import React, { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useApp } from '../../app/runtime';
@@ -7,9 +6,11 @@ import { useResource } from '../../data/useResource';
 import { locale, t } from '../../i18n';
 import { Empty, Loading } from '../../ui/extra';
 import { Banner, Body, Button, Card, Chip, Field, H1, PasswordField, Sheet } from '../../ui/kit';
+import { pickDocument } from '../../ui/pickers';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { PartnerLogo } from './PartnerLogo';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface ReportForm { available: boolean; current?: { uploaded_at: string; fields: number }; org_name: string; country: string }
 
@@ -20,7 +21,7 @@ export function PartnersScreen() {
   const [change, setChange] = useState<{ p: Partner; to: 'pause' | 'resume' } | null>(null);
   const list = r.data;
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <View><H1>{t('pa_title')}</H1><Body muted>{t('pa_note')}</Body></View>
       {!list ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('need_conn')} />) : list.map((p) => (
         <Card key={p.code}>
@@ -79,9 +80,8 @@ function ReportFormCard() {
   const [open, setOpen] = useState(false);
   const RF = r.data;
   async function upload() {
-    const res = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
-    if (res.canceled || !res.assets?.[0]) return;
-    const a = res.assets[0];
+    const a = await pickDocument('application/pdf');
+    if (!a) return;
     toast(t('rf_checking'));
     try { await app.engine.write('POST', 'partners/dar_al_ber/report-form', {}, { online: true, files: [{ field: 'file', uri: a.uri, name: a.name || 'form.pdf', type: 'application/pdf' }] }); toast(t('rf_added')); r.reload(); }
     catch (e: any) { toast(e?.offline ? t('need_conn') : e?.message ?? ''); }

@@ -1745,5 +1745,15 @@
  "rb_parts": "The reports come in ZIP files of up to {n}.",
  "rb_part": "Saving part {p} of {q}…",
  "rb_done": "Downloaded {n} reports",
- "rb_none": "Nothing to download for this choice."
+ "rb_none": "Nothing to download for this choice.",
+ "pick_fail": "The file could not be opened. Please try again.",
+ "cam_off": "The camera is switched off for this app. Turn it on in the phone's Settings.",
+ "mic_off": "The microphone is switched off for this app. Turn it on in the phone's Settings to record voice messages.",
+ "open_settings": "Open Settings",
+ "rm_rec_fail": "The recording could not start. Close other apps that use the microphone (calls, other recorders) and try again.",
+ "lang_reopen": "Close the app and open it again to finish switching the language.",
+ "done": "Done",
+ "clear_value": "Clear",
+ "pick_date": "Choose a date",
+ "pick_time": "Choose a time"
 }

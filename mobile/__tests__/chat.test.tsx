@@ -17,8 +17,8 @@ const mockRec: any = { prepareToRecordAsync: jest.fn(async () => undefined), rec
 const mockRecState: any = { durationMillis: 4200, metering: -20, isRecording: true };
 const mockPlayer = { addListener: jest.fn(), play: jest.fn(), pause: jest.fn(), remove: jest.fn(), seekTo: jest.fn(async () => undefined) };
 jest.mock('expo-audio', () => ({
-  useAudioRecorder: () => mockRec, useAudioRecorderState: () => mockRecState, requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true })), setAudioModeAsync: jest.fn(async () => undefined),
-  createAudioPlayer: () => mockPlayer, IOSOutputFormat: { MPEG4AAC: 'aac' }, AudioQuality: { MEDIUM: 64 },
+  useAudioRecorder: () => mockRec, useAudioRecorderState: () => mockRecState, requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true })), getRecordingPermissionsAsync: jest.fn(async () => ({ granted: false, canAskAgain: true })), setAudioModeAsync: jest.fn(async () => undefined),
+  createAudioPlayer: () => mockPlayer, IOSOutputFormat: { MPEG4AAC: 'aac' }, AudioQuality: { MEDIUM: 64, HIGH: 96 },
 }));
 const mockApp: any = {};
 jest.mock('../src/app/runtime', () => ({ useApp: () => mockApp }));

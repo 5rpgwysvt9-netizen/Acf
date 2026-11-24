@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import type { FileRef } from '../../data/types';
@@ -9,6 +8,7 @@ import { useNav } from '../../nav/stack';
 import { BackBar, Loading, PrivateImage, StaleNote } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, Chip, Row, Sheet } from '../../ui/kit';
+import { pickDocument } from '../../ui/pickers';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { OneAccountSheet } from './AccountsSheet';
@@ -16,6 +16,7 @@ import { DocViewer } from './DocViewer';
 import { FormFields } from './FormFields';
 import { PhotoPicker } from './PhotoPicker';
 import { buildBody, displayValue, fieldLabel, GROUPS, mapErrors, valuesFrom, type ChildRow, type Group, type Values } from './form';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 const DOC_TYPES = ['birth_certificate', 'father_death_certificate', 'school_record', 'guardian_id', 'case_study'];
 
@@ -38,7 +39,7 @@ export function PersonScreen({ id }: { id: number }) {
     return (
       <View style={{ flex: 1 }}>
         <BackBar title={t('child_title')} onBack={nav.pop} />
-        <ScrollView contentContainerStyle={{ padding: space.lg }}>
+        <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }}>
           <Card><Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{it ? personName(it) : ''}</Text><Chip text={t('waiting')} /><Body muted>{t('wait_note')}</Body></Card>
         </ScrollView>
       </View>
@@ -83,12 +84,11 @@ export function PersonScreen({ id }: { id: number }) {
   }
 
   async function uploadDoc(type: string) {
-    const res = await DocumentPicker.getDocumentAsync({ type: ['image/*', 'application/pdf'], copyToCacheDirectory: true });
-    if (res.canceled || !res.assets?.[0]) return;
-    const a = res.assets[0];
-    const uri = await app.keepFile(a.uri, a.name || 'document');
-    const f: FileRef = { field: 'file', uri, name: a.name || 'document', type: a.mimeType || 'application/octet-stream' };
+    const a = await pickDocument(['image/*', 'application/pdf']);
+    if (!a) return;
     try {
+      const uri = await app.keepFile(a.uri, a.name || 'document');
+      const f: FileRef = { field: 'file', uri, name: a.name || 'document', type: a.mimeType || 'application/octet-stream' };
       const w = await app.engine.write('POST', `children/${id}/documents`, { type }, { label: `${t(`d_${type}`)}: ${personName(c)}`, files: [f] });
       toast(w.queued ? t('phone_saved') : t('doc_done'));
       r.reload();
@@ -102,7 +102,7 @@ export function PersonScreen({ id }: { id: number }) {
     <View style={{ flex: 1 }}>
       <BackBar title={personName(c)} onBack={nav.pop}
         action={canEdit ? <Pressable testID="editAll" accessibilityRole="button" accessibilityLabel={t('p_edit_all')} onPress={() => nav.push({ name: 'orphanForm', id })}><Icon name="edit" size={22} /></Pressable> : undefined} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <StaleNote stale={r.stale} />
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -231,7 +231,7 @@ function SectionEditor({ group, details, id, onClose, onSaved }: { group: Group;
   }
   return (
     <Sheet visible title={t('p_edit_sec', { s: fieldLabel(group, getLang()) })} onClose={onClose}>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 480 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ maxHeight: 480 }}>
         <FormFields group={group} values={values} onChange={(k, v) => setValues((p) => ({ ...p, [k]: v }))} errors={errors} />
         {group.id === 'bank' ? <Body muted>{t('bank_reverify')}</Body> : null}
       </ScrollView>

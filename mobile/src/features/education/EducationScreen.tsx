@@ -13,6 +13,7 @@ import { color, space } from '../../ui/theme';
 import { MonthNav, Figures } from '../attendance/parts';
 import { monthNow } from '../attendance/time';
 import { ContractChip } from './kit';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 const TABS = ['teachers', 'salaries', 'institutions', 'curricula'] as const;
 const nm = (x: { name_ar?: string | null; name_en: string }, lang: string) => (lang === 'ar' && x.name_ar ? x.name_ar : x.name_en);
@@ -50,7 +51,7 @@ export function EducationScreen() {
     <View style={{ flex: 1 }}>
       <BackBar title={t('edu_title')} onBack={nav.pop} />
       <PartnerBar />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
         <Body muted>{t('edu_lead')}</Body>
         {attn.length ? (
           <Card>

@@ -9,6 +9,7 @@ import { Icon } from '../../ui/Icon';
 import { Banner, Button, CountBadge, H1, Row, Sheet } from '../../ui/kit';
 import { color, radius, shadow, space } from '../../ui/theme';
 import { previewOf } from './messages';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface Conv { id: number; type: 'general' | 'group' | 'direct'; title: string; other?: { id: number; name: string; avatar?: string | null } | null; cover?: string | null; last?: string | null; last_by?: string | null; last_at?: string | null; unread?: number }
 
@@ -29,7 +30,7 @@ export function ChatListScreen() {
   useEffect(() => { const id = setInterval(() => reload(), 15000); return () => clearInterval(id); }, [reload]);
   getLang();
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm }}>
         <H1>{t('n_chat')}</H1>
       </View>
@@ -79,7 +80,7 @@ export function PeopleSheet({ existing, onClose, onOpen }: { existing: Conv[]; o
   return (
     <Sheet visible title={t('chat_new')} onClose={onClose}>
       {!people.data ? (people.loading ? <Loading /> : <Empty text={people.error ?? ''} />) : people.data.length === 0 ? <Empty text={t('chat_nolist')} /> : (
-        <ScrollView style={{ maxHeight: 420 }}>
+        <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 420 }}>
           <Text style={{ color: color.muted, marginBottom: 4 }}>{t('chat_people')}</Text>
           {people.data.map((p) => <Row key={p.id} title={p.name} subtitle={`${p.role_label}${p.department ? ` · ${p.department}` : ''}`} onPress={() => void start(p.id)} />)}
         </ScrollView>

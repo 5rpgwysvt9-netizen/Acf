@@ -9,6 +9,7 @@ import { Empty, Loading, PillRow, StaleNote, StatCard } from '../../ui/extra';
 import { Button, Chip, H1, Row } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 export interface PayRow { child_id: number; ref: string; name_en: string; name_ar?: string | null; method: 'bank' | 'cash'; amount: number; status: 'paid' | 'pending' | string }
 
@@ -45,7 +46,7 @@ export function PaymentsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <H1>{t('pay_title')}</H1>
       <PillRow items={months} value={month} onChange={setMonth} />
       <PillRow items={['all', 'bank', 'cash'].map((k) => ({ k, label: t(k) }))} value={scope} onChange={setScope} />

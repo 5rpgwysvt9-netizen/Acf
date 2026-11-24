@@ -13,6 +13,7 @@ import { color, space } from '../../ui/theme';
 import { FormFields, groupNote } from './FormFields';
 import { PhotoPicker } from './PhotoPicker';
 import { buildBody, firstStepWith, fieldLabel, fullName, GROUPS, mapErrors, STATUSES, valuesFrom, type Values } from './form';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 let tmp = 0;
 
@@ -94,7 +95,7 @@ function Wizard({ id, initial, status: initialStatus }: { id?: number; initial: 
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={title} onBack={() => (step > 0 ? setStep(step - 1) : nav.pop())} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: color.muted }}>{step + 1} / {GROUPS.length}</Text>
         <Card>
           <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: color.ink, marginBottom: space.md }}>{fieldLabel(group, lang)}</Text>

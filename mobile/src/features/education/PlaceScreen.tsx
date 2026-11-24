@@ -9,6 +9,7 @@ import { Banner, Body, Card, Row } from '../../ui/kit';
 import { color, space } from '../../ui/theme';
 import { SCHEMA } from './fields';
 import { ContractChip, FieldRows, useDyn } from './kit';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 /** An institution (madrasa or markaz): its details (tap to edit) and the teachers working there. Needs a connection. */
 export function PlaceScreen({ id }: { id: number }) {
@@ -23,7 +24,7 @@ export function PlaceScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={name} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <Card>
           <Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{name}</Text>
           <Text style={{ color: color.muted }}>{t(d.kind === 'madrasa' ? 'f_madrasa' : 'f_markaz')}{d.partnership === 'partner' ? ` · ${t('f_partner')}` : ''}</Text>

@@ -24,7 +24,7 @@ export function TodayTab({ data, reload, lang }: { data: any; reload: () => void
     setMsg('');
     try {
       const face = await takeFace();
-      if (!face) { setMsg(t('at_cam_fail')); return; }
+      if (!face) return;   // cancelled, or the camera is off (the person was told how to allow it)
       setBusy(true);
       const r = await app.engine.write('POST', 'attendance/clock', { action }, { online: true, files: [face] });
       const d = r.data?.today ?? {};

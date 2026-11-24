@@ -7,6 +7,7 @@ import { Banner, Body, Button, Field, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { takeFace } from './camera';
+import { DateField } from '../../ui/DateField';
 
 /** Employees: list, add, edit (shift, days, pay, linked account) and face enrolment. Needs a connection. */
 export function PeopleTab({ data, reload, lang }: { data: any; reload: () => void; lang: string }) {
@@ -62,7 +63,7 @@ function EmployeeSheet({ emp, meta, lang, onClose, onSaved }: { emp: any | null;
   async function face() {
     try {
       const f = await takeFace();
-      if (!f) { setMsg(t('at_cam_fail')); return; }
+      if (!f) return;   // cancelled, or the camera is off (the person was told how to allow it)
       await app.engine.write('POST', `attendance/employees/${emp.id}/face`, {}, { online: true, files: [f] });
       toast(t('pe_face_ok'));
     } catch (e: any) { setMsg(e?.offline ? t('at_conn') : e?.message ?? ''); }
@@ -70,18 +71,18 @@ function EmployeeSheet({ emp, meta, lang, onClose, onSaved }: { emp: any | null;
   const users = [{ value: '', label: t('pe_nolink') }, ...(meta.users ?? []).map((u: any) => ({ value: String(u.id), label: `${u.name}${u.taken && String(emp?.user_id) !== String(u.id) ? ` (${t('pe_taken')})` : ''}` }))];
   return (
     <Sheet visible title={emp ? (lang === 'ar' && emp.name_ar ? emp.name_ar : emp.name_en) : t('pe_add')} onClose={onClose}>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}>
         <Field label={t('pe_name_en')} value={v.name_en} onChangeText={set('name_en')} error={err.name_en} testID="e_name_en" />
         <Field label={t('pe_name_ar')} value={v.name_ar} onChangeText={set('name_ar')} error={err.name_ar} />
         <Field label={t('pe_no')} value={v.employee_no} onChangeText={set('employee_no')} error={err.employee_no} />
         <Field label={t('pe_pos')} value={v.position} onChangeText={set('position')} error={err.position} />
         <Field label={t('pe_dept')} value={v.department} onChangeText={set('department')} />
         <Field label={t('pe_phone')} value={v.phone} onChangeText={set('phone')} keyboardType="phone-pad" />
-        <Field label={t('pe_hired')} value={v.hired_on} onChangeText={set('hired_on')} placeholder="YYYY-MM-DD" error={err.hired_on} />
+        <DateField label={t('pe_hired')} value={v.hired_on} onChange={set('hired_on')} error={err.hired_on} />
         {salary ? <Field label={`${t('pe_salary')} (${emp?.currency ?? meta.currency ?? 'PHP'})`} value={v.monthly_salary} onChangeText={(x) => set('monthly_salary')(x.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" error={err.monthly_salary} /> : null}
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <View style={{ flex: 1 }}><Field label={t('pe_start')} value={v.shift_start} onChangeText={set('shift_start')} placeholder="HH:MM" error={err.shift_start} /></View>
-          <View style={{ flex: 1 }}><Field label={t('pe_end')} value={v.shift_end} onChangeText={set('shift_end')} placeholder="HH:MM" error={err.shift_end} /></View>
+          <View style={{ flex: 1 }}><DateField mode="time" label={t('pe_start')} value={v.shift_start} onChange={set('shift_start')} error={err.shift_start} required /></View>
+          <View style={{ flex: 1 }}><DateField mode="time" label={t('pe_end')} value={v.shift_end} onChange={set('shift_end')} error={err.shift_end} required /></View>
         </View>
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <View style={{ flex: 1 }}><Field label={t('pe_break')} value={v.break_minutes} onChangeText={(x) => set('break_minutes')(x.replace(/\D/g, ''))} keyboardType="number-pad" /></View>

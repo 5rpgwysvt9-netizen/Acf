@@ -5,6 +5,7 @@ import { personName, t } from '../../i18n';
 import { Empty, Loading, StaleNote } from '../../ui/extra';
 import { Body, Card, Chip, H1, Row } from '../../ui/kit';
 import { color, space } from '../../ui/theme';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface Kid { id: number; ref: string; external_no?: string | null; name_en: string; name_ar?: string | null; grade?: string | null; age?: number | null; is_self?: boolean; documents: { type: string; on_file: boolean }[] }
 
@@ -14,7 +15,7 @@ export function FamilyScreen() {
   const list = r.data;
   const me = !!list?.some((c) => c.is_self);
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
       <View><H1>{t(me ? 'fam_me' : 'fam_title')}</H1>{me ? <Body muted>{t('fam_tip')}</Body> : null}</View>
       <StaleNote stale={r.stale} />
       {!list ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('fam_none')} />) : list.length === 0 ? <Empty text={t('fam_none')} /> : list.map((c) => (

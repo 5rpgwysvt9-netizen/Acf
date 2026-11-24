@@ -11,6 +11,8 @@ import { RecordsTab } from './RecordsTab';
 import { SetupTab } from './SetupTab';
 import { TodayTab } from './TodayTab';
 import { monthNow } from './time';
+import { PullRefresh } from '../../ui/PullRefresh';
+import { onRefresh } from '../../data/refresh';
 
 type Tab = 'today' | 'records' | 'people' | 'payroll' | 'setup';
 const TABS: Tab[] = ['today', 'records', 'people', 'payroll', 'setup'];
@@ -47,7 +49,7 @@ export function AttendanceScreen() {
             const active = out.emps.employees.filter((x: any) => x.status === 'active');
             const hit = active.find((x: any) => x.id === empId) ?? active[0];
             out.rec = hit ? await get(`attendance/records?employee_id=${hit.id}&month=${month}`) : null;
-          } else out.rec = await get(`attendance/records?month=${month}`).catch(() => null);
+          } else out.rec = await get(`attendance/records?month=${month}`).catch((e) => { if (e?.status === 404) return null; throw e; });   // 404: this account is not linked to an employee yet
         } else if (tab === 'people') out.emps = await get('attendance/employees');
         else if (tab === 'payroll') out.pay = await get(`attendance/payroll?month=${month}`);
         else { out.emps = await get('attendance/employees'); out.leaves = await get(`attendance/leaves?month=${month}`); out.holidays = await get('attendance/holidays'); }
@@ -57,9 +59,10 @@ export function AttendanceScreen() {
     return () => { live = false; };
   }, [engine, canClock, manage, tab, month, empId, tick, app.online]);
   const reload = () => setTick((x) => x + 1);
+  useEffect(() => onRefresh(() => setTick((x) => x + 1)), []);   // pull down to refresh
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
       <View><H1>{t('at_title')}</H1><Body muted>{t('at_lead')}</Body></View>
       <PillRow items={tabs.map((k) => ({ k, label: t(`tb_${k}`) }))} value={tab} onChange={(k) => { setData(null); setState('loading'); setTab(k as Tab); }} />
       {state === 'loading' && !data ? <Loading /> : state === 'error' && !data ? <Banner kind="bad" text={err} /> : data ? (

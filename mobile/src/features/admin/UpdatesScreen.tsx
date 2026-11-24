@@ -1,4 +1,3 @@
-import * as DocumentPicker from 'expo-document-picker';
 import React, { useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { useApp } from '../../app/runtime';
@@ -7,8 +6,10 @@ import { useResource } from '../../data/useResource';
 import { t } from '../../i18n';
 import { Empty, Loading } from '../../ui/extra';
 import { Banner, Body, Button, Card, Chip, H1, Row } from '../../ui/kit';
+import { pickDocument } from '../../ui/pickers';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface Found { id: string; name: string; version: string; build: string; current_build: string; notes?: string | null; add: number; change: number; delete: number; database_changes?: boolean; files: { path: string; op: string }[] }
 interface History { id: string; name: string; version: string; build: string; at: string; status: 'applied' | 'undone' | 'failed'; error?: string }
@@ -28,9 +29,8 @@ export function UpdatesScreen() {
   const msg = (e: any) => (e?.offline ? t('need_conn') : e?.message ?? '');
 
   async function pick(kind: 'zip' | 'sig') {
-    const res = await DocumentPicker.getDocumentAsync({ type: kind === 'zip' ? ['application/zip', 'application/x-zip-compressed', '*/*'] : '*/*', copyToCacheDirectory: true });
-    if (res.canceled || !res.assets?.[0]) return;
-    const a = res.assets[0];
+    const a = await pickDocument(kind === 'zip' ? ['application/zip', 'application/x-zip-compressed', '*/*'] : '*/*');
+    if (!a) return;
     const ref: FileRef = { field: kind === 'zip' ? 'patch' : 'signature', uri: a.uri, name: a.name || (kind === 'zip' ? 'patch.zip' : 'patch.sig'), type: a.mimeType || 'application/octet-stream' };
     if (kind === 'zip') setZip(ref); else setSig(ref);
     setFound(null); setDone(null); setErr('');
@@ -59,7 +59,7 @@ export function UpdatesScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
       <H1>{t('upd_title')}</H1>
       <Body muted>{t('upd_note')}</Body>
       {!d ? (r.loading ? <Loading /> : <Empty text={app.online ? r.error ?? '' : t('need_conn')} />) : (

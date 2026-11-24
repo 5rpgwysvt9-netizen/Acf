@@ -7,6 +7,7 @@ import { Empty, Loading, StaleNote } from '../../ui/extra';
 import { Banner, Button, Card, Chip, Field, H1, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 export interface Project { id: number; name_en: string; name_ar?: string | null; location?: string | null; budget: number; spent: number; status: string; progress: number; _pending?: boolean }
 let tmp = 0;
@@ -20,7 +21,7 @@ export function ProjectsScreen() {
   const hidden = app.user?.preferences?.show_amounts === false;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
         <H1>{t('proj_title')}</H1>
         <StaleNote stale={r.stale} />
         {!r.data ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('none')} />) : r.data.length === 0 ? <Empty text={t('none')} /> : r.data.map((p) => {

@@ -12,6 +12,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { paymentsCsv } from './csv';
 import type { PayRow } from './PaymentsScreen';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 /** Payment summary for a month. The CSV is built on the phone from the rows and handed to the share sheet (needs a connection, as decided with the client). */
 export function ReportsScreen() {
@@ -35,7 +36,7 @@ export function ReportsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <H1>{t('rep_title')}</H1>
       <Text style={{ color: color.muted }}>{t('rep_scope')}</Text>
       <PillRow items={['all', 'bank', 'cash'].map((k) => ({ k, label: t(k) }))} value={scope} onChange={setScope} />

@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { Banner, Body, Button, Card, Field, H1, PasswordField, Screen } from '../ui/kit';
 import { color, space } from '../ui/theme';
 import { Icon } from '../ui/Icon';
+import { PullRefresh } from '../ui/PullRefresh';
 
 export function LoginScreen() {
   const app = useApp();
@@ -25,7 +26,7 @@ export function LoginScreen() {
   return (
     <Screen>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg }} keyboardShouldPersistTaps="handled">
           <View style={{ alignItems: 'center', marginTop: space.xl }}>
             <Image source={require('../../assets/logo.jpg')} style={{ width: 84, height: 84, borderRadius: 22 }} accessibilityLabel={t('brand')} />
             <Text style={{ marginTop: space.md, fontSize: 18, fontWeight: '700', color: color.ink, textAlign: 'center' }}>{t('brand')}</Text>

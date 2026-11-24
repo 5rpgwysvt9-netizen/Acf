@@ -76,7 +76,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
   }
   return (
     <Sheet visible title={t('oa_title')} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
         <Body muted>{t('oa_note')}</Body>
         {!sum ? (err ? null : <Loading />) : (
           <>

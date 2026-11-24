@@ -6,6 +6,7 @@ import { locale, t } from '../i18n';
 import { SavedFiles } from './SavedFiles';
 import { Banner, Body, Button, Card, H1, PasswordField, Row, Sheet } from '../ui/kit';
 import { color, space } from '../ui/theme';
+import { PullRefresh } from '../ui/PullRefresh';
 
 export function SettingsScreen() {
   const app = useApp();
@@ -44,7 +45,7 @@ export function SettingsScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 }}>
       <H1>{t('set_title')}</H1>
       <Card>
         <Row title={app.user?.name ?? ''} subtitle={`${t('set_acct')} · ${String(app.user?.role ?? '')}`} />

@@ -6,6 +6,7 @@ import { SelectField } from '../../ui/extra';
 import { Banner, Body, Button, Card, Field, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
+import { DateField } from '../../ui/DateField';
 
 const KINDS = ['annual', 'sick', 'emergency', 'unpaid', 'other'];
 
@@ -70,8 +71,8 @@ function LeaveSheet({ emps, lang, onClose, onSaved }: { emps: any[]; lang: strin
     <Sheet visible title={t('su_add_leave')} onClose={onClose}>
       <SelectField label={t('at_employee')} value={v.employee_id} options={emps.map((x) => ({ value: String(x.id), label: lang === 'ar' && x.name_ar ? x.name_ar : x.name_en }))} onChange={(x) => setV((p) => ({ ...p, employee_id: x }))} />
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <View style={{ flex: 1 }}><Field label={t('lv_from')} value={v.start_date} onChangeText={(x) => setV((p) => ({ ...p, start_date: x }))} placeholder="YYYY-MM-DD" /></View>
-        <View style={{ flex: 1 }}><Field label={t('lv_to')} value={v.end_date} onChangeText={(x) => setV((p) => ({ ...p, end_date: x }))} placeholder="YYYY-MM-DD" /></View>
+        <View style={{ flex: 1 }}><DateField label={t('lv_from')} value={v.start_date} onChange={(x) => setV((p) => ({ ...p, start_date: x }))} required /></View>
+        <View style={{ flex: 1 }}><DateField label={t('lv_to')} value={v.end_date} onChange={(x) => setV((p) => ({ ...p, end_date: x }))} min={v.start_date} required /></View>
       </View>
       <SelectField label={t('lv_kind')} value={v.kind} options={KINDS.map((k) => ({ value: k, label: t(`lv_${k}`) }))} onChange={(x) => setV((p) => ({ ...p, kind: x }))} />
       <Field label={t('lv_reason')} value={v.reason} onChangeText={(x) => setV((p) => ({ ...p, reason: x }))} maxLength={300} />
@@ -96,7 +97,7 @@ function HolidaySheet({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   }
   return (
     <Sheet visible title={t('su_add_hol')} onClose={onClose}>
-      <Field label={t('hol_date')} value={v.date} onChangeText={(x) => setV((p) => ({ ...p, date: x }))} placeholder="YYYY-MM-DD" />
+      <DateField label={t('hol_date')} value={v.date} onChange={(x) => setV((p) => ({ ...p, date: x }))} required />
       <Field label={t('hol_name_en')} value={v.name_en} onChangeText={(x) => setV((p) => ({ ...p, name_en: x }))} maxLength={100} />
       <Field label={t('hol_name_ar')} value={v.name_ar} onChangeText={(x) => setV((p) => ({ ...p, name_ar: x }))} maxLength={100} />
       {msg ? <Banner kind="bad" text={msg} /> : null}

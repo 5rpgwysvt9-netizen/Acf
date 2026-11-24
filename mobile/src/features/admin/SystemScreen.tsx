@@ -11,6 +11,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { LIM_FIELDS, limitsBody, type Range } from './limits';
 import { generatePassword } from './password';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 const err = (e: any) => (e?.offline ? t('need_conn') : e?.message ?? '');
 const fieldErrs = (e: any): Record<string, string> => (e?.errors ? Object.fromEntries(Object.entries<string[]>(e.errors).map(([k, x]) => [k, x[0]])) : {});
@@ -27,7 +28,7 @@ export function SystemScreen() {
   const keys = useResource<any[]>(app.can('system.api_keys') ? 'system/api-keys' : null, { cache: false });
   const h = health.data;
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
       <H1>{t('sys_title')}</H1>
       <Body muted>{t('sys_note')}</Body>
       {!h ? (health.loading ? <Loading /> : <Empty text={app.online ? health.error ?? '' : t('need_conn')} />) : (
@@ -128,7 +129,7 @@ function PresidentSheet({ p, onClose, onDone }: { p: { name: string; email: stri
   }
   return (
     <Sheet visible title={t('pres_change')} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 460 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 460 }} keyboardShouldPersistTaps="handled">
         <Field label={t('pres_name')} value={f.name} onChangeText={set('name')} error={errs.name} />
         <Field label={t('pres_email')} value={f.email} onChangeText={set('email')} error={errs.email} autoCapitalize="none" keyboardType="email-address" />
         <Field label={t('pres_pass')} value={f.password} onChangeText={set('password')} error={errs.password} autoCapitalize="none" autoCorrect={false} />

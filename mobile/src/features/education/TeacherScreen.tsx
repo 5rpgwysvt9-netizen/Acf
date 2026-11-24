@@ -10,6 +10,8 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { SCHEMA } from './fields';
 import { ContractChip, FieldRows, useDyn } from './kit';
+import { PullRefresh } from '../../ui/PullRefresh';
+import { DateField } from '../../ui/DateField';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const day = (d: string, lang: string) => new Date(`${d}T00:00:00`).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -36,7 +38,7 @@ export function TeacherScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={d.ref} onBack={nav.pop} />
-      <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <Card>
           <Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{name}</Text>
           {d.name_ar && lang !== 'ar' ? <Text style={{ color: color.text, writingDirection: 'rtl', textAlign: 'left' }}>{d.name_ar}</Text> : null}
@@ -116,7 +118,7 @@ function RenewSheet({ id, current, canSalary, onClose, onSaved }: { id: number; 
   return (
     <Sheet visible title={t(current ? 'tp_renew' : 'tp_new')} onClose={onClose}>
       <Body muted>{t('tp_renew_note')}</Body>
-      <Field label={t('f_start')} value={start} onChangeText={setStart} placeholder="YYYY-MM-DD" />
+      <DateField label={t('f_start')} value={start} onChange={setStart} required />
       <Field label={t('f_months')} value={months} onChangeText={(v) => setMonths(v.replace(/\D/g, ''))} keyboardType="number-pad" />
       {canSalary ? <Field label={t('f_salary')} value={salary} onChangeText={(v) => setSalary(v.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" /> : null}
       {msg ? <Banner kind="bad" text={msg} /> : null}

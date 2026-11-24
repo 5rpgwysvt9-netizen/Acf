@@ -7,6 +7,7 @@ import { Banner, Button, Chip, Field, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { space } from '../../ui/theme';
 import { optionsOf, readValue, type Dyn, type EduField } from './fields';
+import { DateField } from '../../ui/DateField';
 
 /** Institutions and curricula for the "Teaches at" / "Curriculum" choices. Not saved on the phone. */
 export function useDyn(): Dyn {
@@ -42,13 +43,14 @@ export function showValue(d: EduField, v: unknown, dyn: Dyn, lang: string): stri
   return String(v);
 }
 
-/** One field as an input (text, long text, date as YYYY-MM-DD, or a chooser). */
+/** One field as an input (text, long text, a date chosen with the phone's picker, or a chooser). */
 export function EduInput({ d, value, onChange, dyn, error }: { d: EduField; value: string; onChange: (v: string) => void; dyn: Dyn; error?: string }) {
   const lang = getLang();
+  if (d.t === 'date') return <DateField label={t(d.key)} value={value} onChange={onChange} error={error} testID={`f_${d.k}`} />;
   if (d.t === 'sel') return <SelectField label={t(d.key)} value={value} options={optionsOf(d, dyn, t, t('edu_none_opt'), lang).map(([v, l]) => ({ value: v, label: l }))} onChange={onChange} error={error} />;
   return (
     <Field label={t(d.key)} value={value} onChangeText={onChange} error={error} testID={`f_${d.k}`} multiline={d.t === 'long'} numberOfLines={d.t === 'long' ? 3 : 1}
-      keyboardType={d.t === 'tel' ? 'phone-pad' : d.t === 'email' ? 'email-address' : d.t === 'date' ? 'numbers-and-punctuation' : 'default'} placeholder={d.t === 'date' ? 'YYYY-MM-DD' : undefined}
+      keyboardType={d.t === 'tel' ? 'phone-pad' : d.t === 'email' ? 'email-address' : 'default'}
       autoCapitalize={d.t === 'email' || d.dir === 'ltr' ? 'none' : 'sentences'} />
   );
 }

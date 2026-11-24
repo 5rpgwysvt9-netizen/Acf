@@ -10,6 +10,7 @@ import { color, space } from '../../ui/theme';
 import { Figures, MonthNav } from '../attendance/parts';
 import { dayLabel, monthNow, t12 } from '../attendance/time';
 import { ago, areasText, dur } from './format';
+import { PullRefresh } from '../../ui/PullRefresh';
 
 interface Staff { id: number; name: string; avatar?: string | null; department?: string | null; last_seen_at: string | null; status: string; active_seconds: number; actions: number; areas: Record<string, number>; linked: boolean; clocked_in_now: boolean; clock_in: string | null; idle_while_clocked_in: boolean }
 interface Summary { totals: { active_now: number; active_today: number; idle_clocked_in: number; actions: number }; staff: Staff[]; samples?: boolean }
@@ -38,7 +39,7 @@ export function WorkScreen() {
   const staff = D ? D.staff.slice().sort((a, b) => b.active_seconds - a.active_seconds || b.actions - a.actions) : [];
   const none = D ? D.staff.every((u) => !u.last_seen_at) : false;
   return (
-    <ScrollView contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <View><H1>{t('wk_title')}</H1><Body muted>{t('wk_lead')}</Body></View>
       <PillRow items={['today', 'week', 'month'].map((k) => ({ k, label: t(`wk_${k}`) }))} value={range} onChange={setRange} />
       {range === 'month' ? <MonthNav month={month} onChange={setMonth} lang={lang} /> : null}
@@ -77,7 +78,7 @@ function PersonSheet({ u, range, month, lang, onClose }: { u: Staff; range: stri
   const max = d ? Math.max(8 * 3600, ...d.days.map((x: any) => x.active_seconds)) : 1;
   return (
     <Sheet visible title={d?.user?.name ?? u.name} onClose={onClose}>
-      <ScrollView style={{ maxHeight: 520 }}>
+      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }}>
         {!d ? (r.loading ? <Loading /> : <Banner kind="bad" text={r.error ?? t('wk_conn')} />) : (
           <View style={{ gap: space.md }}>
             <Figures items={[[t('wk_active_time'), dur(d.totals.active_seconds)], [t('wk_days'), d.totals.days_active], [t('wk_views'), d.totals.views], [t('wk_did'), d.totals.actions]]} />
