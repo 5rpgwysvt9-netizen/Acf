@@ -39,6 +39,7 @@ const dash = { kind: 'office', children: { total: 2, bank_accounts: 1, bank_veri
 
 const routes: Record<string, unknown> = {
   dashboard: dash,
+  setup: { steps: [{ key: 'first_child', required: false, done: false, to: 'people.html?add=1' }], done: 0, total: 1, required_left: 0 },
   'children?per_page=100': kids,
   'children/1': profile,
   applications: { items: [{ id: 5, reference: 'APP-00005', status: 'new', name_en: 'Zayd Test', submitted_at: '2026-11-24T10:00:00+00:00', photos: 1 }], counts: { new: 1, approved: 0, rejected: 0 } },
@@ -84,6 +85,16 @@ describe('screens draw and work', () => {
     await fireEvent.press(screen.getByText('City'));
     expect(screen.getAllByText('Amina Hassan').length).toBeGreaterThan(0);
     expect(screen.getByText('New applications')).toBeTruthy();
+    expect(screen.getByText('Getting started')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('setupCard'));
+    expect(nav.push).toHaveBeenCalledWith({ name: 'setup' });
+  });
+  it('dashboard still draws when the setup answer is empty or odd', async () => {
+    setup();
+    routes.setup = {} as never;
+    await wrap(<DashboardScreen />);
+    await screen.findByText('Orphans overview');
+    routes.setup = { steps: [], done: 0, total: 0 } as never;
   });
   it('dashboard works in Arabic (RTL)', async () => {
     setup({ lang: 'ar' });
