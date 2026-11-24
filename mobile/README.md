@@ -48,10 +48,19 @@ Live check against a STAGING API with demo data (never production): `ACF_STAGING
 - **Orphan papers:** view a picture paper, or open a PDF in the system's "Open in" sheet; the temporary copy is deleted afterwards. **Orphan accounts:** all at once (in batches) or one, passwords shown once and shared as CSV, never saved.
 - Everything downloaded on purpose is streamed to the app's private folder (never the gallery) and listed under Settings > "Saved on this phone"; it opens without a connection and is removed on sign-out or when another person signs in.
 
+## Phase 6 (administration, all online-only)
+- **Accounts (President):** staff, orphan and family folders with search and paging; add (who, role, access, sign-in), edit, reset password (generated, shown once), end all sessions, switch off. The President Admin and System Admin rows are locked. Your own password confirms every change.
+- **Getting started:** the setup checklist (and the dashboard card that links to it), plus making the first Security Admin / President Admin.
+- **System (System Admin):** health and security check, organisation settings, safe limits (range-checked before sending), Cloudflare (connect, rules, level, disconnect), partner keys (shown once, copy, revoke), President Admin. Admin Maintenance sees health only.
+- **Security (System Admin):** traffic by range, countries, paths, busiest addresses, events, manual blocks (with the "this address is in use, block anyway" question), Cloudflare figures, alert settings. Refreshes every 30 s.
+- **Updates:** version, key fingerprint, history with undo; pick the signed zip and its signature (or the one-file update) from the phone's files, check, then apply. **The signing key never goes on the phone**; only the server checks signatures.
+- **Website (President):** all texts in English and Arabic, numbers, contact, projects (category, photo), team (link to a staff account), news, "Post an update", draft vs published, versions with restore. Photos are shrunk to 1600 px before upload. A saved draft stays private until you press Publish; Publish saves unsaved edits first.
+- Tested: unit/screen tests, plus `live/live-admin.test.ts` against the demo API (accounts, system, security, website, and the refusals for each role).
+
 ## Not done yet (by phase)
 Biometric unlock, tablet rail, notification list screen (the bell shows the count; tapping it does nothing yet), sounds.
 Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), date fields are typed as YYYY-MM-DD (no calendar picker yet).
 Phase 3 gaps: sharing a payment/project/report as a chat card (Phase 4), the application link card and the partners' apply links (need the website address), the Dubai Charity logo (SVG, shown as initials), date and time fields are typed (YYYY-MM-DD, HH:MM), no PDF button on Reports (the PWA only says it is coming).
 Phase 5 gaps: PDFs open in the system's viewer (no viewer inside the app), the web-only import/sheet-merge tools are left out on purpose, OCR is skipped (decision 7).
 Phase 4 gaps: notification list and push (Phase 7); cards for accounts and the landing page show their label but open nothing yet.
-Accounts, Website, System, Security and Updates still show a placeholder until their phase.
+Phase 6 gaps: the Website editor has no "Preview" / "Open public page" (needs the website address), no warning when you leave with unsaved edits, dates are typed (YYYY-MM-DD); applying an update was tested only as far as the server's refusals, since the demo has no signed patch.

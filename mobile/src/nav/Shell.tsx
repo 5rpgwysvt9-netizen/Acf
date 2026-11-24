@@ -9,6 +9,7 @@ import { SetupScreen } from '../features/admin/SetupScreen';
 import { SystemScreen } from '../features/admin/SystemScreen';
 import { UpdatesScreen } from '../features/admin/UpdatesScreen';
 import { SecurityScreen } from '../features/admin/SecurityScreen';
+import { WebsiteScreen } from '../features/website/WebsiteScreen';
 import { AccountsScreen } from '../features/admin/AccountsScreen';
 import { AttendanceScreen } from '../features/attendance/AttendanceScreen';
 import { AuditScreen } from '../features/audit/AuditScreen';
@@ -75,6 +76,7 @@ function Section({ id, open }: { id: string; open: (id: string) => void }) {
     case 'files': return <FilesScreen />;
     case 'users': return <AccountsScreen />;
     case 'system': return <SystemScreen />;
+    case 'website': return <WebsiteScreen />;
     case 'security': return <SecurityScreen />;
     case 'updates': return <UpdatesScreen />;
     case 'chat': return <ChatListScreen />;

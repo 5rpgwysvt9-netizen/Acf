@@ -41,6 +41,15 @@ describe('text keys', () => {
   fam('tb_', ['teachers', 'salaries', 'institutions', 'curricula']);
   for (const k of ['nw_teacher', 'nw_institution', 'nw_curriculum', 'nw_s_basic', 'nw_s_work', 'nw_s_assign', 'nw_s_place', 'nw_s_contact', 'f_male', 'f_female', 's_active', 's_inactive', 's_ended', 's_archived', 'f_madrasa', 'f_markaz', 'f_own', 'f_partner', 'sal_bank', 'sal_cash', 'tp_bank', 'tp_cash']) used.add(k);
   for (const g of ['teacher', 'assign', 'institution', 'curriculum']) for (const k of (require('../src/features/education/fields').SCHEMA[g] as { key: string }[]).map((x) => x.key)) used.add(k);   // eslint-disable-line @typescript-eslint/no-require-imports
+  // Phase 6: lists known in the app
+  fam('role_', ['admin_maintenance', 'security_admin', 'staff', 'user', 'president_admin', 'system_admin']);
+  fam('dept_', ['aytam', 'finance', 'projects', 'relief', 'education', 'hr', 'administration']);
+  fam('cf_l_', ['off', 'essentially_off', 'low', 'medium', 'high', 'under_attack']);
+  fam('k_ev_', ['blocked', 'login', 'login_failed', 'login_locked', 'throttled', 'denied', 'not_found']);
+  fam('cat_', ['orphan', 'edu', 'alimni', 'waqf', 'water', 'mosque', 'relief', 'train']);
+  fam('accf_', ['staff', 'orphan', 'family']);
+  // Phase 6: names the server sends (checks, setup steps, permission groups and permissions): every English one must also be in Arabic
+  for (const k of Object.keys(en)) if (/^(sec_|sech_|st_|sd_|p_|acc_g_|ws_|wp_)/.test(k)) used.add(k);
   it('exist in English', () => expect([...used].filter((k) => !(k in en))).toEqual([]));
   it('exist in Arabic', () => expect([...used].filter((k) => !(k in ar))).toEqual([]));
 });
