@@ -11,6 +11,8 @@ const config: ExpoConfig = {
   ios: { bundleIdentifier: 'com.alinsania.app', supportsTablet: true },
   android: {
     package: 'com.alinsania.app',
+    // EAS puts the secret file `GOOGLE_SERVICES_JSON` on the build machine and sets this variable to its path. The file itself is never committed.
+    ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
     adaptiveIcon: { foregroundImage: './assets/icon-maskable-512.png', backgroundColor: '#f2f3ef' },
   },
   plugins: [
