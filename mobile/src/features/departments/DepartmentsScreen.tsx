@@ -8,6 +8,7 @@ import { Banner, Body, Card, Chip, H1, Row } from '../../ui/kit';
 import { BackBar, Empty } from '../../ui/extra';
 import { color, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { PartnerLogo } from '../partners/PartnerLogo';
 
 /** Departments: the partners (tap one to open its departments) and the departments shared by all partners. */
 export function DepartmentsScreen() {
@@ -31,7 +32,7 @@ export function DepartmentsScreen() {
             const here = p.code === app.partner;
             return (
               <Card key={p.code} style={{ opacity: usable ? 1 : 0.6 }}>
-                <Row title={partnerName(p, app.lang)} onPress={usable ? () => { void app.selectPartner(p.code); nav.push({ name: 'partner', code: p.code }); } : undefined}
+                <Row left={<PartnerLogo code={p.code} name={partnerName(p, app.lang)} size={48} />} title={partnerName(p, app.lang)} onPress={usable ? () => { void app.selectPartner(p.code); nav.push({ name: 'partner', code: p.code }); } : undefined}
                   trailing={<Chip text={label(p.status, usable, here)} kind={p.status === 'active' ? 'ok' : 'default'} />} />
               </Card>
             );
@@ -57,7 +58,7 @@ export function PartnerScreen({ code }: { code: string }) {
   const usable = p && (p.status === 'active' || look);
   return (
     <View style={{ flex: 1 }}>
-      <BackBar title={p ? partnerName(p, app.lang) : t('pp_back')} onBack={nav.pop} />
+      <BackBar title={p ? partnerName(p, app.lang) : t('pp_back')} onBack={nav.pop} action={p ? <PartnerLogo code={p.code} name={partnerName(p, app.lang)} size={40} /> : undefined} />
       <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
         {!p ? <Banner text={t('pp_gone')} /> : p.status === 'not_setup' ? <Card><Text style={{ fontWeight: '700', color: color.ink }}>{t('pp_none')}</Text><Body muted>{t('pp_none_sub')}</Body></Card>
           : !usable ? <Banner text={t('pp_paused')} /> : (
