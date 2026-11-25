@@ -52,6 +52,28 @@ export function buildBody(values: Values, edit: boolean, status?: string): BodyR
   return { body };
 }
 
+/**
+ * The request body for saving ONE field on the profile (PATCH children/{id}): only that field is sent, so the rest of the profile is never touched.
+ * A guardian answer is saved with the other two guardian answers (the server takes the guardian as a whole); a cleared field is sent as null.
+ */
+export function fieldBody(f: Field, draft: string, details: Record<string, unknown>): BodyResult {
+  const raw = draft.trim();
+  if (f.k.startsWith('guardian_')) {
+    const gd: Record<string, unknown> = { name: details.guardian_name, relation: details.guardian_relation, phone: details.guardian_phone };
+    gd[f.k.slice(9)] = raw;
+    if (!gd.name) { if (f.k === 'guardian_name') return { error: { field: f.k, message: t('required') } }; gd.name = '-'; }
+    for (const k of Object.keys(gd)) if (gd[k] === undefined || gd[k] === null || gd[k] === '') delete gd[k];
+    return { body: { guardian: gd } };
+  }
+  if (f.k === 'child_first_en' || f.k === 'child_first_ar') {   // a record always keeps a first name, in one language at least
+    const other = String((f.k === 'child_first_en' ? details.child_first_ar : details.child_first_en) ?? '').trim();
+    if (!raw && !other) return { error: { field: f.k, message: t('required') } };
+  }
+  const val = raw === '' ? null : f.t === 'num' ? parseInt(raw, 10) : f.t === 'dec' ? Number(raw) : raw;
+  if (typeof val === 'number' && Number.isNaN(val)) return { error: { field: f.k, message: t('required') } };
+  return { body: { [f.k]: val } };
+}
+
 /** Server validation errors ("bank.holder", "guardian.phone") to form field keys, with the first message of each. */
 export function mapErrors(errors: Record<string, string[]> | undefined): Record<string, string> {
   const out: Record<string, string> = {};

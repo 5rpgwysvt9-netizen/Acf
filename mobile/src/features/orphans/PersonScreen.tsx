@@ -6,7 +6,7 @@ import { useResource } from '../../data/useResource';
 import type { FileRef } from '../../data/types';
 import { getLang, locale, personName, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
-import { BackBar, Loading, PrivateImage, StaleNote } from '../../ui/extra';
+import { BackBar, Loading, PrivateImage, SelectField, StaleNote } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, Chip, Row, Sheet } from '../../ui/kit';
 import { pickDocument } from '../../ui/pickers';
@@ -16,7 +16,8 @@ import { OneAccountSheet } from './AccountsSheet';
 import { DocViewer } from './DocViewer';
 import { FormFields } from './FormFields';
 import { PhotoPicker } from './PhotoPicker';
-import { buildBody, displayValue, fieldLabel, GROUPS, mapErrors, valuesFrom, type ChildRow, type Group, type Values } from './form';
+import { buildBody, displayValue, fieldBody, fieldLabel, GROUPS, mapErrors, STATUSES, valuesFrom, optionLabel, type ChildRow, type Field, type Group, type Values } from './form';
+import { IEditor, IField, IGroup } from '../settings/IosList';
 import { PullRefresh } from '../../ui/PullRefresh';
 
 const DOC_TYPES = ['birth_certificate', 'father_death_certificate', 'school_record', 'guardian_id', 'case_study'];
@@ -29,6 +30,7 @@ export function PersonScreen({ id }: { id: number }) {
   const r = useResource<any>(pending ? null : `children/${id}`);
   const list = useResource<ChildRow[]>(pending ? 'children' : null, { every: true });
   const [editGroup, setEditGroup] = useState<Group | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);   // the one field being changed, right where its value is
   const [photoSheet, setPhotoSheet] = useState(false);
   const [viewDoc, setViewDoc] = useState<string | null>(null);
   const [acct, setAcct] = useState(false);
@@ -126,14 +128,15 @@ export function PersonScreen({ id }: { id: number }) {
           {d.guardian_phone ? <View style={{ marginTop: space.md }}><Button kind="ghost" title={t('p_call')} onPress={() => void Linking.openURL(`tel:${String(d.guardian_phone).replace(/[^0-9+]/g, '')}`)} /></View> : null}
         </Card>
 
-        {infoGroups.map((g) => (
-          <Card key={g.id}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={{ flex: 1, fontSize: 18, fontWeight: '700', color: color.ink }}>{fieldLabel(g, lang)}</Text>
-              {canEdit ? <Pressable testID={`edit-${g.id}`} accessibilityRole="button" accessibilityLabel={`${t('o_edit')}: ${fieldLabel(g, lang)}`} onPress={() => setEditGroup(g)}><Icon name="edit" size={20} /></Pressable> : null}
-            </View>
-            {g.fields.map((f) => <Row key={f.k} title={fieldLabel(f, lang)} subtitle={displayValue(f, d[f.k], lang)} />)}
-          </Card>
+        {infoGroups.map((g, gi) => (
+          <IGroup key={g.id} title={fieldLabel(g, lang)}>
+            {gi === 0 ? (editing === 'status'
+              ? <InlineField key="status" status={c.status || 'active'} id={id} details={d} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); toast(t('p_saved')); r.reload(); }} />
+              : <IField key="status" testID="field-status" label={t('f_status')} value={t(c.status || 'active')} onPress={canEdit ? () => setEditing('status') : undefined} />) : null}
+            {g.fields.map((f) => (editing === f.k
+              ? <InlineField key={f.k} field={f} group={g} id={id} details={d} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); toast(t('p_saved')); r.reload(); }} />
+              : <IField key={f.k} testID={`field-${f.k}`} label={fieldLabel(f, lang)} value={displayValue(f, d[f.k], lang)} onPress={canEdit ? () => setEditing(f.k) : undefined} />))}
+          </IGroup>
         ))}
 
         <Card>
@@ -210,7 +213,44 @@ export function PersonScreen({ id }: { id: number }) {
   );
 }
 
-/** Edit one group of fields (needs a connection, as in the PWA). */
+/**
+ * One value turned into its own editor, right where it was: the input, then Cancel and Save. Only this field is sent, the rest of the profile is not touched.
+ * Needs a connection (as on the website).
+ */
+function InlineField({ field, group, status, id, details, onClose, onSaved, top }: { field?: Field; group?: Group; status?: string; id: number; details: Record<string, unknown>; onClose: () => void; onSaved: () => void; top?: boolean }) {
+  const app = useApp();
+  const lang = getLang();
+  const [draft, setDraft] = useState(status !== undefined ? status : String(details[field!.k] ?? ''));
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const key = status !== undefined ? 'status' : field!.k;
+  async function save() {
+    setErr('');
+    const res = status !== undefined ? { body: { status: draft } } : fieldBody(field!, draft, details);
+    if ('error' in res) { setErr(res.error.message); return; }
+    setBusy(true);
+    try { await app.engine.write('PATCH', `children/${id}`, res.body, { online: true }); onSaved(); }
+    catch (e: any) {
+      setBusy(false);
+      if (e?.offline) { setErr(t('p_conn')); return; }
+      const m = mapErrors(e?.errors);
+      setErr(m[key] ?? Object.values(m)[0] ?? e?.message ?? '');
+    }
+  }
+  return (
+    <IEditor top={top}>
+      {status !== undefined
+        ? <SelectField label={t('f_status')} value={draft} options={STATUSES.map((s) => ({ value: s[0], label: optionLabel(s, lang) }))} onChange={setDraft} error={err} />
+        : <FormFields group={{ ...group!, fields: [field!] }} values={{ [key]: draft }} onChange={(_k, v) => setDraft(v)} errors={err ? { [key]: err } : {}} />}
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm }}>
+        <Button testID="cancelField" kind="ghost" title={t('cancel')} onPress={onClose} />
+        <Button testID="saveField" title={t('save')} onPress={() => void save()} busy={busy} />
+      </View>
+    </IEditor>
+  );
+}
+
+/** Edit one group of fields (needs a connection, as in the PWA). Used for the bank account, which is saved as a whole. */
 function SectionEditor({ group, details, id, onClose, onSaved }: { group: Group; details: Record<string, unknown>; id: number; onClose: () => void; onSaved: () => void }) {
   const app = useApp();
   const [values, setValues] = useState<Values>(() => valuesFrom(details));

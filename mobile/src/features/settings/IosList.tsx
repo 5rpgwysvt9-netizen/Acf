@@ -43,6 +43,29 @@ export function IRow({ label, icon, value, onPress, chevron, toggle, danger, bus
   );
 }
 
+/** A profile row: the label at the start (muted, may wrap), the value at the end (bold). Tap it to change just this value. */
+export function IField({ label, value, onPress, top, testID }: { label: string; value: string; onPress?: () => void; top?: boolean; testID?: string }) {
+  const rtl = isRTL();
+  return (
+    <Pressable testID={testID} disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${label}: ${value}`}
+      style={({ pressed }) => [s.frow, pressed && { backgroundColor: 'rgba(23,48,13,0.06)' }]}>
+      {top ? <View pointerEvents="none" style={[s.line, { start: space.lg }]} /> : null}
+      <Text style={[s.flabel, { textAlign: rtl ? 'right' : 'left' }]}>{label}</Text>
+      <Text style={[s.fvalue, { textAlign: rtl ? 'left' : 'right' }]}>{value}</Text>
+    </Pressable>
+  );
+}
+
+/** Where a row was: the editor for that one value (the caller puts the input and the Cancel / Save buttons inside). */
+export function IEditor({ children, top }: { children: React.ReactNode; top?: boolean }) {
+  return (
+    <View style={{ paddingHorizontal: space.lg, paddingVertical: space.md }}>
+      {top ? <View pointerEvents="none" style={[s.line, { start: space.lg }]} /> : null}
+      {children}
+    </View>
+  );
+}
+
 /** The profile card on top: your picture, name, @username and role, opening your profile. */
 export function IProfile({ avatar, name, username, role, onPress }: { avatar: React.ReactNode; name: string; username: string; role: string; onPress: () => void }) {
   const rtl = isRTL();
@@ -69,5 +92,8 @@ const s = StyleSheet.create({
   label: { fontSize: 17, color: color.ink, flexShrink: 1 },
   value: { flex: 1, fontSize: 16, color: color.muted },
   danger: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', color: '#e5322d' },
+  frow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: 14 },
+  flabel: { flexBasis: '42%', flexShrink: 1, fontSize: 16, lineHeight: 23, color: color.muted },
+  fvalue: { flex: 1, fontSize: 17, lineHeight: 23, fontWeight: '600', color: color.ink },
   prof: { flexDirection: 'row', alignItems: 'center', gap: space.lg, backgroundColor: color.white, borderRadius: 22, paddingHorizontal: space.lg, paddingVertical: space.lg },
 });

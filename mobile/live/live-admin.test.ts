@@ -184,4 +184,34 @@ d('live admin API', () => {
       expect((await call('finance', 'DELETE', 'me/avatar')).status).toBeLessThan(300);
     });
   });
+
+  describe('orphan profile: one field at a time (Aytam)', () => {
+    it('saves a single field, a cleared field, the status and the guardian phone without touching the rest', async () => {
+      const get = async () => (await call('aytam', 'GET', 'children/1')).data;
+      const before = await get();
+      const city = before.details.city;
+      expect((await call('aytam', 'PATCH', 'children/1', { city: `Test ${stamp}` })).status).toBeLessThan(300);
+      let now = await get();
+      expect(now.details.city).toBe(`Test ${stamp}`); expect(now.details.child_first_en).toBe(before.details.child_first_en); expect(now.details.guardian_name).toBe(before.details.guardian_name);
+      expect((await call('aytam', 'PATCH', 'children/1', { city: null })).status).toBeLessThan(300);
+      expect((await get()).details.city ?? null).toBeNull();
+      expect((await call('aytam', 'PATCH', 'children/1', { status: 'pending' })).status).toBeLessThan(300);
+      expect((await get()).status).toBe('pending');
+      const g = before.details;
+      expect((await call('aytam', 'PATCH', 'children/1', { guardian: { name: g.guardian_name, relation: g.guardian_relation, phone: '+63 911 000 0002' } })).status).toBeLessThan(300);
+      now = await get();
+      expect(now.details.guardian_phone).toBe('+63 911 000 0002'); expect(now.details.guardian_name).toBe(g.guardian_name); expect(now.details.guardian_relation).toBe(g.guardian_relation);
+      // put everything back
+      await call('aytam', 'PATCH', 'children/1', { city, status: before.status, guardian: { name: g.guardian_name, relation: g.guardian_relation, phone: g.guardian_phone } });
+      const after = await get();
+      expect(after.details.city).toBe(city); expect(after.status).toBe(before.status); expect(after.details.guardian_phone).toBe(g.guardian_phone);
+    });
+    it('a wrong value is refused with the field named, so the message can show under it', async () => {
+      const r = await call('aytam', 'PATCH', 'children/1', { birth_date: 'not-a-date' });
+      expect(r.status).toBe(422); expect(Object.keys(r.json.errors)).toContain('birth_date');
+    });
+    it('without the right to update, a single-field save is refused', async () => {
+      expect((await call('finance', 'PATCH', 'children/1', { city: 'x' })).status).toBe(403);
+    });
+  });
 });
