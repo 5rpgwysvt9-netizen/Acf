@@ -26,7 +26,8 @@ const config: ExpoConfig = {
   ],
   // fingerprint: an over-the-air update only reaches builds with the same native parts (a JS update that needs new native code cannot crash an older build)
   runtimeVersion: { policy: 'fingerprint' },
-  updates: { url: 'https://u.expo.dev/e65bb069-1b40-43c8-a0a6-7224487a79a4' },
+  // Over-the-air updates: the app checks when it opens, downloads quietly in the background, and uses the new version the next time it opens (no waiting screen, no new APK).
+  updates: { url: 'https://u.expo.dev/e65bb069-1b40-43c8-a0a6-7224487a79a4', checkAutomatically: 'ON_LOAD', fallbackToCacheTimeout: 0 },
   extra: { eas: { projectId: 'e65bb069-1b40-43c8-a0a6-7224487a79a4' } },
   // EXPO_PUBLIC_API_BASE is read at build time (see src/config.ts). Never commit a real server URL or any secret.
 };
