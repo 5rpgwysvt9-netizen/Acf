@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { clearSaved, clearTmp, downloadFile, mimeOf, removeFile, type Downloaded, type DownloadOptions } from '../data/download';
 import { addSaved, clearSavedList, listSaved, removeSavedEntry, type SavedFile } from '../data/saved';
 import * as Updates from 'expo-updates';
+import { initA11y, type A11y } from '../ui/a11y';
 import { unregisterPush } from '../features/notifications/push';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
@@ -98,6 +99,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await session.load();
       const lg = await store.metaGet<Lang>('lang');
       if (lg) setLang(lg);
+      initA11y(await store.metaGet<Partial<A11y>>('a11y'), (a) => { void store.metaSet('a11y', a); });   // accessibility choices belong to this phone and survive sign-out
       const request = createRequest({ base: () => API_BASE, token: () => session.token, deviceToken: () => session.deviceToken, partner: () => session.partner });
       const net = new Connectivity(request);
       const engine = new Engine({ dropFiles: async (files) => { for (const f of files) await FileSystem.deleteAsync(f.uri, { idempotent: true }); }, store, request, getUser: () => session.user, getPartner: () => session.partner || DEFAULT_PARTNER, isOnline: () => net.online, uid });

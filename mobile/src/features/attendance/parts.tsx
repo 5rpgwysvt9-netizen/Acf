@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { isRTL } from '../../i18n';
 import { Icon } from '../../ui/Icon';
 import { color, radius, shadow, space } from '../../ui/theme';

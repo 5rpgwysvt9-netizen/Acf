@@ -1,11 +1,12 @@
 import React from 'react';
-import { Alert, AppState } from 'react-native';
+import { Alert, AppState, StyleSheet } from 'react-native';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Engine } from '../src/data/engine';
 import { MemoryStore } from '../src/data/store';
 import type { HttpResult, RequestFn } from '../src/data/types';
 import { NavProvider, type Nav } from '../src/nav/stack';
 import { setLang } from '../src/i18n';
+import { getA11y, resetA11y } from '../src/ui/a11y';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -93,5 +94,21 @@ describe('settings (the website design)', () => {
     await wrap();
     await fireEvent.press(screen.getByTestId('signOut'));
     expect(alert).not.toHaveBeenCalled(); expect(mockApp.signOut).toHaveBeenCalled();
+  });
+});
+
+describe('settings: accessibility group', () => {
+  it('shows the group; the switches and the text size are saved choices', async () => {
+    resetA11y(); setup(); await wrap();
+    for (const k of ['Accessibility', 'Text size', 'Bold text', 'High contrast text', 'Reduce motion']) expect(screen.getAllByText(k).length).toBeGreaterThan(0);
+    await fireEvent(screen.getByTestId('a11y-bold'), 'press');
+    expect(getA11y().bold).toBe(true);
+    await fireEvent(screen.getByTestId('a11y-contrast'), 'press'); await fireEvent(screen.getByTestId('a11y-motion'), 'press');
+    expect(getA11y()).toMatchObject({ contrast: true, motion: true });
+    await fireEvent.press(screen.getByTestId('textSizeRow'));
+    await fireEvent.press(await screen.findByTestId('size-2'));
+    expect(getA11y().size).toBe(2);
+    expect(StyleSheet.flatten((screen.getByTestId('sizeSample') as any).props.style).fontSize).toBeCloseTo(23.4, 1);   // the sample is bigger at once
+    resetA11y();
   });
 });

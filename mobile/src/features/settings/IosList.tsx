@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { isRTL } from '../../i18n';
 import { Icon } from '../../ui/Icon';
 import { color, space } from '../../ui/theme';
@@ -8,11 +9,12 @@ import { color, space } from '../../ui/theme';
  * The grouped list of the website's Settings page: white rounded groups, rows with a dark icon, the label, a value at the end and a chevron when the row opens
  * something (or a switch); thin lines between rows that start after the icon.
  */
-export function IGroup({ children, note }: { children: React.ReactNode; note?: string }) {
+export function IGroup({ children, note, title }: { children: React.ReactNode; note?: string; title?: string }) {
   const rows = React.Children.toArray(children).filter(Boolean);
   if (!rows.length) return null;
   return (
     <View style={{ gap: 8 }}>
+      {title ? <Text accessibilityRole="header" style={s.head}>{title}</Text> : null}
       <View style={s.group}>{rows.map((r, i) => (React.isValidElement(r) ? React.cloneElement(r as React.ReactElement<{ top?: boolean }>, { top: i > 0 }) : r))}</View>
       {note ? <Text style={s.note}>{note}</Text> : null}
     </View>
@@ -60,6 +62,7 @@ export function IProfile({ avatar, name, username, role, onPress }: { avatar: Re
 
 const s = StyleSheet.create({
   group: { backgroundColor: color.white, borderRadius: 22, overflow: 'hidden' },
+  head: { fontSize: 13, fontWeight: '600', color: color.muted, textTransform: 'uppercase', letterSpacing: 0.4, paddingHorizontal: 14 },
   note: { fontSize: 13, lineHeight: 19, color: color.muted, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: 8 },
   line: { position: 'absolute', top: 0, end: 0, height: StyleSheet.hairlineWidth * 2, backgroundColor: 'rgba(0,0,0,0.12)' },

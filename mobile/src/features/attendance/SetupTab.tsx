@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { t } from '../../i18n';
 import { SelectField } from '../../ui/extra';

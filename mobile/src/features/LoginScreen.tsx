@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../app/runtime';
 import { isRTL, t } from '../i18n';

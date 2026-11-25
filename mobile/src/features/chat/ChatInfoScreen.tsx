@@ -1,6 +1,7 @@
 import { pickImage } from '../../ui/pickers';
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { t } from '../../i18n';

@@ -1,6 +1,7 @@
 import { AudioQuality, createAudioPlayer, getRecordingPermissionsAsync, IOSOutputFormat, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState, type AudioPlayer, type RecordingOptions } from 'expo-audio';
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { t } from '../../i18n';
 import { askSettings } from '../../ui/pickers';
 import { Icon } from '../../ui/Icon';

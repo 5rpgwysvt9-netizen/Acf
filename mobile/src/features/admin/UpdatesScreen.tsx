@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import type { FileRef } from '../../data/types';
 import { useResource } from '../../data/useResource';

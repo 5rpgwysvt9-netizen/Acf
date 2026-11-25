@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { isImageName, removeFile } from '../../data/download';
 import { t } from '../../i18n';

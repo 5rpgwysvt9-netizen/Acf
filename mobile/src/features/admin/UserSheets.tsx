@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { t } from '../../i18n';
 import { SelectField } from '../../ui/extra';

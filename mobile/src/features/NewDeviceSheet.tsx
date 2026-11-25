@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../ui/AppText';
 import { useApp } from '../app/runtime';
 import { t } from '../i18n';
 import { Banner, Body, Button, Sheet } from '../ui/kit';

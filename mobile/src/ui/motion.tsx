@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
+import { useA11y } from './a11y';
 import { AccessibilityInfo, Animated, Easing, View, type StyleProp, type ViewStyle } from 'react-native';
 
-/** True when the phone's "Reduce Motion" setting is on: then nothing moves, things simply appear. */
+/** True when the phone's "Reduce Motion" setting or the app's own Reduce motion switch is on: then nothing moves, things simply appear. */
 export function useReduceMotion(): boolean {
   const [reduce, setReduce] = useState(false);
+  const inApp = useA11y().motion;   // the switch in Settings > Accessibility
   useEffect(() => {
     let live = true;
     AccessibilityInfo.isReduceMotionEnabled?.().then((v) => { if (live) setReduce(!!v); }, () => undefined);
     const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v: boolean) => setReduce(!!v));
     return () => { live = false; sub?.remove?.(); };
   }, []);
-  return reduce;
+  return reduce || inApp;
 }
 
 /**

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
+import { Text } from '../ui/AppText';
 import { useApp } from '../app/runtime';
 import { MENU } from '../auth/menu';
 import { t } from '../i18n';

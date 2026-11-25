@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { isRTL } from '../../i18n';
 import { color } from '../../ui/theme';
 

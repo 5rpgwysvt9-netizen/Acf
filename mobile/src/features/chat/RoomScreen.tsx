@@ -1,7 +1,8 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import { pickImage, shootImage } from '../../ui/pickers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Text, TextInput } from '../../ui/AppText';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../../app/runtime';

@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { useResource } from '../../data/useResource';
 import { personName, t } from '../../i18n';
 import { Empty, Loading, StaleNote } from '../../ui/extra';

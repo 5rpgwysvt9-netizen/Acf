@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../ui/AppText';
 import { useApp } from '../app/runtime';
 import type { SavedFile } from '../data/saved';
 import { locale, t } from '../i18n';

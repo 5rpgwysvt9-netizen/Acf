@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Image } from 'expo-image';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import type { FileRef } from '../../data/types';

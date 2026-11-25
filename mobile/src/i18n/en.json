@@ -1755,5 +1755,16 @@
  "done": "Done",
  "clear_value": "Clear",
  "pick_date": "Choose a date",
- "pick_time": "Choose a time"
+ "pick_time": "Choose a time",
+ "a11y_title": "Accessibility",
+ "a11y_text_size": "Text size",
+ "a11y_size_0": "Default",
+ "a11y_size_1": "Large",
+ "a11y_size_2": "Extra large",
+ "a11y_size_3": "Largest",
+ "a11y_bold": "Bold text",
+ "a11y_contrast": "High contrast text",
+ "a11y_motion": "Reduce motion",
+ "a11y_note": "These apply to this phone only. The app also follows your phone's own text size, Bold Text and Reduce Motion settings.",
+ "a11y_sample": "Sample text: Good morning"
 }

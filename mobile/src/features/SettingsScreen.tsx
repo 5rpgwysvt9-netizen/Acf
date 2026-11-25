@@ -1,6 +1,7 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
+import { Text } from '../ui/AppText';
 import { useApp } from '../app/runtime';
 import { splitMenu } from '../auth/menu';
 import type { OutboxItem } from '../data/types';
@@ -15,8 +16,9 @@ import { PullRefresh } from '../ui/PullRefresh';
 import { PersonAvatar } from '../ui/PersonAvatar';
 import { pickImage } from '../ui/pickers';
 import { toast } from '../ui/toast';
+import { setA11y, useA11y } from '../ui/a11y';
 
-type Panel = null | 'profile' | 'username' | 'password' | 'devices' | 'outbox';
+type Panel = null | 'profile' | 'username' | 'password' | 'devices' | 'outbox' | 'textsize';
 
 /** Settings, as on the website: your profile on top, then grouped lists (shortcuts, switches, your details, security, offline and sync, sign out). */
 export function SettingsScreen() {
@@ -26,6 +28,7 @@ export function SettingsScreen() {
   const [panel, setPanel] = useState<Panel>(null);
   const [dl, setDl] = useState<{ done: number; total: number } | null>(null);
   const [dlMsg, setDlMsg] = useState('');
+  const a11y = useA11y();
   const u = app.user;
   const prefs = u?.preferences ?? {};
   const more = splitMenu(u?.permissions ?? []).more;
@@ -73,6 +76,13 @@ export function SettingsScreen() {
         <IRow testID="langRow" label={t('set_lang')} icon="globe" value={app.lang === 'ar' ? 'العربية' : 'English'} chevron onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} />
       </IGroup>
 
+      <IGroup title={t('a11y_title')} note={t('a11y_note')}>
+        <IRow testID="textSizeRow" label={t('a11y_text_size')} icon="eye" value={t(`a11y_size_${a11y.size}`)} chevron onPress={() => setPanel('textsize')} />
+        <IRow testID="a11y-bold" label={t('a11y_bold')} icon="edit" toggle={{ on: a11y.bold, set: (v) => setA11y({ bold: v }) }} />
+        <IRow testID="a11y-contrast" label={t('a11y_contrast')} icon="sliders" toggle={{ on: a11y.contrast, set: (v) => setA11y({ contrast: v }) }} />
+        <IRow testID="a11y-motion" label={t('a11y_motion')} icon="pulse" toggle={{ on: a11y.motion, set: (v) => setA11y({ motion: v }) }} />
+      </IGroup>
+
       <IGroup>
         <IRow label={t('email')} icon="mail" value={text('email')} />
         <IRow testID="usernameRow" label={t('prof_username')} icon="users" value={`@${text('username')}`} chevron onPress={() => setPanel('username')} />
@@ -100,11 +110,25 @@ export function SettingsScreen() {
       <IGroup><IRow testID="signOut" label={t('signout')} danger onPress={signOut} /></IGroup>
 
       <ProfileSheet visible={panel === 'profile'} onClose={() => setPanel(null)} onUsername={() => setPanel('username')} />
+      <TextSizeSheet visible={panel === 'textsize'} onClose={() => setPanel(null)} />
       <UsernameSheet visible={panel === 'username'} onClose={() => setPanel(null)} />
       <PasswordSheet visible={panel === 'password'} onClose={() => setPanel(null)} />
       <DevicesSheet visible={panel === 'devices'} onClose={() => setPanel(null)} />
       <OutboxSheet visible={panel === 'outbox'} onClose={() => setPanel(null)} items={items} reload={load} />
     </ScrollView>
+  );
+}
+
+/** Text size: four steps, with a sample line that changes as you choose. Saved on this phone. */
+function TextSizeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const a = useA11y();
+  return (
+    <Sheet visible={visible} title={t('a11y_text_size')} onClose={onClose}>
+      <View style={{ backgroundColor: color.fill, borderRadius: 14, padding: space.lg, marginBottom: space.md }}>
+        <Text testID="sizeSample" style={{ fontSize: 18, color: color.ink }}>{t('a11y_sample')}</Text>
+      </View>
+      {([0, 1, 2, 3] as const).map((i) => <Row key={i} testID={`size-${i}`} title={t(`a11y_size_${i}`)} selected={a.size === i} onPress={() => setA11y({ size: i })} />)}
+    </Sheet>
   );
 }
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Dimensions, Image, PanResponder, Pressable, ScrollView, Text, View } from 'react-native';
+import { BackHandler, Dimensions, Image, PanResponder, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '../ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../app/runtime';
 import { splitMenu, type MenuItem } from '../auth/menu';
