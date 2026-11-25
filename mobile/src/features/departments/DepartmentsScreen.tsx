@@ -58,7 +58,7 @@ export function PartnerScreen({ code }: { code: string }) {
   const usable = p && (p.status === 'active' || look);
   return (
     <View style={{ flex: 1 }}>
-      <BackBar title={p ? partnerName(p, app.lang) : t('pp_back')} onBack={nav.pop} action={p ? <PartnerLogo code={p.code} name={partnerName(p, app.lang)} size={40} /> : undefined} />
+      <BackBar title={p ? partnerName(p, app.lang) : t('pp_back')} onBack={nav.pop} />
       <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
         {!p ? <Banner text={t('pp_gone')} /> : p.status === 'not_setup' ? <Card><Text style={{ fontWeight: '700', color: color.ink }}>{t('pp_none')}</Text><Body muted>{t('pp_none_sub')}</Body></Card>
           : !usable ? <Banner text={t('pp_paused')} /> : (
