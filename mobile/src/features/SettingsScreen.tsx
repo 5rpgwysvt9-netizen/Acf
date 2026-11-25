@@ -1,53 +1,125 @@
+import * as ImageManipulator from 'expo-image-manipulator';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, Text, View } from 'react-native';
 import { useApp } from '../app/runtime';
+import { splitMenu } from '../auth/menu';
 import type { OutboxItem } from '../data/types';
 import { locale, t } from '../i18n';
+import { useNav } from '../nav/stack';
 import { SavedFiles } from './SavedFiles';
-import { Banner, Body, Button, Card, H1, PasswordField, Row, Sheet } from '../ui/kit';
+import { IGroup, IProfile, IRow } from './settings/IosList';
+import { playSound } from './chat/sound';
+import { Banner, Body, Button, Field, H1, PasswordField, Row, Sheet } from '../ui/kit';
 import { color, space } from '../ui/theme';
 import { PullRefresh } from '../ui/PullRefresh';
 import { PersonAvatar } from '../ui/PersonAvatar';
 import { pickImage } from '../ui/pickers';
 import { toast } from '../ui/toast';
-import * as ImageManipulator from 'expo-image-manipulator';
 
+type Panel = null | 'profile' | 'username' | 'password' | 'devices' | 'outbox';
+
+/** Settings, as on the website: your profile on top, then grouped lists (shortcuts, switches, your details, security, offline and sync, sign out). */
 export function SettingsScreen() {
   const app = useApp();
+  const nav = useNav();
   const [items, setItems] = useState<OutboxItem[]>([]);
-  const [pwOpen, setPwOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
   const [dl, setDl] = useState<{ done: number; total: number } | null>(null);
   const [dlMsg, setDlMsg] = useState('');
-  const [devices, setDevices] = useState<{ id: number; name: string; current?: boolean }[]>([]);
-  const [sessions, setSessions] = useState<{ id: number; device: string; current?: boolean; last_used?: string }[]>([]);
+  const u = app.user;
+  const prefs = u?.preferences ?? {};
+  const more = splitMenu(u?.permissions ?? []).more;
 
-  const load = useCallback(async () => {
-    setItems(await app.engine.mine());
-    if (app.online) {
-      try { setDevices((await app.engine.get('me/devices', { cache: false })).data?.devices ?? []); } catch { /* shown empty */ }
-      try { setSessions((await app.engine.get('me/sessions', { cache: false })).data ?? []); } catch { /* shown empty */ }
-    }
-  }, [app.engine, app.online]);
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- loads local outbox + device lists when the screen opens or the queue changes
+  const load = useCallback(async () => { setItems(await app.engine.mine()); }, [app.engine]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the local outbox when the screen opens or the queue changes
   useEffect(() => { void load(); }, [load, app.sync.waiting, app.sync.failed]);
 
   const last = app.sync.lastSync ? new Date(app.sync.lastSync).toLocaleString(locale()) : t('set_never');
+  const text = (k: string) => String(u?.[k] ?? '');
 
   async function download() {
     setDlMsg(''); setDl({ done: 0, total: 1 });
     const ok = await app.downloadForOffline((done, total) => setDl({ done, total }));
     setDl(null); setDlMsg(t(ok ? 'dl_done' : 'dl_partial'));
   }
+  function signOut() {
+    const unsent = app.sync.waiting + app.sync.failed;
+    if (unsent === 0) { void app.signOut(); return; }
+    Alert.alert(t('signout'), t('set_wait') + `: ${unsent}`, [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('signout'), style: 'destructive', onPress: () => void app.signOut() },
+    ]);
+  }
+  const pref = (key: string, label: string, icon: string) => (
+    <IRow testID={`pref-${key}`} label={label} icon={icon} toggle={{ on: prefs[key] !== false, set: (v) => { void app.setPreference(key, v); if (key === 'sounds' && v) playSound('notify', true); } }} />
+  );
 
-  /** Your profile photo: pick one, shrink it to 512 px and send it (needs a connection); the server keeps it private. */
+  return (
+    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
+      <H1>{t('set_title')}</H1>
+
+      <IProfile avatar={<PersonAvatar id={u?.id} v={u?.avatar} name={u?.name} size={64} />} name={u?.name ?? ''} username={text('username')} role={text('role_label') || String(u?.role ?? '')} onPress={() => setPanel('profile')} />
+
+      {more.length ? (
+        <IGroup>
+          {more.map((m) => <IRow key={m.id} testID={`go-${m.id}`} label={t(m.label)} icon={m.icon} chevron onPress={() => nav.openSection(m.id)} />)}
+        </IGroup>
+      ) : null}
+
+      <IGroup>
+        {pref('reminders', t('set_rem'), 'bell')}
+        {pref('show_amounts', t('set_amt'), 'wallet')}
+        {pref('sounds', t('set_sound'), 'bell')}
+        <IRow testID="langRow" label={t('set_lang')} icon="globe" value={app.lang === 'ar' ? 'العربية' : 'English'} chevron onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} />
+      </IGroup>
+
+      <IGroup>
+        <IRow label={t('email')} icon="mail" value={text('email')} />
+        <IRow testID="usernameRow" label={t('prof_username')} icon="users" value={`@${text('username')}`} chevron onPress={() => setPanel('username')} />
+        <IRow label={t('set_role')} icon="shield" value={text('role_label') || String(u?.role ?? '')} />
+        {u?.department ? <IRow label={t('set_dept')} icon="folder" value={t(`dept_${String(u.department)}`)} /> : null}
+      </IGroup>
+
+      <IGroup>
+        <IRow testID="passwordRow" label={t('set_pw_row')} icon="lock" chevron onPress={() => setPanel('password')} />
+        <IRow testID="devicesRow" label={t('set_dev')} icon="phone" chevron onPress={() => setPanel('devices')} />
+      </IGroup>
+
+      <IGroup note={t('set_note')}>
+        <IRow label={t('set_last')} icon="cloud" value={last} />
+        <IRow testID="outboxRow" label={t('set_wait')} icon="send" value={items.length ? String(items.length) : ''} chevron onPress={() => setPanel('outbox')} />
+        <IRow testID="syncNow" label={t('set_now')} icon="cloud" busy={app.sync.syncing} onPress={app.online ? () => void app.engine.sync() : undefined} />
+      </IGroup>
+
+      <IGroup note={dlMsg || t('dl_note')}>
+        <IRow testID="downloadOffline" label={t('dl_title')} icon="download" busy={!!dl} value={dl ? t('dl_busy', { done: dl.done, total: dl.total }) : app.lastDownload ? new Date(app.lastDownload).toLocaleDateString(locale()) : t('set_never')} onPress={app.online ? () => void download() : undefined} />
+      </IGroup>
+
+      <SavedFiles />
+
+      <IGroup><IRow testID="signOut" label={t('signout')} danger onPress={signOut} /></IGroup>
+
+      <ProfileSheet visible={panel === 'profile'} onClose={() => setPanel(null)} onUsername={() => setPanel('username')} />
+      <UsernameSheet visible={panel === 'username'} onClose={() => setPanel(null)} />
+      <PasswordSheet visible={panel === 'password'} onClose={() => setPanel(null)} />
+      <DevicesSheet visible={panel === 'devices'} onClose={() => setPanel(null)} />
+      <OutboxSheet visible={panel === 'outbox'} onClose={() => setPanel(null)} items={items} reload={load} />
+    </ScrollView>
+  );
+}
+
+/** Your profile: your picture (change or remove) and your username. Needs a connection. */
+function ProfileSheet({ visible, onClose, onUsername }: { visible: boolean; onClose: () => void; onUsername: () => void }) {
+  const app = useApp();
+  const u = app.user;
+  /** Pick a picture, cut it square, shrink it to 512 px and send it; the server keeps it private. */
   async function changePhoto() {
     if (!app.online) { toast(t('need_conn')); return; }
     const a = await pickImage();
     if (!a) return;
     try {
-      const ctx = ImageManipulator.ImageManipulator.manipulate(a.uri);
       const side = Math.min(a.width, a.height);
-      const sq = await ctx.crop({ originX: Math.floor((a.width - side) / 2), originY: Math.floor((a.height - side) / 2), width: side, height: side }).renderAsync();
+      const sq = await ImageManipulator.ImageManipulator.manipulate(a.uri).crop({ originX: Math.floor((a.width - side) / 2), originY: Math.floor((a.height - side) / 2), width: side, height: side }).renderAsync();
       const small = await ImageManipulator.ImageManipulator.manipulate((await sq.saveAsync({ format: ImageManipulator.SaveFormat.JPEG, compress: 0.9 })).uri).resize({ width: Math.min(512, side) }).renderAsync();
       const out = await small.saveAsync({ format: ImageManipulator.SaveFormat.JPEG, compress: 0.85 });
       await app.engine.write('POST', 'me/avatar', {}, { online: true, files: [{ field: 'avatar', uri: out.uri, name: 'profile.jpg', type: 'image/jpeg' }] });
@@ -58,68 +130,96 @@ export function SettingsScreen() {
     try { await app.engine.write('DELETE', 'me/avatar', undefined, { online: true }); await app.refreshMe(); toast(t('prof_removed')); }
     catch (e: any) { toast(e?.offline ? t('need_conn') : e?.message ?? ''); }
   }
-
-  function signOut() {
-    const unsent = app.sync.waiting + app.sync.failed;
-    if (unsent === 0) { void app.signOut(); return; }
-    Alert.alert(t('signout'), t('set_wait') + `: ${unsent}`, [
-      { text: t('cancel'), style: 'cancel' },
-      { text: t('signout'), style: 'destructive', onPress: () => void app.signOut() },
-    ]);
-  }
-
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 }}>
-      <H1>{t('set_title')}</H1>
-      <Card>
-        <Row left={<PersonAvatar id={app.user?.id} v={app.user?.avatar} name={app.user?.name} size={56} />} title={app.user?.name ?? ''} subtitle={`${t('set_acct')} · ${String(app.user?.role ?? '')}`} />
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <View style={{ flex: 1 }}><Button testID="changePhoto" kind="ghost" title={t('prof_photo')} onPress={() => void changePhoto()} disabled={!app.online} /></View>
-          {app.user?.avatar ? <View style={{ flex: 1 }}><Button testID="removePhoto" kind="ghost" title={t('prof_remove')} onPress={() => void removePhoto()} disabled={!app.online} /></View> : null}
+    <Sheet visible={visible} title={t('prof_title')} onClose={onClose}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, marginBottom: space.lg }}>
+        <PersonAvatar id={u?.id} v={u?.avatar} name={u?.name} size={72} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 19, fontWeight: '700', color: color.ink }}>{u?.name}</Text>
+          <Text style={{ color: color.muted }}>@{String(u?.username ?? '')}</Text>
         </View>
-        <Row title={t('set_lang')} subtitle={app.lang === 'ar' ? 'العربية' : 'English'} trailing={<Button kind="ghost" title={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} />} />
-      </Card>
+      </View>
+      <View style={{ gap: space.sm }}>
+        <Button testID="changePhoto" title={t('prof_photo')} onPress={() => void changePhoto()} disabled={!app.online} />
+        {u?.avatar ? <Button testID="removePhoto" kind="ghost" title={t('prof_remove')} onPress={() => void removePhoto()} disabled={!app.online} /> : null}
+        <Button kind="ghost" title={t('prof_change')} onPress={onUsername} />
+      </View>
+    </Sheet>
+  );
+}
 
-      <Card>
-        <Text style={{ fontWeight: '700', color: color.ink, fontSize: 18 }}>{t('set_sync')}</Text>
-        <Body muted>{t('set_note')}</Body>
-        <Row title={t('set_last')} subtitle={last} />
-        {items.length === 0 ? <Body muted>{t('set_none')}</Body> : items.map((o) => (
-          <View key={o.id} style={{ paddingVertical: 8, gap: 6 }}>
-            <Text style={{ fontWeight: '600', color: color.ink }}>{o.label}</Text>
-            {o.status === 'failed' ? <Banner kind="bad" text={o.error || ''} /> : <Body muted>{t('c_waiting', { n: 1 })}</Body>}
-            {o.status === 'failed' ? (
-              <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <Button kind="ghost" title={t('retry')} onPress={() => void app.engine.retry(o.id)} />
-                <Button kind="ghost" title={t('discard')} onPress={() => void app.engine.discard(o.id).then(load)} />
-              </View>
-            ) : null}
+function UsernameSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const app = useApp();
+  const [name, setName] = useState(String(app.user?.username ?? ''));
+  const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  async function save() {
+    setErr(''); setBusy(true);
+    try { await app.engine.write('PATCH', 'me/profile', { username: name.trim() }, { online: true }); await app.refreshMe(); toast(t('un_saved')); onClose(); }
+    catch (e: any) { setErr(e?.errors?.username?.[0] ?? (e?.offline ? t('need_conn') : e?.message ?? '')); }
+    finally { setBusy(false); }
+  }
+  return (
+    <Sheet visible={visible} title={t('un_title')} onClose={onClose}>
+      <Field testID="un_username" label={t('prof_username')} value={name} onChangeText={setName} autoCapitalize="none" autoCorrect={false} error={err} />
+      <Body muted>{t('un_hint')}</Body>
+      <View style={{ marginTop: space.md }}><Button testID="un_save" title={t('save')} onPress={() => void save()} busy={busy} disabled={!app.online} /></View>
+    </Sheet>
+  );
+}
+
+interface Sess { id: number; device: string; current?: boolean; last_used?: string; signed_in?: string }
+interface Dev { id: number; name: string; current?: boolean; last_used?: string; expires?: string }
+
+/** Where you are signed in (end any of them, or all the others) and the devices you trust. Needs a connection. */
+function DevicesSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const app = useApp();
+  const [sessions, setSessions] = useState<Sess[] | null>(null);
+  const [devices, setDevices] = useState<Dev[]>([]);
+  const [msg, setMsg] = useState('');
+  const { engine, online } = app;
+  const load = useCallback(async () => {
+    if (!online) { setSessions([]); return; }
+    try { setSessions((await engine.get<Sess[]>('me/sessions', { cache: false })).data ?? []); } catch { setSessions([]); }
+    try { setDevices((await engine.get<any>('me/devices', { cache: false })).data?.devices ?? []); } catch { setDevices([]); }
+  }, [engine, online]);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the lists when the sheet opens
+  useEffect(() => { if (visible) void load(); }, [visible, load]);
+  const when = (iso?: string) => (iso ? new Date(iso).toLocaleString(locale()) : '');
+  const run = (p: Promise<unknown>, done: string) => p.then(() => { toast(t(done)); void load(); }, (e: any) => setMsg(e?.offline ? t('need_conn') : e?.message ?? ''));
+  return (
+    <Sheet visible={visible} title={t('sess_title')} onClose={onClose}>
+      <Body muted>{t('sess_note')}</Body>
+      {!online ? <Banner text={t('need_conn')} /> : sessions === null ? <Body muted>{t('sess_load')}</Body> : sessions.map((x) => (
+        <Row key={`s${x.id}`} title={`${x.device}${x.current ? ` · ${t('sess_this')}` : ''}`} subtitle={t('sess_last', { d: when(x.last_used || x.signed_in) })}
+          trailing={x.current ? undefined : <Button kind="ghost" title={t('sess_out')} onPress={() => run(app.engine.write('DELETE', `me/sessions/${x.id}`, undefined, { online: true }), 'sess_done')} />} />
+      ))}
+      {sessions && sessions.length > 1 ? <Button kind="ghost" title={t('sess_others')} onPress={() => run(app.engine.write('POST', 'me/sessions/end-others', {}, { online: true }), 'sess_done')} /> : null}
+      {devices.length ? <Text style={{ fontWeight: '700', color: color.ink, marginTop: space.md }}>{t('tr_title')}</Text> : null}
+      {devices.map((d) => (
+        <Row key={`d${d.id}`} title={d.name} subtitle={d.current ? t('tr_this_on') : [d.last_used ? t('sess_last', { d: when(d.last_used) }) : '', d.expires ? t('tr_until', { d: new Date(d.expires).toLocaleDateString(locale()) }) : ''].filter(Boolean).join(' · ')}
+          trailing={<Button kind="ghost" title={t('tr_remove')} onPress={() => run(app.engine.write('DELETE', `me/devices/${d.id}`, undefined, { online: true }), 'tr_removed')} />} />
+      ))}
+      {msg ? <Banner kind="bad" text={msg} /> : null}
+    </Sheet>
+  );
+}
+
+/** What is waiting to be sent from this phone: retry or discard each one. */
+function OutboxSheet({ visible, onClose, items, reload }: { visible: boolean; onClose: () => void; items: OutboxItem[]; reload: () => Promise<void> }) {
+  const app = useApp();
+  return (
+    <Sheet visible={visible} title={t('set_wait')} onClose={onClose}>
+      {items.length === 0 ? <Body muted>{t('set_none')}</Body> : items.map((o) => (
+        <View key={o.id} style={{ paddingVertical: 8, gap: 6 }}>
+          <Text style={{ fontWeight: '600', color: color.ink }}>{o.label}</Text>
+          {o.status === 'failed' ? <Banner kind="bad" text={o.error || ''} /> : <Body muted>{t('waiting_item')}</Body>}
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            {o.status === 'failed' ? <Button kind="ghost" title={t('retry')} onPress={() => void app.engine.retry(o.id)} /> : null}
+            <Button kind="ghost" title={t('discard')} onPress={() => void app.engine.discard(o.id).then(reload)} />
           </View>
-        ))}
-        <Button title={t('retry')} onPress={() => void app.engine.sync()} disabled={!app.online} />
-      </Card>
-
-      <SavedFiles />
-
-      <Card>
-        <Text style={{ fontWeight: '700', color: color.ink, fontSize: 18 }}>{t('dl_title')}</Text>
-        <Body muted>{t('dl_note')}</Body>
-        <Row title={t('dl_last')} subtitle={app.lastDownload ? new Date(app.lastDownload).toLocaleString(locale()) : t('set_never')} />
-        {dlMsg ? <Banner kind={dlMsg === t('dl_done') ? 'info' : 'bad'} text={dlMsg} /> : null}
-        <Button testID="downloadOffline" title={dl ? t('dl_busy', { done: dl.done, total: dl.total }) : t('dl_btn')} onPress={() => void download()} busy={!!dl} disabled={!app.online} />
-      </Card>
-
-      <Card>
-        <Text style={{ fontWeight: '700', color: color.ink, fontSize: 18 }}>{t('set_sec')}</Text>
-        <Row title={t('pw_title')} onPress={() => setPwOpen(true)} />
-        <Text style={{ fontWeight: '600', color: color.ink, marginTop: space.md }}>{t('set_dev')}</Text>
-        {devices.length === 0 ? <Body muted>{app.online ? t('set_none') : t('need_conn')}</Body> : devices.map((d) => <Row key={d.id} title={d.name} subtitle={d.current ? '✓' : undefined} />)}
-        {sessions.map((s) => <Row key={`s${s.id}`} title={s.device} subtitle={s.current ? '✓' : s.last_used} />)}
-      </Card>
-
-      <Button kind="danger" title={t('signout')} onPress={signOut} />
-      <PasswordSheet visible={pwOpen} onClose={() => setPwOpen(false)} />
-    </ScrollView>
+        </View>
+      ))}
+    </Sheet>
   );
 }
 

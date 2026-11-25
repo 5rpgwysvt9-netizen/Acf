@@ -41,6 +41,8 @@ export interface AppApi {
   trustThisDevice: () => Promise<void>;
   dismissNewDevice: () => void;
   refreshMe: () => Promise<void>;
+  /** Changes one of this person's switches (monthly reminders, show amounts, sounds): shown at once, sent to the server (queued when offline). */
+  setPreference: (key: string, value: boolean) => Promise<void>;
   partner: string;
   partners: Partner[];
   /** Unread chat messages and unread notices (polled while the app is open). */
@@ -212,6 +214,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setUnread(0); setNotices(0); setPartners([]); setLastDownload(null);
         await store.metaSet('partners', null); await store.metaSet('lastDownload', null);
         bump();
+      },
+      async setPreference(key, value) {
+        const u = session.user; if (!u) return;
+        await session.updateUser({ ...u, preferences: { ...(u.preferences ?? {}), [key]: value } });   // shown at once
+        bump();
+        try { await engine.write('PATCH', 'me/preferences', { [key]: value }, { label: t('set_title') }); } catch { /* kept on the phone; the server copy follows at the next sync */ }
       },
       async changeLanguage(l) {
         const rtlChanged = setLang(l);
