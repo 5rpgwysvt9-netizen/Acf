@@ -5,6 +5,7 @@ import { useApp } from '../app/runtime';
 import { isRTL, t } from '../i18n';
 import { Icon } from './Icon';
 import { Banner, Row, Sheet } from './kit';
+import { niceTop } from './chartMath';
 import { color, radius, shadow, space } from './theme';
 
 /** Back arrow + title + optional action (the PWA's .dp-bar). */
@@ -66,12 +67,7 @@ export function PillRow({ items, value, onChange }: { items: { k: string; label:
   );
 }
 
-export function niceTop(m: number): number {
-  if (m <= 4) return 4;
-  const p = Math.pow(10, Math.floor(Math.log10(m)));
-  const f = m / p;
-  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
-}
+export { niceTop } from './chartMath';
 
 /** Lime bars with a black value bubble on the chosen bar (the PWA's .mo-chart). Tap a bar to see its value. */
 export function BarChart({ bars, height = 130 }: { bars: [string, number][]; height?: number }) {
