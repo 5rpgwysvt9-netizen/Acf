@@ -10,6 +10,7 @@ import { color, space } from '../../ui/theme';
 import { previewOf } from './messages';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PersonAvatar } from '../../ui/PersonAvatar';
+import { Appear } from '../../ui/motion';
 
 interface Conv { id: number; type: 'general' | 'group' | 'direct'; title: string; other?: { id: number; name: string; avatar?: string | null } | null; cover?: string | null; last?: string | null; last_by?: string | null; last_at?: string | null; unread?: number }
 
@@ -43,10 +44,11 @@ export function ChatListScreen() {
       <StaleNote stale={r.stale} />
       {!r.data ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('chat_offline')} />) : r.data.length === 0 ? <Empty text={t('chat_guest_none')} /> : (
         <Group>
-          {r.data.map((c) => {
+          {r.data.map((c, i) => {
             const name = c.type === 'general' ? t('chat_general') : c.title;
             return (
-              <Row key={c.id} testID={`conv-${c.id}`} onPress={() => nav.push({ name: 'room', id: c.id })} title={name} subtitle={previewOf(c.last, c.last_by, (k) => t(`k_${k}`), t('chat_empty'))}
+              <Appear key={c.id} delay={Math.min(i, 8) * 45} rise={10}>
+              <Row testID={`conv-${c.id}`} onPress={() => nav.push({ name: 'room', id: c.id })} title={name} subtitle={previewOf(c.last, c.last_by, (k) => t(`k_${k}`), t('chat_empty'))}
                 left={c.type === 'direct'
                   ? <PersonAvatar id={c.other?.id} v={c.other?.avatar} name={name} size={46} />
                   : <PrivateImage path={c.cover ? `chat/conversations/${c.id}/cover` : null} style={{ width: 46, height: 46, borderRadius: 23, overflow: 'hidden' }} fallback="" />}
@@ -56,6 +58,7 @@ export function ChatListScreen() {
                     {c.unread ? <View style={{ minHeight: 18 }}><CountBadge n={c.unread} style={{ position: 'relative', top: 0, end: 0 }} /></View> : null}
                   </View>
                 )} />
+              </Appear>
             );
           })}
         </Group>

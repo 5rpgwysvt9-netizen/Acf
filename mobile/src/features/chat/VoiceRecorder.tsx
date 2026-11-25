@@ -7,6 +7,7 @@ import { Icon } from '../../ui/Icon';
 import { color, radius, space } from '../../ui/theme';
 import { Wave } from './VoicePlayer';
 import { fmtMs, levelFromDb, MAX_MS, MIN_MS, peaksOf } from './voice';
+import { Appear, Pulse } from '../../ui/motion';
 
 /**
  * Mono AAC in an .m4a file at 44.1 kHz / 64 kbps: a setting every iPhone and Android phone records and plays, and two minutes
@@ -90,7 +91,8 @@ export function VoiceRecorder({ onSend, onClose, onError }: { onSend: (r: Record
 
   const recent = levels.current.slice(-30);
   return (
-    <View accessibilityRole="none" accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm }}>
+    <Appear rise={16}>
+    <View accessibilityRole="none" accessibilityLiveRegion="polite" accessibilityLabel={t('rm_rec')} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm }}>
       <Pressable testID="recDelete" accessibilityRole="button" accessibilityLabel={t('rm_delete')} onPress={() => void discard()} style={btn}><Icon name="trash" size={20} /></Pressable>
       <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.fill, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 44 }}>
         {phase === 'review' && done ? (
@@ -101,7 +103,7 @@ export function VoiceRecorder({ onSend, onClose, onError }: { onSend: (r: Record
           </>
         ) : (
           <>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.danger }} accessibilityLabel={t('rm_rec')} />
+            <Pulse style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: color.danger }} />
             <Text testID="recTime" style={{ color: color.ink, fontVariant: ['tabular-nums'] }}>{fmtMs(ms)}</Text>
             <View style={{ flex: 1, height: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2 }} accessibilityLabel={t('rm_rec')}>
               {recent.map((v, i) => <View key={i} style={{ width: 3, height: Math.max(3, v * 26), borderRadius: 2, backgroundColor: color.ink }} />)}
@@ -112,6 +114,7 @@ export function VoiceRecorder({ onSend, onClose, onError }: { onSend: (r: Record
       {phase === 'rec' ? <Pressable testID="recStop" accessibilityRole="button" accessibilityLabel={t('rm_listen')} onPress={() => void stop()} style={btn}><Icon name="stop" size={20} /></Pressable> : null}
       <Pressable testID="recSend" accessibilityRole="button" accessibilityLabel={t('rm_rec_send')} onPress={() => void sendNow()} style={[btn, { backgroundColor: color.lime }]}><Icon name="send" size={20} /></Pressable>
     </View>
+    </Appear>
   );
 }
 const btn = { width: 44, height: 44, borderRadius: 22, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center' as const, justifyContent: 'center' as const };

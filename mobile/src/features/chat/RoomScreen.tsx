@@ -18,6 +18,7 @@ import { groupRuns, mergeById, pendingFor, type Msg, type Pending } from './mess
 import { playSound } from './sound';
 import { VoicePlayer } from './VoicePlayer';
 import { VoiceRecorder, type Recorded } from './VoiceRecorder';
+import { Appear } from '../../ui/motion';
 
 export const THEMES: Record<string, { bg: string; fg: string }> = {
   lime: { bg: color.lime, fg: color.ink }, ocean: { bg: '#3b82c4', fg: '#fff' }, sunset: { bg: '#f08a4b', fg: '#1b1208' },
@@ -47,6 +48,10 @@ export function RoomScreen({ id }: { id: number }) {
   const msgs = useMemo(() => mergeById(r.data ?? [], extra), [r.data, extra]);
   const pending = useMemo(() => pendingFor(outbox, id), [outbox, id]);
   const lastId = msgs.reduce((n, m) => Math.max(n, m.id), 0);
+  // messages that were already there when the chat opened appear at once; ones that arrive or are sent afterwards slide in
+  const [baseId, setBaseId] = useState<number | null>(null);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- remembers the newest message once, when the history first loads
+  useEffect(() => { if (r.data && baseId === null) setBaseId(r.data.reduce((n, m) => Math.max(n, m.id), 0)); }, [r.data, baseId]);
   const sounds = app.user?.preferences?.sounds !== false;
   const theme = THEMES[meta?.theme ?? 'lime'] ?? THEMES.lime;
   const title = meta ? (meta.type === 'general' ? t('chat_general') : meta.title) : '';
@@ -158,7 +163,7 @@ export function RoomScreen({ id }: { id: number }) {
 
   function messageView(m: Msg) {
     return (
-      <View key={m.id} style={{ gap: 4, alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
+      <Appear key={m.id} animate={baseId !== null && m.id > baseId} style={{ gap: 4, alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
         {m.card ? cardView(m.card, m.mine) : null}
         {m.file?.kind === 'image' ? (
           <Pressable testID={`img-${m.id}`} accessibilityRole="button" accessibilityLabel={t('rm_photo_msg')} onPress={() => setViewer(m.id)}>
@@ -167,13 +172,14 @@ export function RoomScreen({ id }: { id: number }) {
         ) : null}
         {m.file?.kind === 'audio' ? <View style={bubble(m.mine)}><VoicePlayer cid={id} id={m.id} ms={m.file.ms} peaks={m.file.peaks} /></View> : null}
         {m.body ? <View style={bubble(m.mine)}><Text selectable style={{ color: ink(m.mine), fontSize: 16 }}>{m.body}</Text></View> : null}
-      </View>
+      </Appear>
     );
   }
 
   function pendingView(p: Pending) {
     return (
-      <View key={p.id} testID={`pending-${p.kind}`} style={{ alignItems: 'flex-end', gap: 4 }}>
+      <Appear key={p.id} style={{ alignItems: 'flex-end', gap: 4 }}>
+      <View testID={`pending-${p.kind}`} style={{ alignItems: 'flex-end', gap: 4 }}>
         {p.kind === 'audio' ? <View style={bubble(true)}><VoicePlayer cid={id} localUri={p.uri} ms={p.ms} peaks={p.peaks} /></View> : null}
         {p.kind === 'image' && p.uri ? <Image source={{ uri: p.uri }} style={{ width: 200, height: 200, borderRadius: 16, opacity: 0.7 }} contentFit="cover" accessibilityLabel={t('rm_photo_msg')} /> : null}
         {p.kind === 'card' ? <View style={bubble(true)}><Text style={{ color: ink(true) }}>{t('rm_share')}</Text></View> : null}
@@ -188,6 +194,7 @@ export function RoomScreen({ id }: { id: number }) {
           </View>
         ) : <Text style={{ fontSize: 11, color: color.muted }}>{t('rm_sending')}</Text>}
       </View>
+      </Appear>
     );
   }
 
@@ -219,11 +226,13 @@ export function RoomScreen({ id }: { id: number }) {
           <Pressable testID="attach" accessibilityRole="button" accessibilityLabel={t('chat_attach')} onPress={() => setAttach(true)} style={round}><Icon name="clip" size={20} /></Pressable>
           <TextInput testID="message" value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('chat_type')} placeholderTextColor={color.muted} accessibilityLabel={t('chat_type')}
             style={{ flex: 1, minHeight: 44, maxHeight: 130, backgroundColor: color.card, borderRadius: 22, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontSize: 16, color: color.ink, borderWidth: 1, borderColor: color.line, textAlign: isRTL() ? 'right' : 'left' }} />
-          {draft.trim() ? (
-            <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t('chat_send')} onPress={() => void sendText()} style={[round, { backgroundColor: theme.bg }]}><Icon name="send" size={20} tint={theme.fg} /></Pressable>
-          ) : (
-            <Pressable testID="mic" accessibilityRole="button" accessibilityLabel={t('rm_voice')} onPress={() => setRecording(true)} style={round}><Icon name="mic" size={20} /></Pressable>
-          )}
+          <Appear key={draft.trim() ? 'send' : 'mic'} rise={0} from={0.6}>
+            {draft.trim() ? (
+              <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t('chat_send')} onPress={() => void sendText()} style={[round, { backgroundColor: theme.bg }]}><Icon name="send" size={20} tint={theme.fg} /></Pressable>
+            ) : (
+              <Pressable testID="mic" accessibilityRole="button" accessibilityLabel={t('rm_voice')} onPress={() => setRecording(true)} style={round}><Icon name="mic" size={20} /></Pressable>
+            )}
+          </Appear>
         </View>
       )}
 

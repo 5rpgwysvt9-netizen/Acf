@@ -6,7 +6,7 @@ import { useResource } from '../../data/useResource';
 import { getLang, money, personName, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { Body, Card, H1, Row } from '../../ui/kit';
-import { BarChart, Empty, Loading, Segmented, StaleNote, StatCard } from '../../ui/extra';
+import { Empty, Loading, StaleNote, StatCard } from '../../ui/extra';
 import { color, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
 
@@ -24,6 +24,7 @@ interface Dash {
   family?: { children: number };
   attendance?: { clocked_in: number; total: number; week: { date: string; present: number; late: number }[] };
   work?: { active_today: number; top?: { name: string; seconds: number; actions: number }[] };
+  security?: { active_users: number; by_role: Record<string, number> };
   education?: { teachers: number; madrasa: number; markaz: number; contracts: { active: number; ending_soon: number; expired: number; none: number } };
 }
 
@@ -32,7 +33,6 @@ export function DashboardScreen() {
   const app = useApp();
   const nav = useNav();
   const r = useResource<Dash>('dashboard');
-  const [chart, setChart] = useState(0);
   const setup = useResource<{ done: number; total: number; required_left: number; steps: unknown[] }>('setup');
   const [hour] = useState(() => new Date().getHours());   // the greeting follows the time of day
   const d = r.data;
@@ -43,12 +43,6 @@ export function DashboardScreen() {
   const c = d.children;
   const first = String(app.user?.name ?? '').split(' ')[0];
   const pres = app.user?.role === 'president_admin';
-  const sets: { label: string; bars: [string, number][] }[] = c ? [
-    { label: t('c_age'), bars: Object.entries(c.by_age) as [string, number][] },
-    { label: t('c_city'), bars: Object.entries(c.by_city).map(([k, v]) => [k.replace(/ City$/, ''), v] as [string, number]) },
-    { label: t('c_status'), bars: Object.entries(c.by_status).map(([k, v]) => [t(k), v] as [string, number]) },
-  ].filter((x) => x.bars.length) : [];
-  const cur = sets[Math.min(chart, Math.max(sets.length - 1, 0))];
 
   return (
     <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
@@ -74,8 +68,6 @@ export function DashboardScreen() {
         </Card>
       ) : null}
 
-      {pres ? <PresidentCharts d={d} /> : null}
-
       {!pres ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
         {c ? <StatCard value={String(c.total)} label={t('dk_total')} onPress={() => nav.openSection('departments')} /> : null}
         {d.applications ? <StatCard value={String(d.applications.new)} label={t('s_newapps')} tone={d.applications.new ? 'warn' : undefined} onPress={() => nav.openSection('applications')} /> : null}
@@ -83,13 +75,7 @@ export function DashboardScreen() {
         {d.projects ? <StatCard value={`${d.projects.active}/${d.projects.total}`} label={t('n_proj')} onPress={() => nav.openSection('projects')} /> : null}
       </View> : null}
 
-      {!pres && c && cur ? (
-        <Card>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink, marginBottom: space.sm }}>{t('c_orphans')}</Text>
-          {sets.length > 1 ? <Segmented options={sets.map((x) => x.label)} value={Math.min(chart, sets.length - 1)} onChange={setChart} /> : null}
-          <BarChart bars={cur.bars} />
-        </Card>
-      ) : null}
+      {d.kind !== 'family' ? <HomeCharts d={d} pres={pres} /> : null}
 
       {!pres && c ? (
         <Card>
@@ -110,8 +96,8 @@ export function DashboardScreen() {
   );
 }
 
-/** The President's home, as on the website: one chart card each for attendance, the staff's work, the orphans, teachers, payments and projects. "All records" opens the full page. */
-function PresidentCharts({ d }: { d: Dash }) {
+/** The chart cards of the home page, as on the website, for whatever the person's role may see: attendance, the staff's work, orphans, teachers, payments, projects (and accounts by role for the Security Admin). "All records" opens the full page. */
+function HomeCharts({ d, pres }: { d: Dash; pres: boolean }) {
   const nav = useNav();
   const day = (iso: string) => { const p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12).toLocaleDateString(getLang() === 'ar' ? 'ar' : 'en-GB', { weekday: 'short' }); };
   const first = (n: string) => String(n).split(' ')[0];
@@ -157,6 +143,12 @@ function PresidentCharts({ d }: { d: Dash }) {
     const j = d.projects;
     cards.push(<ChartCard key="proj" title={t('ch_projects')} total={j.total} onAll={() => nav.openSection('projects')} sets={[
       { label: t('ch_projects'), bars: [[t('ch_active'), j.active || 0], [t('ch_done'), Math.max(0, (j.total || 0) - (j.active || 0))]] as [string, number][] },
+    ]} />);
+  }
+  if (d.security && !pres) {
+    const sc = d.security; const br = sc.by_role ?? {};
+    cards.push(<ChartCard key="acc" title={t('c_accounts')} total={sc.active_users} onAll={() => nav.openSection('users')} sets={[
+      { label: t('c_role'), bars: ['president_admin', 'security_admin', 'admin_maintenance', 'staff', 'user', 'system_admin'].map((r) => [t(`r_${r}`), br[r] ?? 0] as [string, number]) },
     ]} />);
   }
   return <>{cards}</>;
