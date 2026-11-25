@@ -7,6 +7,10 @@ import { SavedFiles } from './SavedFiles';
 import { Banner, Body, Button, Card, H1, PasswordField, Row, Sheet } from '../ui/kit';
 import { color, space } from '../ui/theme';
 import { PullRefresh } from '../ui/PullRefresh';
+import { PersonAvatar } from '../ui/PersonAvatar';
+import { pickImage } from '../ui/pickers';
+import { toast } from '../ui/toast';
+import * as ImageManipulator from 'expo-image-manipulator';
 
 export function SettingsScreen() {
   const app = useApp();
@@ -35,6 +39,26 @@ export function SettingsScreen() {
     setDl(null); setDlMsg(t(ok ? 'dl_done' : 'dl_partial'));
   }
 
+  /** Your profile photo: pick one, shrink it to 512 px and send it (needs a connection); the server keeps it private. */
+  async function changePhoto() {
+    if (!app.online) { toast(t('need_conn')); return; }
+    const a = await pickImage();
+    if (!a) return;
+    try {
+      const ctx = ImageManipulator.ImageManipulator.manipulate(a.uri);
+      const side = Math.min(a.width, a.height);
+      const sq = await ctx.crop({ originX: Math.floor((a.width - side) / 2), originY: Math.floor((a.height - side) / 2), width: side, height: side }).renderAsync();
+      const small = await ImageManipulator.ImageManipulator.manipulate((await sq.saveAsync({ format: ImageManipulator.SaveFormat.JPEG, compress: 0.9 })).uri).resize({ width: Math.min(512, side) }).renderAsync();
+      const out = await small.saveAsync({ format: ImageManipulator.SaveFormat.JPEG, compress: 0.85 });
+      await app.engine.write('POST', 'me/avatar', {}, { online: true, files: [{ field: 'avatar', uri: out.uri, name: 'profile.jpg', type: 'image/jpeg' }] });
+      await app.refreshMe(); toast(t('prof_saved'));
+    } catch (e: any) { toast(e?.offline ? t('need_conn') : e?.errors?.avatar?.[0] ?? e?.message ?? t('prof_bad')); }
+  }
+  async function removePhoto() {
+    try { await app.engine.write('DELETE', 'me/avatar', undefined, { online: true }); await app.refreshMe(); toast(t('prof_removed')); }
+    catch (e: any) { toast(e?.offline ? t('need_conn') : e?.message ?? ''); }
+  }
+
   function signOut() {
     const unsent = app.sync.waiting + app.sync.failed;
     if (unsent === 0) { void app.signOut(); return; }
@@ -48,7 +72,11 @@ export function SettingsScreen() {
     <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 }}>
       <H1>{t('set_title')}</H1>
       <Card>
-        <Row title={app.user?.name ?? ''} subtitle={`${t('set_acct')} · ${String(app.user?.role ?? '')}`} />
+        <Row left={<PersonAvatar id={app.user?.id} v={app.user?.avatar} name={app.user?.name} size={56} />} title={app.user?.name ?? ''} subtitle={`${t('set_acct')} · ${String(app.user?.role ?? '')}`} />
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <View style={{ flex: 1 }}><Button testID="changePhoto" kind="ghost" title={t('prof_photo')} onPress={() => void changePhoto()} disabled={!app.online} /></View>
+          {app.user?.avatar ? <View style={{ flex: 1 }}><Button testID="removePhoto" kind="ghost" title={t('prof_remove')} onPress={() => void removePhoto()} disabled={!app.online} /></View> : null}
+        </View>
         <Row title={t('set_lang')} subtitle={app.lang === 'ar' ? 'العربية' : 'English'} trailing={<Button kind="ghost" title={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} />} />
       </Card>
 

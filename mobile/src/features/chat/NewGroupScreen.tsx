@@ -10,8 +10,9 @@ import { Banner, Body, Button, Card, Field } from '../../ui/kit';
 import { color, radius, space } from '../../ui/theme';
 import { normalize } from '../orphans/form';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { PersonAvatar } from '../../ui/PersonAvatar';
 
-interface P { id: number; name: string; username?: string; role_label: string; department?: string | null; guest?: boolean; kind?: 'orphan' | 'family' }
+interface P { id: number; name: string; avatar?: string | null; username?: string; role_label: string; department?: string | null; guest?: boolean; kind?: 'orphan' | 'family' }
 
 /** New group: a name and who is in it. Orphans and families (with a sign-in) can be added as guests: they see only this group. Needs a connection. */
 export function NewGroupScreen() {
@@ -65,6 +66,7 @@ export function NewGroupScreen() {
           return (
             <Pressable key={p.id} testID={`pick-${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setPicked((c) => { const x = { ...c }; if (x[p.id]) delete x[p.id]; else x[p.id] = true; return x; })}
               style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, padding: space.md, borderWidth: on ? 2 : 1, borderColor: on ? color.lime : color.line }}>
+              <PersonAvatar id={p.id} v={p.avatar} name={p.name} size={44} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '600', color: color.ink }}>{p.name}</Text>
                 <Text style={{ color: color.muted, fontSize: 13 }}>{p.guest ? t(`grp_k_${p.kind}`) : p.role_label}{p.department ? ` · ${p.department}` : ''}</Text>

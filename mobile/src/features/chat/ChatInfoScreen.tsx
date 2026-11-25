@@ -12,8 +12,9 @@ import { color, space } from '../../ui/theme';
 import { cropTo34 } from '../orphans/photo';
 import { THEMES } from './RoomScreen';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { PersonAvatar } from '../../ui/PersonAvatar';
 
-interface Member { id: number; name: string; role_label: string; department?: string | null; guest?: boolean; owner?: boolean; kind?: string }
+interface Member { id: number; name: string; avatar?: string | null; role_label: string; department?: string | null; guest?: boolean; owner?: boolean; kind?: string }
 interface Info { id: number; type: 'general' | 'group' | 'direct'; title: string; theme: string | null; cover: string | null; themes: string[]; can_manage: boolean; me: number; members: Member[] }
 
 /** Group settings: cover, name, theme, members (add, remove), leave. Needs a connection. Only the group's owner and the President can change them. */
@@ -88,7 +89,7 @@ export function ChatInfoScreen({ id }: { id: number }) {
         <Card>
           <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('ci_members')} · {t('ci_n', { n: d.members.length })}</Text>
           {d.members.map((m) => (
-            <Row key={m.id} title={m.name} subtitle={`${m.guest ? t(m.role_label === 'Orphan' ? 'ci_k_orphan' : 'ci_k_family') : m.role_label}${m.department ? ` · ${m.department}` : ''}`}
+            <Row key={m.id} left={<PersonAvatar id={m.id} v={m.avatar} name={m.name} size={40} />} title={m.name} subtitle={`${m.guest ? t(m.role_label === 'Orphan' ? 'ci_k_orphan' : 'ci_k_family') : m.role_label}${m.department ? ` · ${m.department}` : ''}`}
               trailing={m.owner ? <Chip text={t('ci_owner')} kind="ok" /> : man && grp && m.id !== d.me ? <Button kind="ghost" title="×" onPress={() => removeMember(m)} /> : undefined} />
           ))}
           {man && grp ? <Button testID="addMembers" kind="ghost" title={`+ ${t('ci_add')}`} onPress={() => setAdding(true)} /> : null}
@@ -127,7 +128,7 @@ function AddMembers({ id, have, onClose, onDone }: { id: number; have: number[];
     <Sheet visible title={t('ci_add')} onClose={onClose}>
       <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 400 }}>
         {pool.length === 0 ? <Body muted>{t('ci_none_to_add')}</Body> : pool.map((p) => (
-          <Row key={p.id} title={p.name} subtitle={p.guest ? t(p.kind === 'orphan' ? 'ci_k_orphan' : 'ci_k_family') : p.role_label} trailing={picked[p.id] ? <Chip text="✓" kind="ok" /> : undefined}
+          <Row key={p.id} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={40} />} title={p.name} subtitle={p.guest ? t(p.kind === 'orphan' ? 'ci_k_orphan' : 'ci_k_family') : p.role_label} trailing={picked[p.id] ? <Chip text="✓" kind="ok" /> : undefined}
             onPress={() => setPicked((c) => { const x = { ...c }; if (x[p.id]) delete x[p.id]; else x[p.id] = true; return x; })} />
         ))}
       </ScrollView>

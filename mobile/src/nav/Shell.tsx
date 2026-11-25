@@ -41,13 +41,14 @@ import { PeopleScreen } from '../features/orphans/PeopleScreen';
 import { PersonScreen } from '../features/orphans/PersonScreen';
 import { SettingsScreen } from '../features/SettingsScreen';
 import { isRTL, t } from '../i18n';
-import { Banner, Avatar, CircleButton, CountBadge, Sheet, Row } from '../ui/kit';
+import { Banner, CircleButton, CountBadge, Sheet, Row } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { SyncChip } from '../ui/SyncChip';
 import { ToastHost } from '../ui/toast';
 import { color, radius, shadow, space } from '../ui/theme';
 import { PartnerBar, PARTNER_SECTIONS } from './partnerBar';
 import { NavProvider, type Nav, type Route } from './stack';
+import { PersonAvatar } from '../ui/PersonAvatar';
 
 /** A screen opened on top of the main sections. */
 export function RouteView({ route }: { route: Route }) {
@@ -157,7 +158,7 @@ export function Shell() {
                 <SyncChip state={app.sync} onPress={() => setCurrent('settings')} />
                 <CircleButton icon="bell" label={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))} testID="bell" badge={app.notices} dot={app.sync.failed > 0 || app.sync.expired} />
                 <CircleButton icon="globe" label={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} testID="langToggle" />
-                <Pressable accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><Avatar name={app.user?.name} size={42} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><PersonAvatar id={app.user?.id} v={app.user?.avatar} name={app.user?.name} size={42} /></Pressable>
               </View>
             </SafeAreaView>
 

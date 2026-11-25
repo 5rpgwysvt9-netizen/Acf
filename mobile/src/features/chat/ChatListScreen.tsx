@@ -10,6 +10,7 @@ import { Banner, Button, CountBadge, H1, Row, Sheet } from '../../ui/kit';
 import { color, radius, shadow, space } from '../../ui/theme';
 import { previewOf } from './messages';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { PersonAvatar } from '../../ui/PersonAvatar';
 
 interface Conv { id: number; type: 'general' | 'group' | 'direct'; title: string; other?: { id: number; name: string; avatar?: string | null } | null; cover?: string | null; last?: string | null; last_by?: string | null; last_at?: string | null; unread?: number }
 
@@ -47,7 +48,7 @@ export function ChatListScreen() {
           <Pressable key={c.id} testID={`conv-${c.id}`} accessibilityRole="button" accessibilityLabel={name} onPress={() => nav.push({ name: 'room', id: c.id })}
             style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, padding: space.md, ...shadow }}>
             {c.type === 'direct'
-              ? <PrivateImage path={null} fallback={name.charAt(0).toUpperCase()} style={{ width: 46, height: 46, borderRadius: 23, overflow: 'hidden' }} />
+              ? <PersonAvatar id={c.other?.id} v={c.other?.avatar} name={name} size={46} />
               : <PrivateImage path={c.cover ? `chat/conversations/${c.id}/cover` : null} style={{ width: 46, height: 46, borderRadius: 23, overflow: 'hidden' }} fallback="" />}
             <View style={{ flex: 1 }}>
               <Text numberOfLines={1} style={{ fontWeight: '700', color: color.ink, fontSize: 16 }}>{name}</Text>
@@ -68,7 +69,7 @@ export function ChatListScreen() {
 /** Pick a person to start a one-to-one chat with (needs a connection). */
 export function PeopleSheet({ existing, onClose, onOpen }: { existing: Conv[]; onClose: () => void; onOpen: (id: number) => void }) {
   const app = useApp();
-  const people = useResource<{ id: number; name: string; role_label: string; department?: string | null }[]>('chat/people', { cache: false });
+  const people = useResource<{ id: number; name: string; avatar?: string | null; role_label: string; department?: string | null }[]>('chat/people', { cache: false });
   const [err, setErr] = useState('');
   const have = new Map(existing.filter((c) => c.other).map((c) => [c.other!.id, c.id]));
   async function start(uid: number) {
@@ -82,7 +83,7 @@ export function PeopleSheet({ existing, onClose, onOpen }: { existing: Conv[]; o
       {!people.data ? (people.loading ? <Loading /> : <Empty text={people.error ?? ''} />) : people.data.length === 0 ? <Empty text={t('chat_nolist')} /> : (
         <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 420 }}>
           <Text style={{ color: color.muted, marginBottom: 4 }}>{t('chat_people')}</Text>
-          {people.data.map((p) => <Row key={p.id} title={p.name} subtitle={`${p.role_label}${p.department ? ` · ${p.department}` : ''}`} onPress={() => void start(p.id)} />)}
+          {people.data.map((p) => <Row key={p.id} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={40} />} title={p.name} subtitle={`${p.role_label}${p.department ? ` · ${p.department}` : ''}`} onPress={() => void start(p.id)} />)}
         </ScrollView>
       )}
       {err ? <Banner kind="bad" text={err} /> : null}

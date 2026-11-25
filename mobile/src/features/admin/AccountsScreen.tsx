@@ -10,6 +10,7 @@ import { color, radius, space } from '../../ui/theme';
 import { AddUserSheet, EditUserSheet } from './UserSheets';
 import { KINDS, type UserRow } from './users';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { PersonAvatar } from '../../ui/PersonAvatar';
 
 interface Folder { rows: UserRow[]; page: number; last: number; loaded: boolean; error: string }
 const empty = (): Folder => ({ rows: [], page: 0, last: 1, loaded: false, error: '' });
@@ -76,7 +77,7 @@ export function AccountsScreen() {
                 {k === 'orphan' ? <Body muted>{t('accf_orphan_note')}</Body> : null}
                 {k === 'family' ? <Body muted>{t('family_note')}</Body> : null}
                 {!f.loaded ? <Loading /> : f.error ? <Banner kind="bad" text={f.error} /> : f.rows.length === 0 ? <Empty text={t('accf_empty')} /> : f.rows.map((u) => (
-                  <Row key={u.id} title={`${u.name}${app.user?.id === u.id ? ` (${t('you')})` : ''}`} subtitle={`@${u.username ?? ''} · ${t(`role_${u.role}`)}${u.department ? ` · ${t(`dept_${u.department}`)}` : ''}${u.access_custom ? ` · ${t('acc_custom')}` : ''}`}
+                  <Row key={u.id} left={<PersonAvatar id={u.id} v={u.avatar} name={u.name} size={40} />} title={`${u.name}${app.user?.id === u.id ? ` (${t('you')})` : ''}`} subtitle={`@${u.username ?? ''} · ${t(`role_${u.role}`)}${u.department ? ` · ${t(`dept_${u.department}`)}` : ''}${u.access_custom ? ` · ${t('acc_custom')}` : ''}`}
                     trailing={<Chip text={t(u.active ? 'active' : 'inactive')} kind={u.active ? 'ok' : 'bad'} />} onPress={() => pick(u.id)} />
                 ))}
                 {f.loaded && f.page < f.last ? <Button kind="ghost" title={t('accf_more')} onPress={() => void load(k, f.page + 1, seq.current)} /> : null}

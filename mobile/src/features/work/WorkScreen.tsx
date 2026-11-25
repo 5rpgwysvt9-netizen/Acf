@@ -11,6 +11,7 @@ import { Figures, MonthNav } from '../attendance/parts';
 import { dayLabel, monthNow, t12 } from '../attendance/time';
 import { ago, areasText, dur } from './format';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { PersonAvatar } from '../../ui/PersonAvatar';
 
 interface Staff { id: number; name: string; avatar?: string | null; department?: string | null; last_seen_at: string | null; status: string; active_seconds: number; actions: number; areas: Record<string, number>; linked: boolean; clocked_in_now: boolean; clock_in: string | null; idle_while_clocked_in: boolean }
 interface Summary { totals: { active_now: number; active_today: number; idle_clocked_in: number; actions: number }; staff: Staff[]; samples?: boolean }
@@ -51,7 +52,10 @@ export function WorkScreen() {
             return (
               <Card key={u.id}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                  <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: u.status === 'active' ? color.lime : u.status === 'recent' ? color.lime2 : color.line }} accessibilityLabel={t(`wk_s_${u.status}`)} />
+                  <View accessibilityLabel={t(`wk_s_${u.status}`)}>
+                    <PersonAvatar id={u.id} v={u.avatar} name={u.name} size={44} />
+                    <View style={{ position: 'absolute', end: -1, bottom: -1, width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: color.card, backgroundColor: u.status === 'active' ? color.lime : u.status === 'recent' ? color.lime2 : color.muted }} />
+                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: '700', color: color.ink }} onPress={() => setOpen(u)} accessibilityRole="button">{u.name}</Text>
                     <Text style={{ color: color.muted, fontSize: 13 }}>{u.department ? `${t(`wk_d_${u.department}`)} · ` : ''}{ago(u.last_seen_at)}</Text>

@@ -107,10 +107,10 @@ export function Avatar({ name, size = 40 }: { name?: string; size?: number }) {
   );
 }
 
-export function Row({ title, subtitle, onPress, icon, trailing, testID }: { title: string; subtitle?: string; onPress?: () => void; icon?: string; trailing?: React.ReactNode; testID?: string }) {
+export function Row({ title, subtitle, onPress, icon, left, trailing, testID }: { title: string; subtitle?: string; onPress?: () => void; icon?: string; left?: React.ReactNode; trailing?: React.ReactNode; testID?: string }) {
   return (
     <Pressable testID={testID} onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined} style={s.row}>
-      {icon ? <Icon name={icon} size={20} /> : null}
+      {left ?? (icon ? <Icon name={icon} size={20} /> : null)}
       <View style={{ flex: 1 }}>
         <Text style={s.rowTitle}>{title}</Text>
         {subtitle ? <Text style={s.rowSub}>{subtitle}</Text> : null}

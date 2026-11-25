@@ -169,4 +169,19 @@ d('live admin API', () => {
       expect([404, 405]).toContain(r.status);
     });
   });
+
+  describe('profile photos (people lists)', () => {
+    it('a photo set by a person shows up as `avatar` in the people list and loads from avatars/{id}?v= with the token only', async () => {
+      const fd = new FormData(); fd.append('avatar', new Blob([fs.readFileSync(IMG)], { type: 'image/jpeg' }), 'me.jpg');
+      const up = await call('finance', 'POST', 'me/avatar', undefined, fd);
+      expect(up.status).toBeLessThan(300);
+      const people = await call('president', 'GET', 'chat/people');
+      const me = people.data.find((p: any) => p.username === 'finance' || p.name?.toLowerCase().includes('finance'));
+      expect(me?.avatar).toBeTruthy();
+      const img = await fetch(`${BASE}avatars/${me.id}?v=${encodeURIComponent(me.avatar)}`, { headers: { Authorization: `Bearer ${await as('president')}` } });
+      expect(img.status).toBe(200); expect(img.headers.get('content-type')).toMatch(/image\//);
+      expect((await fetch(`${BASE}avatars/${me.id}?v=1`, { headers: { Accept: 'application/json' } })).status).toBe(401);
+      expect((await call('finance', 'DELETE', 'me/avatar')).status).toBeLessThan(300);
+    });
+  });
 });
