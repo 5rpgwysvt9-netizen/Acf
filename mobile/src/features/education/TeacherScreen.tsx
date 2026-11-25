@@ -24,7 +24,7 @@ export function TeacherScreen({ id }: { id: number }) {
   const nav = useNav();
   const lang = getLang();
   const dyn = useDyn();
-  const r = useResource<any>(`edu/teachers/${id}`, { cache: false });
+  const r = useResource<any>(`edu/teachers/${id}`);
   const [renew, setRenew] = useState(false);
   const d = r.data;
   const can = app.can('education.manage');

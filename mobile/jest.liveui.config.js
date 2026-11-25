@@ -2,7 +2,7 @@
 module.exports = {
   preset: 'jest-expo',
   watchman: false,
-  testMatch: ['<rootDir>/live-ui/**/*.test.ts?(x)'],
+  testMatch: ["<rootDir>/live-ui/**/*.test.ts?(x)"],
   testTimeout: 600000,
   setupFiles: ['./jest.setup.js'],
 };

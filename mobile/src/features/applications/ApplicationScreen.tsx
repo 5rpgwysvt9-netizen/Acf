@@ -17,7 +17,7 @@ import { PullRefresh } from '../../ui/PullRefresh';
 export function ApplicationScreen({ id }: { id: number }) {
   const app = useApp();
   const nav = useNav();
-  const r = useResource<any>(`applications/${id}`, { cache: false });
+  const r = useResource<any>(`applications/${id}`);
   const [reject, setReject] = useState(false);
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState('');

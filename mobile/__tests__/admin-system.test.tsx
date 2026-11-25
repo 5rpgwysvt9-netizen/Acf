@@ -168,7 +168,7 @@ describe('system', () => {
   it('offline it says it needs a connection', async () => {
     setup(ALL, false);
     await wrap(<SystemScreen />);
-    await screen.findByText('This needs an internet connection.', { exact: false }).catch(() => screen.findByText('This needs a connection.', { exact: false }));
+    expect((await screen.findAllByText('This needs an internet connection.', { exact: false })).length).toBeGreaterThan(0);
   });
 });
 

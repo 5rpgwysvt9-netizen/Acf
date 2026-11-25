@@ -20,7 +20,7 @@ export function CurriculumScreen({ id }: { id: number }) {
   const nav = useNav();
   const lang = getLang();
   const dyn = useDyn();
-  const r = useResource<any>(`edu/curricula/${id}`, { cache: false });
+  const r = useResource<any>(`edu/curricula/${id}`);
   const [unit, setUnit] = useState<{ id?: number; en: string; ar: string } | null>(null);
   const d = r.data;
   const can = app.can('education.manage');

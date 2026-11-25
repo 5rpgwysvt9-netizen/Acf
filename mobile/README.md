@@ -72,6 +72,12 @@ Applied from Apple's guidance on lists/tables and sheets (the guidelines have no
 - **Sheet:** Cancel button at the start, centred title, a grabber; closes with Cancel, a tap outside, by pulling the top down, or the phone's Back; one sheet at a time.
 - Not changed on purpose: colours, logo, fonts and the website-style layout; the Done button (our sheets end with their own main button).
 
+## Offline (checked end to end)
+- **Settings > Download for offline** (and a quiet automatic run when the last one is over 12 hours old, shortly after opening, when the connection returns or the app comes to the front, and after a sign-in) saves what this person may see: the dashboard, notices, partners, projects, the Getting started list, **every page of the orphans list plus the first 120 profiles**, applications and their details, education lists and details, chats with their latest messages and info, payments for the last four months. It goes gently (80 ms between requests, 300 requests a minute is the server's limit) and stops at once if the server says "too many".
+- Reads show the saved copy with "Offline. Showing the copy saved on this phone."; changes made offline wait in the outbox and are sent in order (orphans, cash received, projects, chat texts, photos, voice notes).
+- **By design they need a connection** (the same decisions as the website): clock in/out (server clock), work tracker, audit log, accounts, website editor, system, security, updates, creating a group, exporting files, the first sign-in. These say "This needs an internet connection." instead of "nothing saved".
+- **Updates and offline:** an update is downloaded to the phone and used from the phone (the app also contains the version it was built with), so the app opens offline after any update. The proof is `DOWNLOAD_ONLY=1 npx jest -c jest.liveui.config.js offline`: it downloads once as each demo role, cuts the connection and opens every screen.
+
 ## Not done yet (by phase)
 Biometric unlock, tablet rail, sounds.
 Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), 

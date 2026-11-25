@@ -18,7 +18,7 @@ export function PlaceScreen({ id }: { id: number }) {
   const nav = useNav();
   const lang = getLang();
   const dyn = useDyn();
-  const r = useResource<any>(`edu/institutions/${id}`, { cache: false });
+  const r = useResource<any>(`edu/institutions/${id}`);
   const d = r.data;
   if (!d) return <View style={{ flex: 1 }}><BackBar title={t('pl_title')} onBack={nav.pop} />{r.loading ? <Loading /> : <Banner kind="bad" text={app.online ? r.error ?? '' : t('edu_conn')} />}</View>;
   const name = lang === 'ar' && d.name_ar ? d.name_ar : d.name_en;

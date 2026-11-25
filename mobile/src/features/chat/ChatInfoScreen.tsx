@@ -22,7 +22,7 @@ interface Info { id: number; type: 'general' | 'group' | 'direct'; title: string
 export function ChatInfoScreen({ id }: { id: number }) {
   const app = useApp();
   const nav = useNav();
-  const r = useResource<Info>(`chat/conversations/${id}/info`, { cache: false });
+  const r = useResource<Info>(`chat/conversations/${id}/info`);
   const [editName, setEditName] = useState(false);
   const [name, setName] = useState('');
   const [adding, setAdding] = useState(false);

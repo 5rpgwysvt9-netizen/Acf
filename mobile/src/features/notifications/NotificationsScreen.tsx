@@ -26,7 +26,7 @@ export function openTarget(nav: ReturnType<typeof useNav>, target: Target | null
 export function NotificationsScreen() {
   const app = useApp();
   const nav = useNav();
-  const r = useResource<{ items: Item[]; unread: number }>('notices', { cache: false });
+  const r = useResource<{ items: Item[]; unread: number }>('notices');
   const items = r.data?.items ?? [];
   const now = new Date();
   const when = (iso?: string | null) => { if (!iso) return ''; const d = new Date(iso); return sameDay(d, now) ? d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }); };

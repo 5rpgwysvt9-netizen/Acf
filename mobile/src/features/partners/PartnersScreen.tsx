@@ -18,7 +18,7 @@ interface ReportForm { available: boolean; current?: { uploaded_at: string; fiel
 /** Partners (President): pause and resume (with your own password; never delete), and the report form of Dar Al Ber. Needs a connection. */
 export function PartnersScreen() {
   const app = useApp();
-  const r = useResource<(Partner & { paused_at?: string | null })[]>('partners', { cache: false });
+  const r = useResource<(Partner & { paused_at?: string | null })[]>('partners');
   const [change, setChange] = useState<{ p: Partner; to: 'pause' | 'resume' } | null>(null);
   const list = r.data;
   return (

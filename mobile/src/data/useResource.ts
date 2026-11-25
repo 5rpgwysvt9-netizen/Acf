@@ -35,7 +35,8 @@ export function useResource<T = any>(path: string | null, opts: { every?: boolea
       if (my === seq.current) setS({ data: r.data as T, meta: r.meta, stale: r.stale, loading: false, error: null });
     } catch (e: any) {
       if (my !== seq.current) return;
-      setS((p) => ({ ...p, loading: false, error: e?.offline ? t('offline_none') : e?.message || 'Something went wrong.' }));
+      // a screen that never keeps a copy (admin pages, the clock, anything the server must answer live) says it needs a connection; the others say nothing was saved yet
+      setS((p) => ({ ...p, loading: false, error: e?.offline ? t(opts.cache === false ? 'need_conn' : 'offline_none') : e?.message || 'Something went wrong.' }));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, engine, opts.every, opts.cache, partner]);

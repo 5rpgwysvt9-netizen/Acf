@@ -18,7 +18,7 @@ export const appName = (a: { name_en?: string | null; name_ar?: string | null })
 export function ApplicationsScreen() {
   const app = useApp();
   const nav = useNav();
-  const r = useResource<{ items: AppRow[]; counts: Record<string, number> }>('applications', { cache: false });
+  const r = useResource<{ items: AppRow[]; counts: Record<string, number> }>('applications');
   const [tab, setTab] = useState(0);
   const d = r.data;
   const cur = TABS[tab];

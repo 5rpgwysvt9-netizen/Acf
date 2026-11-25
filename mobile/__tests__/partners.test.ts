@@ -1,5 +1,5 @@
 import { choosePartner, partnerName, type Partner } from '../src/data/partners';
-import { offlinePaths } from '../src/data/prefetch';
+import { fixedPaths } from '../src/data/prefetch';
 import { Engine } from '../src/data/engine';
 import { MemoryStore } from '../src/data/store';
 import type { RequestFn } from '../src/data/types';
@@ -27,8 +27,8 @@ afterEach(() => { engs.forEach((e) => e.stop()); engs.length = 0; });
 
 describe('offline download', () => {
   it('asks only for pages the person may see', () => {
-    expect(offlinePaths(() => false)).toEqual(['dashboard', 'notices']);
-    expect(offlinePaths((p) => p === 'projects.view')).toContain('projects');
+    expect(fixedPaths(() => false)).toEqual(['dashboard', 'notices', 'partners', 'setup']);
+    expect(fixedPaths((p) => p === 'projects.view')).toContain('projects');
   });
   function make(script: ('429' | 'ok' | 'network')[]) {
     let n = 0;

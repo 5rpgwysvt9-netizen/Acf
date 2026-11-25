@@ -28,10 +28,10 @@ export function EducationScreen() {
   const tabs = TABS.filter((k) => k !== 'salaries' || canSalary);
   const [tab, setTab] = useState<(typeof TABS)[number]>('teachers');
   const [month, setMonth] = useState(monthNow());
-  const sum = useResource<any>('edu/summary', { cache: false });
-  const teachers = useResource<any[]>('edu/teachers', { cache: false });
-  const insts = useResource<any[]>('edu/institutions', { cache: false });
-  const curr = useResource<any[]>('edu/curricula', { cache: false });
+  const sum = useResource<any>('edu/summary');
+  const teachers = useResource<any[]>('edu/teachers');
+  const insts = useResource<any[]>('edu/institutions');
+  const curr = useResource<any[]>('edu/curricula');
   const sal = useResource<any>(canSalary && tab === 'salaries' ? `edu/salaries?month=${month}` : null, { cache: false });
   const hidden = app.user?.preferences?.show_amounts === false;
   const php = (n: number) => (hidden ? '••••' : `PHP ${Number(n || 0).toLocaleString('en-US')}`);

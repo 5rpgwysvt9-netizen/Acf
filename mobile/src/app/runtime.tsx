@@ -15,7 +15,7 @@ import { Engine, failOf } from '../data/engine';
 import { Session, type SecretStore } from '../data/session';
 import { SqliteStore } from '../data/sqliteStore';
 import { choosePartner, type Partner } from '../data/partners';
-import { offlinePaths } from '../data/prefetch';
+import { prepareOffline } from '../data/prefetch';
 import { ApiError, type SyncState, type User } from '../data/types';
 import { getLang, onLangChange, setLang, t, type Lang } from '../i18n';
 
@@ -69,6 +69,9 @@ export interface AppApi {
 
 const Ctx = createContext<AppApi | null>(null);
 export const useApp = () => { const v = useContext(Ctx); if (!v) throw new Error('AppProvider missing'); return v; };
+
+/** Starts the quiet "make this phone ready for offline" run if it is due (set at startup; also called after a sign-in). */
+let prepareSoon: (() => void) | null = null;
 
 const EMPTY: SyncState = { online: true, waiting: 0, failed: 0, syncing: false, lastSync: null, expired: false };
 
@@ -131,6 +134,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setTimeout(() => { void pollUnread(); void pollNotices(); void refreshPartnersInternal(); }, 800);
       net.start();
       off.push(() => net.stop());
+      // Make the phone ready for offline work by itself: shortly after opening, when the connection returns and when the app comes to the front,
+      // if the last full download is more than 12 hours old. Quiet, gentle (the same run as the Settings button), never twice at once.
+      let preparing = false;
+      const prepare = async () => {
+        if (preparing || AppState.currentState !== 'active' || !net.online || !session.user) return;
+        const last = (await store.metaGet<number>('lastDownload')) ?? 0;
+        if (Date.now() - last < 12 * 3600e3) return;
+        preparing = true;
+        try {
+          const finished = await prepareOffline(engine, { can: (p) => session.can(p) });
+          if (finished) { const at = Date.now(); await store.metaSet('lastDownload', at); setLastDownload(at); }
+        } catch { /* the next open tries again */ } finally { preparing = false; }
+      };
+      prepareSoon = () => { setTimeout(() => { void prepare(); }, 4000); };
+      setTimeout(() => { void prepare(); }, 20000);
+      off.push(net.onChange((v) => { if (v) setTimeout(() => { void prepare(); }, 5000); }));
+      const fgPrepare = AppState.addEventListener('change', (st) => { if (st === 'active') setTimeout(() => { void prepare(); }, 5000); });
+      off.push(() => fgPrepare.remove());
       setSync(await engine.state());
       setReady(true);
       setTimeout(() => { void engine.sync(); }, 600);
@@ -205,6 +226,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         void engine.sync();
         bump();
         void refreshPartnersInternal();
+        prepareSoon?.();   // a new person's phone gets ready for offline work right away
       },
       async signOut() {
         if (net.online && session.token) { await unregisterPush(engine); }
@@ -242,9 +264,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         bump();
       },
       async downloadForOffline(onProgress) {
-        const res = await engine.prefetch(offlinePaths((p) => session.can(p)), 0, onProgress);
-        if (!res.stopped) { const at = Date.now(); await store.metaSet('lastDownload', at); setLastDownload(at); }
-        return !res.stopped;
+        const finished = await prepareOffline(engine, { can: (p) => session.can(p) }, onProgress);
+        if (finished) { const at = Date.now(); await store.metaSet('lastDownload', at); setLastDownload(at); }
+        return finished;
       },
       async refreshMe() { await refreshMeInternal(); },
     };

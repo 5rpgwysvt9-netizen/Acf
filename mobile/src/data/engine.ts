@@ -152,7 +152,7 @@ export class Engine {
   }
 
   /** Quietly saves pages so they open offline later. Stops on 429. Skips copies newer than maxAge. Reports progress as (done, total). */
-  async prefetch(paths: string[], maxAge = 600000, onProgress?: (done: number, total: number) => void): Promise<{ saved: number; stopped: boolean }> {
+  async prefetch(paths: string[], maxAge = 600000, onProgress?: (done: number, total: number) => void, gapMs = 0): Promise<{ saved: number; stopped: boolean }> {
     const u = this.d.getUser();
     let saved = 0;
     if (!u) return { saved, stopped: true };
@@ -162,6 +162,7 @@ export class Engine {
       const c = await this.d.store.cacheGet(u.id, this.d.getPartner(), p);
       if (!c || this.now() - c.at >= maxAge) {
         try {
+          if (gapMs && i > 0) await new Promise((r) => setTimeout(r, gapMs));   // go gently: many pages in a row
           const res = await this.d.request('GET', p);
           if (res.status === 429) return { saved, stopped: true };
           if (res.ok && res.json) { await this.d.store.cachePut(u.id, this.d.getPartner(), p, { at: this.now(), payload: { data: res.json.data, meta: res.json.meta || {} } }); saved++; }
