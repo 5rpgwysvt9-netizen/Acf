@@ -11,6 +11,10 @@ export interface Msg {
   guest?: boolean;
   card?: { kind: string; access?: boolean; gone?: boolean; label?: string; sub?: string; href?: string } | null;
   file?: { kind: 'image' | 'audio'; ms?: number | null; size?: number; peaks?: string | null } | null;
+  /** Imported chats (later server): a note such as "X joined", shown as a small centred pill with no sender. */
+  is_system?: boolean;
+  /** Imported chats: the sender's WhatsApp name when that person has no account. */
+  external_name?: string | null;
 }
 
 /** A message that is still on the phone, waiting for the connection. */
@@ -40,16 +44,19 @@ export function needsSeparator(prev: Msg | undefined, cur: Msg): boolean {
   return !prev || new Date(prev.at).toDateString() !== new Date(cur.at).toDateString() || new Date(cur.at).getTime() - new Date(prev.at).getTime() > 20 * 60000;
 }
 
-export interface Run { time: string | null; userId: number; mine: boolean; user?: string; av?: string | null; guest?: boolean; items: Msg[] }
+export interface Run { time: string | null; /** a new day starts here: a day divider goes above */ day: boolean; /** a system note, drawn as a pill */ system: boolean; userId: number; mine: boolean; user?: string; av?: string | null; guest?: boolean; items: Msg[] }
 
 /** Messenger style: runs of messages from the same person, with a time shown when the talk pauses. */
 export function groupRuns(list: Msg[]): Run[] {
   const runs: Run[] = [];
   list.forEach((m, i) => {
-    const sep = needsSeparator(list[i - 1], m);
+    const prev = list[i - 1];
+    const sep = needsSeparator(prev, m);
+    const day = !prev || new Date(prev.at).toDateString() !== new Date(m.at).toDateString();
     const last = runs[runs.length - 1];
-    if (!sep && last && last.userId === m.user_id) { last.items.push(m); return; }
-    runs.push({ time: sep ? m.at : null, userId: m.user_id, mine: m.mine, user: m.user, av: m.av, guest: m.guest, items: [m] });
+    const sys = !!m.is_system;
+    if (!sys && !sep && last && !last.system && last.userId === m.user_id) { last.items.push(m); return; }
+    runs.push({ time: sep ? m.at : null, day, system: sys, userId: sys ? -1 : m.user_id, mine: sys ? false : m.mine, user: m.user ?? m.external_name ?? undefined, av: m.av, guest: m.guest, items: [m] });
   });
   return runs;
 }
@@ -90,3 +97,16 @@ export function cardTarget(c: { kind: string; href?: string }): { route: 'person
   if (c.kind === 'report') return { section: 'reports' };
   return null;
 }
+
+/** The centred day divider: "Today", "Yesterday", or the date ("14 November", with the year when it is not this year). */
+export function dayDivider(iso: string, now: Date, locale: string, labels: { today: string; yesterday: string }): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 86400000);
+  if (days === 0) return labels.today;
+  if (days === 1) return labels.yesterday;
+  return d.toLocaleDateString(locale, d.getFullYear() === now.getFullYear() ? { day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** The time shown inside a bubble. */
+export const clockTime = (iso: string, locale: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }); };

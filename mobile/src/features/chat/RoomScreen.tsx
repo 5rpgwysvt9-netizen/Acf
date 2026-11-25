@@ -1,7 +1,7 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import { pickImage, shootImage } from '../../ui/pickers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { Text, TextInput } from '../../ui/AppText';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,12 @@ import { Icon } from '../../ui/Icon';
 import { Banner, Button, Chip, Row, Sheet } from '../../ui/kit';
 import { color, space } from '../../ui/theme';
 import { CardPicker } from './CardPicker';
-import { groupRuns, mergeById, pendingFor, type Msg, type Pending } from './messages';
+import { clockTime, dayDivider, groupRuns, mergeById, pendingFor, type Msg, type Pending } from './messages';
+import { RoomHeader } from './RoomHeader';
+import { PhotoViewer } from './PhotoViewer';
+import * as Clipboard from 'expo-clipboard';
+import { PersonAvatar } from '../../ui/PersonAvatar';
+import { toast } from '../../ui/toast';
 import { playSound } from './sound';
 import { VoicePlayer } from './VoicePlayer';
 import { VoiceRecorder, type Recorded } from './VoiceRecorder';
@@ -44,7 +49,7 @@ export function RoomScreen({ id }: { id: number }) {
   const scroll = useRef<ScrollViewInstance>(null);
   const stick = useRef(true);
   const outbox = useOutbox();
-  const meta = r.meta?.conversation as { type: string; title: string; other?: { id: number; name: string; role_label?: string; avatar?: string | null }; is_group: boolean; theme?: string | null } | undefined;
+  const meta = r.meta?.conversation as { type: string; title: string; other?: { id: number; name: string; role_label?: string; avatar?: string | null }; is_group: boolean; theme?: string | null; cover?: string | null; read_only?: boolean } | undefined;
   const shareable: string[] = r.meta?.shareable ?? [];
   const msgs = useMemo(() => mergeById(r.data ?? [], extra), [r.data, extra]);
   const pending = useMemo(() => pendingFor(outbox, id), [outbox, id]);
@@ -56,6 +61,11 @@ export function RoomScreen({ id }: { id: number }) {
   const sounds = app.user?.preferences?.sounds !== false;
   const theme = THEMES[meta?.theme ?? 'lime'] ?? THEMES.lime;
   const title = meta ? (meta.type === 'general' ? t('chat_general') : meta.title) : '';
+  const info = useResource<{ members: { name: string }[] }>(meta?.is_group ? `chat/conversations/${id}/info` : null);
+  const names = (info.data?.members ?? []).map((m) => m.name.split(' ')[0]);
+  const subtitle = meta?.is_group ? (names.length ? `${names.slice(0, 4).join(', ')}${names.length > 4 ? ` ${t('rm_more_people', { n: names.length - 4 })}` : ''}` : undefined) : meta?.other?.role_label;
+  const headAvatar = meta?.other ? <PersonAvatar id={meta.other.id} v={meta.other.avatar} name={title} size={44} /> : <PrivateImage path={meta?.cover ? `chat/conversations/${id}/cover` : null} fallback={title.charAt(0).toUpperCase()} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden' }} />;
+  const [copyOf, setCopyOf] = useState<string | null>(null);   // long press on a message
 
   // new messages: every 4 seconds while the room is open and the app is in front
   useEffect(() => {
@@ -143,6 +153,7 @@ export function RoomScreen({ id }: { id: number }) {
   }
 
   const runs = groupRuns(msgs);
+  const [nowDate] = useState(() => new Date());
   const group = meta?.type === 'group' || meta?.type === 'general';
   const bubble = (mine: boolean) => ({ backgroundColor: mine ? theme.bg : color.card, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '86%' as const, borderWidth: mine ? 0 : 1, borderColor: color.line });
   const ink = (mine: boolean) => (mine ? theme.fg : color.ink);
@@ -162,17 +173,26 @@ export function RoomScreen({ id }: { id: number }) {
     );
   };
 
-  function messageView(m: Msg) {
+  const timeOf = (m: Msg) => clockTime(m.at, locale());
+  /** One message. `stamp` is true for the last bubble of a run: its time sits in the bottom corner. */
+  function messageView(m: Msg, stamp: boolean) {
+    const time = stamp ? <Text style={{ fontSize: 11, color: ink(m.mine), opacity: 0.6, alignSelf: 'flex-end', marginTop: 2 }}>{timeOf(m)}</Text> : null;
     return (
       <Appear key={m.id} animate={baseId !== null && m.id > baseId} style={{ gap: 4, alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
         {m.card ? cardView(m.card, m.mine) : null}
         {m.file?.kind === 'image' ? (
           <Pressable testID={`img-${m.id}`} accessibilityRole="button" accessibilityLabel={t('rm_photo_msg')} onPress={() => setViewer(m.id)}>
-            <PrivateImage path={`chat/conversations/${id}/messages/${m.id}/file`} style={{ width: 200, height: 200, borderRadius: 16, overflow: 'hidden' }} />
+            <PrivateImage path={`chat/conversations/${id}/messages/${m.id}/file`} style={{ width: 220, height: 220, borderRadius: 18, overflow: 'hidden' }} />
           </Pressable>
         ) : null}
-        {m.file?.kind === 'audio' ? <View style={bubble(m.mine)}><VoicePlayer cid={id} id={m.id} ms={m.file.ms} peaks={m.file.peaks} /></View> : null}
-        {m.body ? <View style={bubble(m.mine)}><Text selectable style={{ color: ink(m.mine), fontSize: 16 }}>{m.body}</Text></View> : null}
+        {m.file?.kind === 'audio' ? <View style={bubble(m.mine)}><VoicePlayer cid={id} id={m.id} ms={m.file.ms} peaks={m.file.peaks} />{time}</View> : null}
+        {m.body ? (
+          <Pressable testID={`msg-${m.id}`} accessibilityRole="text" onLongPress={() => setCopyOf(m.body)} delayLongPress={350} accessibilityLabel={m.body} accessibilityHint={t('rm_copy')} style={bubble(m.mine)}>
+            <Text selectable style={{ color: ink(m.mine), fontSize: 16 }}>{m.body}</Text>
+            {time}
+          </Pressable>
+        ) : null}
+        {stamp && !m.body && m.file?.kind !== 'audio' ? <Text style={{ fontSize: 11, color: color.muted }}>{timeOf(m)}</Text> : null}
       </Appear>
     );
   }
@@ -203,39 +223,58 @@ export function RoomScreen({ id }: { id: number }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}>
-      <BackBar title={title} onBack={nav.pop} action={meta?.is_group ? <Pressable testID="info" accessibilityRole="button" accessibilityLabel={t('ci_title')} onPress={() => nav.push({ name: 'chatInfo', id })}><Icon name="users" size={22} /></Pressable> : undefined} />
+      <RoomHeader title={title} subtitle={subtitle} avatar={headAvatar} onBack={nav.pop} onInfo={meta?.is_group ? () => nav.push({ name: 'chatInfo', id }) : undefined} />
       <View style={{ paddingHorizontal: space.lg }}><StaleNote stale={r.stale} /></View>
       <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={64} onContentSizeChange={toEnd} contentContainerStyle={{ padding: space.lg, gap: space.sm }} keyboardShouldPersistTaps="handled">
         {msgs.length === 0 && pending.length === 0 ? <Text style={{ color: color.muted, textAlign: 'center', padding: space.xl }}>{t('chat_empty')}</Text> : null}
         {runs.map((run) => (
           <View key={run.items[0].id} style={{ gap: 4 }}>
-            {run.time ? <Text style={{ textAlign: 'center', color: color.muted, fontSize: 12, marginVertical: 6 }}>{new Date(run.time).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</Text> : null}
-            {!run.mine && group ? (
-              <Pressable testID={`dm-${run.userId}`} disabled={run.guest || !app.can('chat.use') || !app.online} accessibilityRole="button" accessibilityLabel={t('rm_dm', { n: run.user ?? '' })} onPress={() => void openDirect(run.userId)}>
-                <Text style={{ color: color.muted, fontSize: 12 }}>{run.user}</Text>
-              </Pressable>
-            ) : null}
-            {run.items.map(messageView)}
+            {run.day ? <Text testID="dayDivider" style={{ alignSelf: 'center', color: color.text, fontSize: 12, fontWeight: '600', backgroundColor: '#e9eae5', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 8, overflow: 'hidden' }}>{dayDivider(run.items[0].at, nowDate, locale(), { today: t('chat_today'), yesterday: t('chat_yesterday') })}</Text> : null}
+            {run.system ? (
+              <Text testID="systemLine" style={{ alignSelf: 'center', color: color.muted, fontSize: 12, backgroundColor: '#e9eae5', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, textAlign: 'center', overflow: 'hidden', maxWidth: '90%' }}>{run.items[0].body}</Text>
+            ) : (
+              <>
+                {!run.mine && group ? (
+                  <Pressable testID={`dm-${run.userId}`} disabled={run.guest || !app.can('chat.use') || !app.online || run.userId < 0} accessibilityRole="button" accessibilityLabel={t('rm_dm', { n: run.user ?? '' })} onPress={() => void openDirect(run.userId)}>
+                    <Text style={{ color: color.text, fontSize: 13, fontWeight: '700' }}>{run.user}</Text>
+                  </Pressable>
+                ) : null}
+                {run.items.map((m, i) => messageView(m, i === run.items.length - 1))}
+              </>
+            )}
           </View>
         ))}
         {pending.map(pendingView)}
       </ScrollView>
 
       {err ? <View style={{ paddingHorizontal: space.lg }}><Banner kind="bad" text={err} /></View> : null}
-      {recording ? <VoiceRecorder onSend={sendVoice} onClose={() => setRecording(false)} onError={setErr} /> : (
+      {meta?.read_only ? (
+        <View style={{ padding: space.lg, paddingBottom: Math.max(space.lg, insets.bottom), backgroundColor: '#e9eae5' }}>
+          <Text testID="readOnly" style={{ color: color.muted, textAlign: 'center', fontSize: 14 }}>{t('rm_readonly')}</Text>
+        </View>
+      ) : recording ? <VoiceRecorder onSend={sendVoice} onClose={() => setRecording(false)} onError={setErr} /> : (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.sm, paddingBottom: Math.max(space.md, insets.bottom) }}>
-          <Pressable testID="attach" accessibilityRole="button" accessibilityLabel={t('chat_attach')} onPress={() => setAttach(true)} style={round}><Icon name="clip" size={20} /></Pressable>
-          <TextInput testID="message" value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('chat_type')} placeholderTextColor={color.muted} accessibilityLabel={t('chat_type')}
-            style={{ flex: 1, minHeight: 44, maxHeight: 130, backgroundColor: color.card, borderRadius: 22, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 10, fontSize: 16, color: color.ink, borderWidth: 1, borderColor: color.line, textAlign: isRTL() ? 'right' : 'left' }} />
+          <Pressable testID="attach" accessibilityRole="button" accessibilityLabel={t('chat_attach')} onPress={() => setAttach(true)} style={[round, { backgroundColor: '#e9eae5', borderWidth: 0 }]}><Icon name="plus" size={22} /></Pressable>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: color.card, borderRadius: 24, borderWidth: 1, borderColor: color.line }}>
+            <TextInput testID="message" value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('chat_type')} placeholderTextColor={color.muted} accessibilityLabel={t('chat_type')}
+              style={{ flex: 1, minHeight: 44, maxHeight: 130, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: color.ink, textAlign: isRTL() ? 'right' : 'left' }} />
+            {!draft.trim() ? (
+              <Pressable testID="camera" accessibilityRole="button" accessibilityLabel={t('at_cam_file')} onPress={() => void sendPhoto(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="camera" size={22} /></Pressable>
+            ) : null}
+          </View>
           <Appear key={draft.trim() ? 'send' : 'mic'} rise={0} from={0.6}>
             {draft.trim() ? (
-              <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t('chat_send')} onPress={() => void sendText()} style={[round, { backgroundColor: theme.bg }]}><Icon name="send" size={20} tint={theme.fg} /></Pressable>
+              <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t('chat_send')} onPress={() => void sendText()} style={[round, { backgroundColor: color.lime, borderWidth: 0 }]}><Icon name="send" size={20} /></Pressable>
             ) : (
-              <Pressable testID="mic" accessibilityRole="button" accessibilityLabel={t('rm_voice')} onPress={() => setRecording(true)} style={round}><Icon name="mic" size={20} /></Pressable>
+              <Pressable testID="mic" accessibilityRole="button" accessibilityLabel={t('rm_voice')} onPress={() => setRecording(true)} style={[round, { backgroundColor: color.lime, borderWidth: 0 }]}><Icon name="mic" size={20} /></Pressable>
             )}
           </Appear>
         </View>
       )}
+
+      <Sheet visible={copyOf !== null} title={t('rm_copy')} onClose={() => setCopyOf(null)}>
+        <Row testID="copyMsg" icon="clip" title={t('rm_copy')} subtitle={copyOf ? copyOf.slice(0, 80) : undefined} onPress={() => { const text = copyOf ?? ''; setCopyOf(null); void Clipboard.setStringAsync(text).then(() => toast(t('rm_copied')), () => undefined); }} />
+      </Sheet>
 
       <Sheet visible={attach} title={t('chat_attach')} onClose={() => setAttach(false)}>
         <Row icon="camera" title={t('rm_photo_item')} subtitle={t('rm_photo_sub')} onPress={() => void sendPhoto(false)} />
@@ -245,11 +284,7 @@ export function RoomScreen({ id }: { id: number }) {
       </Sheet>
       {kind ? <CardPicker kind={kind} onClose={() => setKind(null)} onPick={(card) => { setKind(null); void sendCard(card); }} /> : null}
 
-      <Modal visible={viewer !== null} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('wk_close')} onPress={() => setViewer(null)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center' }}>
-          {viewer !== null ? <Image source={app.privateSource(`chat/conversations/${id}/messages/${viewer}/file`)} style={{ width: '100%', height: '80%' }} contentFit="contain" cachePolicy="none" accessibilityLabel={t('rm_photo_msg')} /> : null}
-        </Pressable>
-      </Modal>
+      {viewer !== null ? <PhotoViewer cid={id} startId={viewer} photos={msgs.filter((m) => m.file?.kind === 'image').map((m) => ({ id: m.id, user: m.user ?? m.external_name, mine: m.mine, at: m.at }))} onClose={() => setViewer(null)} /> : null}
     </KeyboardAvoidingView>
   );
 }

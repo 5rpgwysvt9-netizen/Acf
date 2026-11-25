@@ -10,6 +10,8 @@ import { setLang } from '../src/i18n';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 jest.mock('expo-image', () => ({ Image: 'Image' }));
+const mockCopy = jest.fn(async (_s: string) => true);
+jest.mock('expo-clipboard', () => ({ setStringAsync: (x: string) => mockCopy(x) }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn(), launchCameraAsync: jest.fn(), requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })) }));
 jest.mock('expo-image-manipulator', () => ({}));
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file:///cache/', getInfoAsync: jest.fn(async () => ({ exists: true })), downloadAsync: jest.fn(async () => ({ status: 200 })), deleteAsync: jest.fn(async () => undefined) }));
@@ -236,10 +238,127 @@ describe('groups', () => {
     setup();
     await wrap(<ChatInfoScreen id={2} />);
     await screen.findByText('Aytam Staff');
-    expect(screen.getByText('Owner')).toBeTruthy();
+    expect(screen.getByText('Admin')).toBeTruthy();                      // the group's owner is tagged Admin
+    await fireEvent.press(screen.getByText('Settings'));                 // theme and leaving are in the Settings tab
     await fireEvent.press(screen.getByTestId('theme-ocean'));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ theme: 'ocean' });
     expect(screen.getByTestId('leave')).toBeTruthy();
+  });
+});
+
+describe('chat list: WhatsApp-style layout', () => {
+  it('shows the title, search bar, filter chips and rows with time, preview and unread count', async () => {
+    setup(); await wrap(<ChatListScreen />);
+    await screen.findByText('Chats');
+    expect(screen.getByTestId('chatSearch')).toBeTruthy();
+    for (const k of ['all', 'unread', 'groups']) expect(screen.getByTestId(`chip-${k}`)).toBeTruthy();
+    expect(screen.getByText('Unread 1')).toBeTruthy();                // one chat has something new
+    expect(screen.getByText(/President: Welcome all/)).toBeTruthy(); expect(screen.getByText(/Aisha: Voice message/)).toBeTruthy();   // groups name who wrote the last message
+    expect(screen.getByText('2')).toBeTruthy();                       // the unread count of General
+  });
+  it('the Unread chip leaves only chats with something new; search narrows the list', async () => {
+    setup(); await wrap(<ChatListScreen />);
+    await screen.findByText('Field team');
+    await fireEvent.press(screen.getByTestId('chip-unread'));
+    expect(screen.queryByText('Field team')).toBeNull(); expect(screen.getByText('General')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chip-all'));
+    await fireEvent.changeText(screen.getByTestId('chatSearch'), 'field');
+    expect(screen.queryByText('General')).toBeNull(); expect(screen.getByText('Field team')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('chatSearch'), 'zzz');
+    await screen.findByText('No chats match.');
+  });
+  it('the round + opens a menu with New chat and New group', async () => {
+    setup(); await wrap(<ChatListScreen />);
+    await fireEvent.press(await screen.findByTestId('chatPlus'));
+    await fireEvent.press(await screen.findByTestId('newGroup'));
+    expect(nav.push).toHaveBeenCalledWith({ name: 'newGroup' });
+  });
+});
+
+describe('chat screen: WhatsApp-style layout', () => {
+  const day = (offset: number, h = 10, min = 0) => new Date(2026, 10, 25 + offset, h, min).toISOString();
+  it('shows the group name under the picture area, a day divider, the sender name once per run and the time inside the last bubble', async () => {
+    setup();
+    msgs = [base(1, { at: day(-1, 9, 5), body: 'first' }), base(2, { at: day(-1, 9, 6), body: 'second' }), base(3, { at: day(-1, 9, 7), body: 'third', user_id: 4, mine: true, user: 'President Admin' })];
+    await wrap(<RoomScreen id={2} />);
+    await screen.findByText('first');
+    expect(screen.getAllByTestId('dayDivider')).toHaveLength(1);
+    expect(screen.getAllByText('Aisha Ali')).toHaveLength(1);                      // one name above the run of two messages
+    expect(screen.getAllByText(/^\d{1,2}:\d{2}/).length).toBe(2);                 // a time for the last bubble of each run, not for every message
+  });
+  it('the header shows the members under the name; video and call are shown but say "coming soon"', async () => {
+    setup(); await wrap(<RoomScreen id={2} />);
+    await screen.findByText('hello 1');
+    expect(screen.getByText(/President/)).toBeTruthy();                            // from the group's member list
+    expect(screen.getByTestId('soon-video').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByTestId('soon-call')).toBeTruthy();
+  });
+  it('a system note (imported chats) is a small centred line with no sender', async () => {
+    setup();
+    msgs = [base(1, { is_system: true, body: 'Aisha joined', user: null }), base(2, { body: 'hi' })];
+    await wrap(<RoomScreen id={2} />);
+    expect((await screen.findByTestId('systemLine')).props.children).toBe('Aisha joined');
+  });
+  it('an imported chat is read-only: no composer, one grey line', async () => {
+    setup();
+    const roMeta = { ...meta, conversation: { ...meta.conversation, read_only: true } };
+    const orig = msgs; void orig;
+    (meta as any).conversation.read_only = true;
+    await wrap(<RoomScreen id={2} />);
+    expect((await screen.findByTestId('readOnly')).props.children).toBe('This is an imported WhatsApp history. It is read-only.');
+    expect(screen.queryByTestId('message')).toBeNull(); expect(screen.queryByTestId('mic')).toBeNull();
+    (meta as any).conversation.read_only = false; void roMeta;
+  });
+  it('the composer: camera and microphone while empty; typing hides the camera and turns the microphone into send', async () => {
+    setup(); await wrap(<RoomScreen id={2} />);
+    await screen.findByTestId('message');
+    expect(screen.getByTestId('camera')).toBeTruthy(); expect(screen.getByTestId('mic')).toBeTruthy(); expect(screen.queryByTestId('send')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('message'), 'hello');
+    expect(screen.queryByTestId('camera')).toBeNull(); expect(screen.getByTestId('send')).toBeTruthy(); expect(screen.queryByTestId('mic')).toBeNull();
+  });
+  it('a long press on a text message offers Copy', async () => {
+    setup(); await wrap(<RoomScreen id={2} />);
+    await fireEvent(await screen.findByTestId('msg-1'), 'longPress');
+    await fireEvent.press(await screen.findByTestId('copyMsg'));
+    await waitFor(() => expect(mockCopy).toHaveBeenCalledWith('hello 1'));
+  });
+});
+
+describe('group info: hero, buttons and tabs', () => {
+  it('shows the photo, the name, "Group · N members", and Search / Call / Status that say "coming soon"', async () => {
+    setup(); await wrap(<ChatInfoScreen id={2} />);
+    await screen.findByText('Field team');
+    expect(screen.getByText(/Group · \d+ members/)).toBeTruthy();
+    for (const k of ['search', 'call', 'status']) expect(screen.getByTestId(`soon-${k}`).props.accessibilityState).toMatchObject({ disabled: true });
+  });
+  it('Members has Add people first; Settings has the name, Export chat (coming soon) and Leave', async () => {
+    setup(); await wrap(<ChatInfoScreen id={2} />);
+    await screen.findByTestId('addMembers');
+    await fireEvent.press(screen.getByText('Settings'));
+    expect(screen.getByTestId('exportChat')).toBeTruthy(); expect(screen.getByTestId('leave')).toBeTruthy();
+  });
+  it('Media counts the photos and voice messages and opens a photo in the viewer', async () => {
+    setup();
+    msgs = [base(1, { at: new Date(2026, 10, 20, 9, 0).toISOString(), body: null, file: { kind: 'image' } }), base(2, { at: new Date(2026, 10, 21, 9, 0).toISOString(), body: null, file: { kind: 'image' }, user: 'Zayd' }), base(3, { body: null, file: { kind: 'audio', ms: 3000 } }), base(4)];
+    await wrap(<ChatInfoScreen id={2} />);
+    await fireEvent.press(await screen.findByText('Media'));
+    expect(screen.getByText('Photos 2')).toBeTruthy(); expect(screen.getByText('Voice messages 1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('media-2'));
+    expect((await screen.findByTestId('viewerSender')).props.children).toBe('Zayd');
+    expect(screen.getByTestId('thumb-1')).toBeTruthy(); expect(screen.getByTestId('thumb-2')).toBeTruthy();
+  });
+  it('the viewer: tapping a thumbnail moves to that photo; back closes it', async () => {
+    setup();
+    msgs = [base(1, { at: new Date(2026, 10, 20, 9, 0).toISOString(), body: null, file: { kind: 'image' }, user: 'Aisha Ali' }), base(2, { at: new Date(2026, 10, 21, 9, 0).toISOString(), body: null, file: { kind: 'image' }, user: 'Zayd' })];
+    await wrap(<ChatInfoScreen id={2} />);
+    await fireEvent.press(await screen.findByText('Media'));
+    await fireEvent.press(screen.getByTestId('media-2'));
+    expect((await screen.findByTestId('viewerSender')).props.children).toBe('Zayd');
+    await fireEvent.press(screen.getByTestId('thumb-1'));
+    expect(screen.getByTestId('viewerSender').props.children).toBe('Aisha Ali');
+    expect(screen.getByTestId('viewerWhen').props.children).toMatch(/20 November 2026/);
+    await fireEvent.press(screen.getByTestId('viewerBack'));
+    expect(screen.queryByTestId('viewerSender')).toBeNull();
   });
 });

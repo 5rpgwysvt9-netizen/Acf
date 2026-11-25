@@ -8,7 +8,7 @@
  */
 import React from 'react';
 import { Alert, Linking, Share } from 'react-native';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, cleanup, render, screen } from '@testing-library/react-native';
 import { createRequest } from '../src/api/client';
 import { Engine } from '../src/data/engine';
 import { MemoryStore } from '../src/data/store';
@@ -44,7 +44,6 @@ const table: string[] = [];
 let netOn = true;
 let failures: string[] = [];          // server answers >= 400 during the current screen
 let consoleErrors: string[] = [];
-let calls = 0;
 const seen: string[] = [];
 
 function textOf(node: any): string[] {
@@ -94,7 +93,6 @@ d('every screen with real data', () => {
       const me = JSON.parse(await (await nodeFetch(`${BASE}me`, { headers: { Accept: 'application/json', Authorization: `Bearer ${token}` } })).text()).data as User;
       const perms = me.permissions ?? [];
       const request: RequestFn = async (method, path, body, extra) => {
-        calls++;
         if (!netOn) { const e: Error & { network?: boolean } = new Error('network'); e.network = true; throw e; }
         const r = await raw(method, path, body, extra);
         const expected = r.status === 404 && /^attendance\/records\?month=/.test(path);   // this account is not linked to an employee: the screen says so
