@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { BackBar, Empty, Loading, PillRow, SearchBar } from '../../ui/extra';
-import { Icon } from '../../ui/Icon';
-import { Banner, Body, Button, Card, Field } from '../../ui/kit';
-import { color, radius, space } from '../../ui/theme';
+import { Banner, Body, Button, Card, Field, Group, Row } from '../../ui/kit';
+import { color, space } from '../../ui/theme';
 import { normalize } from '../orphans/form';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PersonAvatar } from '../../ui/PersonAvatar';
@@ -61,20 +60,15 @@ export function NewGroupScreen() {
         <SearchBar value={q} onChange={setQ} placeholder={t('grp_search')} />
         {tabs.length > 1 ? <PillRow items={tabs.map((k) => ({ k, label: `${t(`grp_t_${k}`)}${n(k) ? ` · ${n(k)}` : ''}` }))} value={tab} onChange={(k) => setTab(k as typeof tab)} /> : null}
         {tab !== 'staff' ? <Body muted>{t('grp_guest_note')}</Body> : null}
-        {!staff.data ? (staff.loading ? <Loading /> : <Empty text={staff.error ?? t('need_conn')} />) : list.length === 0 ? <Empty text={t('none')} /> : list.map((p) => {
-          const on = !!picked[p.id];
-          return (
-            <Pressable key={p.id} testID={`pick-${p.id}`} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => setPicked((c) => { const x = { ...c }; if (x[p.id]) delete x[p.id]; else x[p.id] = true; return x; })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, padding: space.md, borderWidth: on ? 2 : 1, borderColor: on ? color.lime : color.line }}>
-              <PersonAvatar id={p.id} v={p.avatar} name={p.name} size={44} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '600', color: color.ink }}>{p.name}</Text>
-                <Text style={{ color: color.muted, fontSize: 13 }}>{p.guest ? t(`grp_k_${p.kind}`) : p.role_label}{p.department ? ` · ${p.department}` : ''}</Text>
-              </View>
-              {on ? <Icon name="check" size={20} /> : null}
-            </Pressable>
-          );
-        })}
+        {!staff.data ? (staff.loading ? <Loading /> : <Empty text={staff.error ?? t('need_conn')} />) : list.length === 0 ? <Empty text={t('none')} /> : (
+          <Group>
+            {list.map((p) => (
+              <Row key={p.id} testID={`pick-${p.id}`} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={44} />} title={p.name}
+                subtitle={`${p.guest ? t(`grp_k_${p.kind}`) : p.role_label}${p.department ? ` · ${p.department}` : ''}`} selected={!!picked[p.id]}
+                onPress={() => setPicked((c) => { const x = { ...c }; if (x[p.id]) delete x[p.id]; else x[p.id] = true; return x; })} />
+            ))}
+          </Group>
+        )}
         {errs.members ? <Banner kind="bad" text={errs.members} /> : null}
         {errs.form ? <Banner kind="bad" text={errs.form} /> : null}
         <Button testID="createGroup" title={busy ? t('grp_busy') : t('grp_create')} onPress={create} busy={busy} disabled={!app.online} />

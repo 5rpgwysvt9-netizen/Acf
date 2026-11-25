@@ -1,13 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { getLang, locale, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { Empty, Loading, PrivateImage, StaleNote } from '../../ui/extra';
-import { Icon } from '../../ui/Icon';
-import { Banner, Button, CountBadge, H1, Row, Sheet } from '../../ui/kit';
-import { color, radius, shadow, space } from '../../ui/theme';
+import { Banner, Button, CountBadge, H1, Row, Sheet, Group } from '../../ui/kit';
+import { color, space } from '../../ui/theme';
 import { previewOf } from './messages';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PersonAvatar } from '../../ui/PersonAvatar';
@@ -42,25 +41,25 @@ export function ChatListScreen() {
         </View>
       ) : null}
       <StaleNote stale={r.stale} />
-      {!r.data ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('chat_offline')} />) : r.data.length === 0 ? <Empty text={t('chat_guest_none')} /> : r.data.map((c) => {
-        const name = c.type === 'general' ? t('chat_general') : c.title;
-        return (
-          <Pressable key={c.id} testID={`conv-${c.id}`} accessibilityRole="button" accessibilityLabel={name} onPress={() => nav.push({ name: 'room', id: c.id })}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, padding: space.md, ...shadow }}>
-            {c.type === 'direct'
-              ? <PersonAvatar id={c.other?.id} v={c.other?.avatar} name={name} size={46} />
-              : <PrivateImage path={c.cover ? `chat/conversations/${c.id}/cover` : null} style={{ width: 46, height: 46, borderRadius: 23, overflow: 'hidden' }} fallback="" />}
-            <View style={{ flex: 1 }}>
-              <Text numberOfLines={1} style={{ fontWeight: '700', color: color.ink, fontSize: 16 }}>{name}</Text>
-              <Text numberOfLines={1} style={{ color: color.muted, fontSize: 14 }}>{previewOf(c.last, c.last_by, (k) => t(`k_${k}`), t('chat_empty'))}</Text>
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: 6 }}>
-              <Text style={{ color: color.muted, fontSize: 12 }}>{when(c.last_at)}</Text>
-              {c.unread ? <View style={{ minHeight: 18 }}><CountBadge n={c.unread} style={{ position: 'relative', top: 0, end: 0 }} /></View> : <Icon name="chev" size={16} tint={color.muted} />}
-            </View>
-          </Pressable>
-        );
-      })}
+      {!r.data ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('chat_offline')} />) : r.data.length === 0 ? <Empty text={t('chat_guest_none')} /> : (
+        <Group>
+          {r.data.map((c) => {
+            const name = c.type === 'general' ? t('chat_general') : c.title;
+            return (
+              <Row key={c.id} testID={`conv-${c.id}`} onPress={() => nav.push({ name: 'room', id: c.id })} title={name} subtitle={previewOf(c.last, c.last_by, (k) => t(`k_${k}`), t('chat_empty'))}
+                left={c.type === 'direct'
+                  ? <PersonAvatar id={c.other?.id} v={c.other?.avatar} name={name} size={46} />
+                  : <PrivateImage path={c.cover ? `chat/conversations/${c.id}/cover` : null} style={{ width: 46, height: 46, borderRadius: 23, overflow: 'hidden' }} fallback="" />}
+                trailing={(
+                  <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                    <Text style={{ color: color.muted, fontSize: 12 }}>{when(c.last_at)}</Text>
+                    {c.unread ? <View style={{ minHeight: 18 }}><CountBadge n={c.unread} style={{ position: 'relative', top: 0, end: 0 }} /></View> : null}
+                  </View>
+                )} />
+            );
+          })}
+        </Group>
+      )}
       {people ? <PeopleSheet existing={r.data ?? []} onClose={() => setPeople(false)} onOpen={(id) => { setPeople(false); nav.push({ name: 'room', id }); }} /> : null}
     </ScrollView>
   );
@@ -83,7 +82,7 @@ export function PeopleSheet({ existing, onClose, onOpen }: { existing: Conv[]; o
       {!people.data ? (people.loading ? <Loading /> : <Empty text={people.error ?? ''} />) : people.data.length === 0 ? <Empty text={t('chat_nolist')} /> : (
         <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 420 }}>
           <Text style={{ color: color.muted, marginBottom: 4 }}>{t('chat_people')}</Text>
-          {people.data.map((p) => <Row key={p.id} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={40} />} title={p.name} subtitle={`${p.role_label}${p.department ? ` · ${p.department}` : ''}`} onPress={() => void start(p.id)} />)}
+          <Group>{people.data.map((p) => <Row key={p.id} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={40} />} title={p.name} subtitle={`${p.role_label}${p.department ? ` · ${p.department}` : ''}`} onPress={() => void start(p.id)} />)}</Group>
         </ScrollView>
       )}
       {err ? <Banner kind="bad" text={err} /> : null}

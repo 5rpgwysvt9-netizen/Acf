@@ -4,7 +4,7 @@ import { useApp } from '../../app/runtime';
 import { t } from '../../i18n';
 import { Empty, Loading, SearchBar } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
-import { Banner, Body, Button, Chip, H1, Row } from '../../ui/kit';
+import { Banner, Body, Button, Chip, Group, H1, Row } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, radius, space } from '../../ui/theme';
 import { AddUserSheet, EditUserSheet } from './UserSheets';
@@ -76,10 +76,10 @@ export function AccountsScreen() {
               <View style={{ paddingHorizontal: space.md, paddingBottom: space.md }}>
                 {k === 'orphan' ? <Body muted>{t('accf_orphan_note')}</Body> : null}
                 {k === 'family' ? <Body muted>{t('family_note')}</Body> : null}
-                {!f.loaded ? <Loading /> : f.error ? <Banner kind="bad" text={f.error} /> : f.rows.length === 0 ? <Empty text={t('accf_empty')} /> : f.rows.map((u) => (
+                {!f.loaded ? <Loading /> : f.error ? <Banner kind="bad" text={f.error} /> : f.rows.length === 0 ? <Empty text={t('accf_empty')} /> : (<Group>{f.rows.map((u) => (
                   <Row key={u.id} left={<PersonAvatar id={u.id} v={u.avatar} name={u.name} size={40} />} title={`${u.name}${app.user?.id === u.id ? ` (${t('you')})` : ''}`} subtitle={`@${u.username ?? ''} · ${t(`role_${u.role}`)}${u.department ? ` · ${t(`dept_${u.department}`)}` : ''}${u.access_custom ? ` · ${t('acc_custom')}` : ''}`}
                     trailing={<Chip text={t(u.active ? 'active' : 'inactive')} kind={u.active ? 'ok' : 'bad'} />} onPress={() => pick(u.id)} />
-                ))}
+                ))}</Group>)}
                 {f.loaded && f.page < f.last ? <Button kind="ghost" title={t('accf_more')} onPress={() => void load(k, f.page + 1, seq.current)} /> : null}
               </View>
             ) : null}

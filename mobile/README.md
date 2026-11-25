@@ -65,6 +65,13 @@ Live check against a STAGING API with demo data (never production): `ACF_STAGING
 - Chat cards for an account or the website now open those screens. If the app cannot restart itself after switching language, it asks you to reopen it.
 - **New check:** `npm run test:liveui` signs in as every demo role and opens every section and screen with real server data, and (with `UI_PRESS=1`) presses every button, failing on crashes, React errors, server errors or text like "undefined"/"NaN".
 
+## Lists and sheets (after Apple's Human Interface Guidelines)
+Applied from Apple's guidance on lists/tables and sheets (the guidelines have no separate "cards" page). Written in our own words and code; nothing copied from Apple.
+- **List row:** picture or icon at the start, short one-line title, up to two lines below, at least 52 pt tall, highlights while pressed. A row that opens something shows a chevron; a row for choosing shows a checkmark (and is a checkbox to a screen reader).
+- **Grouped list:** rows in one rounded container with thin lines between them, optional header above and footnote below. Used for the new-group people, chats, group members, add-members, accounts and the new-chat list.
+- **Sheet:** Cancel button at the start, centred title, a grabber; closes with Cancel, a tap outside, by pulling the top down, or the phone's Back; one sheet at a time.
+- Not changed on purpose: colours, logo, fonts and the website-style layout; the Done button (our sheets end with their own main button).
+
 ## Not done yet (by phase)
 Biometric unlock, tablet rail, sounds.
 Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), 

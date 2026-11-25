@@ -6,7 +6,7 @@ import { useResource } from '../../data/useResource';
 import { t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { BackBar, Loading, PrivateImage } from '../../ui/extra';
-import { Banner, Body, Button, Card, Chip, Field, Row, Sheet } from '../../ui/kit';
+import { Banner, Body, Button, Card, Chip, Field, Group, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { cropTo34 } from '../orphans/photo';
@@ -86,14 +86,15 @@ export function ChatInfoScreen({ id }: { id: number }) {
           </View>
         </Card>
 
-        <Card>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('ci_members')} · {t('ci_n', { n: d.members.length })}</Text>
-          {d.members.map((m) => (
+        <View style={{ gap: space.md }}>
+          <Group header={`${t('ci_members')} · ${t('ci_n', { n: d.members.length })}`}>
+            {d.members.map((m) => (
             <Row key={m.id} left={<PersonAvatar id={m.id} v={m.avatar} name={m.name} size={40} />} title={m.name} subtitle={`${m.guest ? t(m.role_label === 'Orphan' ? 'ci_k_orphan' : 'ci_k_family') : m.role_label}${m.department ? ` · ${m.department}` : ''}`}
               trailing={m.owner ? <Chip text={t('ci_owner')} kind="ok" /> : man && grp && m.id !== d.me ? <Button kind="ghost" title="×" onPress={() => removeMember(m)} /> : undefined} />
           ))}
+          </Group>
           {man && grp ? <Button testID="addMembers" kind="ghost" title={`+ ${t('ci_add')}`} onPress={() => setAdding(true)} /> : null}
-        </Card>
+        </View>
         {grp ? <Button testID="leave" kind="danger" title={t('ci_leave')} onPress={leave} /> : null}
       </ScrollView>
 
@@ -127,10 +128,10 @@ function AddMembers({ id, have, onClose, onDone }: { id: number; have: number[];
   return (
     <Sheet visible title={t('ci_add')} onClose={onClose}>
       <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 400 }}>
-        {pool.length === 0 ? <Body muted>{t('ci_none_to_add')}</Body> : pool.map((p) => (
-          <Row key={p.id} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={40} />} title={p.name} subtitle={p.guest ? t(p.kind === 'orphan' ? 'ci_k_orphan' : 'ci_k_family') : p.role_label} trailing={picked[p.id] ? <Chip text="✓" kind="ok" /> : undefined}
+        {pool.length === 0 ? <Body muted>{t('ci_none_to_add')}</Body> : (<Group>{pool.map((p) => (
+          <Row key={p.id} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={40} />} title={p.name} subtitle={p.guest ? t(p.kind === 'orphan' ? 'ci_k_orphan' : 'ci_k_family') : p.role_label} selected={!!picked[p.id]}
             onPress={() => setPicked((c) => { const x = { ...c }; if (x[p.id]) delete x[p.id]; else x[p.id] = true; return x; })} />
-        ))}
+        ))}</Group>)}
       </ScrollView>
       {msg ? <Banner kind="bad" text={msg} /> : null}
       <Button testID="addGo" title={t('ci_add_go')} onPress={() => void go()} />
