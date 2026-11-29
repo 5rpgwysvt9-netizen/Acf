@@ -5,8 +5,9 @@ import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { getLang, t, dateOnly } from '../../i18n';
 import { useNav } from '../../nav/stack';
-import { BackBar, Loading } from '../../ui/extra';
-import { Banner, Body, Button, Card, Chip, Field, Row, Sheet } from '../../ui/kit';
+import { BackBar, Crumbs, Loading, UnderTabs } from '../../ui/extra';
+import { partnerName } from '../../data/partners';
+import { Avatar, Banner, Body, Button, Card, Chip, Field, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { SCHEMA } from './fields';
@@ -26,6 +27,7 @@ export function TeacherScreen({ id }: { id: number }) {
   const dyn = useDyn();
   const r = useResource<any>(`edu/teachers/${id}`);
   const [renew, setRenew] = useState(false);
+  const [tab, setTab] = useState('profile');
   const d = r.data;
   const can = app.can('education.manage');
   if (!d) return <View style={{ flex: 1 }}><BackBar title={t('tp_title')} onBack={nav.pop} />{r.loading ? <Loading /> : <Banner kind="bad" text={app.online ? r.error ?? '' : t('edu_conn')} />}</View>;
@@ -38,18 +40,28 @@ export function TeacherScreen({ id }: { id: number }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <BackBar title={d.ref} onBack={nav.pop} />
+      <Crumbs here={d.ref} trail={[{ label: partnerName(app.partners.find((p) => p.code === app.partner) ?? { code: app.partner, name_en: app.partner, status: 'active' }, app.lang), onPress: () => { nav.pop(); nav.pop(); } }, { label: t('edu_title'), onPress: nav.pop }]} onBack={nav.pop} onHome={() => nav.openSection('dashboard')} />
       <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
-        <Card>
-          <Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{name}</Text>
-          {d.name_ar && lang !== 'ar' ? <Text style={{ color: color.text, writingDirection: 'rtl', textAlign: 'left' }}>{d.name_ar}</Text> : null}
-          <Text style={{ color: color.muted }}>{d.ref}{d.institution ? ` · ${d.institution}` : ''}</Text>
-          <View style={{ flexDirection: 'row', marginTop: space.sm }}><ContractChip state={d.contract_state} days={d.days_left} /></View>
-        </Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, borderWidth: 1, borderColor: color.line, borderRadius: 28, padding: 18, backgroundColor: color.white }}>
+          <Avatar name={name} size={72} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.4, color: color.ink }}>{name}</Text>
+            {d.name_ar && lang !== 'ar' ? <Text style={{ fontSize: 18, color: color.muted, writingDirection: 'rtl', textAlign: 'left' }}>{d.name_ar}</Text> : null}
+            <Text style={{ fontSize: 15, color: color.muted }}>{d.ref}</Text>
+            <View style={{ flexDirection: 'row', marginTop: 6 }}><ContractChip state={d.contract_state} days={d.days_left} /></View>
+          </View>
+        </View>
 
-        <Card><Text style={H}>{t('tp_info')}</Text><FieldRows fields={SCHEMA.teacher} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} /></Card>
-        <Card><Text style={H}>{t('tp_assign')}</Text><FieldRows fields={SCHEMA.assign} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} /></Card>
+        <UnderTabs value={tab} onChange={setTab} items={[{ k: 'profile', label: t('tp_tab_profile'), icon: 'users' }, { k: 'contract', label: t('tp_tab_contract'), icon: 'wallet' }, { k: 'progress', label: t('tp_tab_progress'), icon: 'book' }]} />
 
+        {tab === 'profile' ? (
+          <>
+            <FieldRows title={t('tp_info')} fields={SCHEMA.teacher} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} />
+            <FieldRows title={t('tp_assign')} fields={SCHEMA.assign} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} />
+          </>
+        ) : null}
+
+        {tab === 'contract' ? (<>
         <Card>
           <Text style={H}>{t('tp_contract')}</Text>
           {c ? (
@@ -81,6 +93,9 @@ export function TeacherScreen({ id }: { id: number }) {
           </Card>
         ) : null}
 
+        </>) : null}
+
+        {tab === 'progress' ? (
         <Card>
           <Text style={H}>{t('tp_prog')}</Text>
           {!d.curriculum ? <Body muted>{t('tp_none')}</Body> : (
@@ -93,6 +108,7 @@ export function TeacherScreen({ id }: { id: number }) {
             </>
           )}
         </Card>
+        ) : null}
       </ScrollView>
       {renew ? <RenewSheet id={id} current={c} canSalary={!!d.can_salary} onClose={() => setRenew(false)} onSaved={() => { setRenew(false); toast(t('tp_contract_saved')); r.reload(); }} /> : null}
     </View>

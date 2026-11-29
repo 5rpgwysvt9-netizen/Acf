@@ -1818,5 +1818,8 @@
  "edu_search": "Search name or number",
  "rows_per_page": "Rows per page",
  "range_of": "{a} - {b} of {n}",
- "edu_no_match": "No teacher matches."
+ "edu_no_match": "No teacher matches.",
+ "tp_tab_profile": "Profile",
+ "tp_tab_contract": "Contract & salary",
+ "tp_tab_progress": "Progress"
 }

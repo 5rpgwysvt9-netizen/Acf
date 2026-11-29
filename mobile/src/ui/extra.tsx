@@ -22,6 +22,26 @@ export function BackBar({ title, onBack, action }: { title: string; onBack: () =
   );
 }
 
+/** The web's page tabs: an icon and a label each, the open one bold with an underline in the ink colour. Scrolls sideways when they do not fit. */
+export function UnderTabs({ items, value, onChange }: { items: { k: string; label: string; icon: string }[]; value: string; onChange: (k: string) => void }) {
+  return (
+    <View style={{ borderBottomWidth: 1, borderBottomColor: color.line }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: 24, paddingHorizontal: space.sm }}>
+        {items.map((x) => {
+          const on = x.k === value;
+          return (
+            <Pressable key={x.k} testID={`tab-${x.k}`} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(x.k)}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderBottomWidth: 2, borderBottomColor: on ? color.ink : 'transparent', marginBottom: -1 }}>
+              <Icon name={x.icon} size={20} tint={on ? color.ink : color.muted} />
+              <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: on ? '700' : '600', color: on ? color.ink : color.muted }}>{x.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
 /** The web's breadcrumb bar: a round back button, a home icon, the places above this page, and this page in bold. */
 export function Crumbs({ here, trail, onBack, onHome }: { here: string; trail: { label: string; onPress: () => void }[]; onBack: () => void; onHome: () => void }) {
   const chev = <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="chev" size={14} tint={color.muted} /></View>;

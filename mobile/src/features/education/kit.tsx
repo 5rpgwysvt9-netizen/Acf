@@ -3,11 +3,12 @@ import { View } from 'react-native';
 import { useApp } from '../../app/runtime';
 import { getLang, t, dateOnly } from '../../i18n';
 import { SelectField } from '../../ui/extra';
-import { Banner, Button, Chip, Field, Row, Sheet } from '../../ui/kit';
+import { Banner, Button, Chip, Field, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { space } from '../../ui/theme';
 import { optionsOf, readValue, type Dyn, type EduField } from './fields';
 import { DateField } from '../../ui/DateField';
+import { IField, IGroup } from '../settings/IosList';
 
 /** Institutions and curricula for the "Teaches at" / "Curriculum" choices. Not saved on the phone. */
 export function useDyn(): Dyn {
@@ -56,12 +57,12 @@ export function EduInput({ d, value, onChange, dyn, error }: { d: EduField; valu
 }
 
 /** Rows (label + value); tap one to change it. Saves with PATCH, needs a connection. */
-export function FieldRows({ fields, data, path, canEdit, dyn, onSaved }: { fields: EduField[]; data: Record<string, any>; path: string; canEdit: boolean; dyn: Dyn; onSaved: () => void }) {
+export function FieldRows({ fields, data, path, canEdit, dyn, onSaved, title }: { fields: EduField[]; data: Record<string, any>; path: string; canEdit: boolean; dyn: Dyn; onSaved: () => void; title?: string }) {
   const lang = getLang();
   const [edit, setEdit] = useState<EduField | null>(null);
   return (
     <View>
-      {fields.map((d) => <Row key={d.k} title={t(d.key)} subtitle={showValue(d, data[d.k], dyn, lang)} onPress={canEdit ? () => setEdit(d) : undefined} />)}
+      <IGroup title={title}>{fields.map((d) => <IField key={d.k} testID={`ef-${d.k}`} label={t(d.key)} value={showValue(d, data[d.k], dyn, lang)} onPress={canEdit ? () => setEdit(d) : undefined} />)}</IGroup>
       {edit ? <FieldEditor d={edit} initial={data[edit.k] === null || data[edit.k] === undefined ? '' : String(data[edit.k])} path={path} dyn={dyn} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); toast(t('edu_saved')); onSaved(); }} /> : null}
     </View>
   );

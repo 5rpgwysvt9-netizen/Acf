@@ -124,7 +124,10 @@ describe('education screens', () => {
     setup();
     await wrap(<TeacherScreen id={1} />);
     await screen.findAllByText('Amina Yusuf');
+    expect(screen.getAllByText('TCH-0001').length).toBeGreaterThan(1);
+    await fireEvent.press(screen.getByTestId('tab-progress'));
     await fireEvent.press(screen.getByText('Fatiha'));
+    await fireEvent.press(screen.getByTestId('tab-contract'));
     await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === 'edu/teachers/1/progress/5')).toBe(true));
     expect(calls.find((c) => c.path === 'edu/teachers/1/progress/5')!.body).toEqual({ done: true });
     await fireEvent.press(screen.getByText('Mark paid'));

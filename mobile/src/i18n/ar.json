@@ -1818,5 +1818,8 @@
  "edu_search": "ابحث بالاسم أو الرقم",
  "rows_per_page": "عدد الصفوف في الصفحة",
  "range_of": "{a} - {b} من {n}",
- "edu_no_match": "لا يوجد معلم مطابق."
+ "edu_no_match": "لا يوجد معلم مطابق.",
+ "tp_tab_profile": "الملف",
+ "tp_tab_contract": "العقد والراتب",
+ "tp_tab_progress": "التقدم"
 }
