@@ -7,11 +7,28 @@ import { isRTL, t } from '../../i18n';
 import { Icon } from '../../ui/Icon';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useNav } from '../../nav/stack';
-import { Banner, Body, Card, H1, Row } from '../../ui/kit';
+import { Banner, Body, Card, H1 } from '../../ui/kit';
 import { BackBar } from '../../ui/extra';
 import { color, shadow, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PartnerLogo } from '../partners/PartnerLogo';
+
+/** A department card (the web's): a small accent tab on top, an icon and an arrow, a bold title and a grey line. */
+function DeptCard({ icon, title, sub, onPress, testID }: { icon: string; title: string; sub: string; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, paddingTop: 12, opacity: pressed ? 0.85 : 1 })}>
+      <View style={{ position: 'absolute', top: 0, start: 16, width: 56, height: 22, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: color.lime }} />
+      <View style={{ backgroundColor: color.card, borderRadius: 22, padding: 18, gap: 10, minHeight: 150, borderWidth: 1, borderColor: color.cardLine, ...shadow }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Icon name={icon} size={32} />
+          <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="chev" size={18} tint={color.muted} /></View>
+        </View>
+        <Text style={{ fontSize: 20, fontWeight: '700', color: color.ink }}>{title}</Text>
+        <Text style={{ fontSize: 15, lineHeight: 21, color: color.muted }}>{sub}</Text>
+      </View>
+    </Pressable>
+  );
+}
 
 /** A partner as a folder (the web's "fd"): stacked papers behind a card with the logo, the name, its status in capitals, the Arabic name and a short about text. */
 function Folder({ wide, usable, onPress, logo, name, status, on, nameAr, about, testID }: { wide: boolean; usable: boolean; onPress?: () => void; logo: React.ReactNode; name: string; status: string; on: boolean; nameAr?: string | null; about: string; testID?: string }) {
@@ -78,17 +95,7 @@ export function DepartmentsScreen() {
           <Text accessibilityRole="header" style={{ fontSize: 14, fontWeight: '600', letterSpacing: 1, color: color.muted, textTransform: 'uppercase' }}>{t('dp_shared')}</Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
             {shared.map((x) => (
-              <Pressable key={x.id} testID={`shared-${x.id}`} accessibilityRole="button" onPress={() => nav.openSection(x.id)} style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, paddingTop: 12, opacity: pressed ? 0.85 : 1 })}>
-                <View style={{ position: 'absolute', top: 0, start: 16, width: 56, height: 22, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: color.lime }} />
-                <View style={{ backgroundColor: color.card, borderRadius: 22, padding: 18, gap: 10, minHeight: 150, borderWidth: 1, borderColor: color.cardLine, ...shadow }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Icon name={x.icon} size={32} />
-                    <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="chev" size={18} tint={color.muted} /></View>
-                  </View>
-                  <Text style={{ fontSize: 20, fontWeight: '700', color: color.ink }}>{t(x.title)}</Text>
-                  <Text style={{ fontSize: 15, lineHeight: 21, color: color.muted }}>{t(x.sub)}</Text>
-                </View>
-              </Pressable>
+              <DeptCard key={x.id} testID={`shared-${x.id}`} icon={x.icon} title={t(x.title)} sub={t(x.sub)} onPress={() => nav.openSection(x.id)} />
             ))}
           </View>
         </View>
@@ -112,11 +119,11 @@ export function PartnerScreen({ code }: { code: string }) {
           : !usable ? <Banner text={t('pp_paused')} /> : (
             <>
               {look ? <Banner text={t('pp_look')} /> : null}
-              <Text style={{ fontWeight: '700', color: color.ink }}>{t('pp_deps')}</Text>
-              <Card>
-                {app.can('children.view') ? <Row icon="users" title={t('dp_aytam')} subtitle={t('dp_aytam_sub')} onPress={() => nav.push({ name: 'people' })} /> : null}
-                {app.can('education.view') ? <Row icon="book" title={t('dp_edu')} subtitle={t('dp_edu_sub')} onPress={() => nav.push({ name: 'education' })} /> : null}
-              </Card>
+              <Text accessibilityRole="header" style={{ fontSize: 14, fontWeight: '600', letterSpacing: 1, color: color.muted, textTransform: 'uppercase' }}>{t('pp_deps')}</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
+                {app.can('children.view') ? <DeptCard testID="dept-orphans" icon="users" title={t('dp_aytam')} sub={t('dp_aytam_sub')} onPress={() => nav.push({ name: 'people' })} /> : null}
+                {app.can('education.view') ? <DeptCard testID="dept-edu" icon="book" title={t('dp_edu')} sub={t('dp_edu_sub')} onPress={() => nav.push({ name: 'education' })} /> : null}
+              </View>
             </>
           )}
       </ScrollView>

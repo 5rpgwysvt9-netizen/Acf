@@ -145,7 +145,7 @@ export function Empty({ text }: { text: string }) {
 
 const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.sm },
-  barTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: color.ink },
+  barTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: color.ink, textAlign: 'center' },
   circle: { width: 42, height: 42, borderRadius: 21, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', ...shadow },
   search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.card, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, paddingHorizontal: 16 },
   sdot: { position: 'absolute', top: 8, end: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: color.dot },
