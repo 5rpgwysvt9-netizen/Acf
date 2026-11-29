@@ -5,7 +5,7 @@ import { Text, TextInput } from './AppText';
 import { useApp } from '../app/runtime';
 import { isRTL, t } from '../i18n';
 import { Icon } from './Icon';
-import { Banner, Row, Sheet } from './kit';
+import { Banner, Row, Sheet, BIG, BigText } from './kit';
 import { niceTop } from './chartMath';
 import { color, radius, shadow, space } from './theme';
 
@@ -115,19 +115,20 @@ export function StaleNote({ stale }: { stale: boolean }) {
 export function PrivateImage({ path, style, fallback }: { path: string | null | undefined; style?: StyleProp<ViewStyle>; fallback?: string }) {
   const app = useApp();
   const [failed, setFailed] = useState(false);
-  if (!path || failed || !app.online) return <View style={[style, s.imgFallback]}>{fallback ? <Text style={{ color: color.ink, fontWeight: '700' }}>{fallback}</Text> : null}</View>;
+  if (!path || failed || !app.online) return <View style={[style, [s.imgFallback, { backgroundColor: color.lime }]]}>{fallback ? <Text style={{ color: color.onAccent, fontWeight: '700' }}>{fallback}</Text> : null}</View>;
   return <Image source={app.privateSource(path)} style={style as any} contentFit="cover" cachePolicy="none" onError={() => setFailed(true)} accessibilityIgnoresInvertColors />;
 }
 
 /** Chooser for a field with options: a row that opens a sheet. */
 export function SelectField({ label, value, options, onChange, error }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; error?: string }) {
   const [open, setOpen] = useState(false);
+  const big = React.useContext(BigText);
   const cur = options.find((o) => o.value === value);
   return (
-    <View style={{ marginBottom: space.md }}>
-      <Text style={s.label}>{label}</Text>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)} style={[s.select, error ? { borderColor: color.danger } : null]}>
-        <Text style={{ flex: 1, color: cur && cur.value ? color.ink : color.muted, fontSize: 16 }}>{cur?.label || '-'}</Text>
+    <View style={{ marginBottom: big ? space.lg : space.md }}>
+      <Text style={big ? BIG.label : s.label}>{label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)} style={[s.select, big && BIG.input, error ? { borderColor: color.danger } : null]}>
+        <Text style={{ flex: 1, color: cur && cur.value ? color.ink : color.muted, fontSize: big ? 22 : 16 }}>{cur?.label || '-'}</Text>
         <Icon name="chev" size={16} tint={color.muted} />
       </Pressable>
       {error ? <Text style={s.err}>{error}</Text> : null}
@@ -154,7 +155,7 @@ const s = StyleSheet.create({
   bubble: { position: 'absolute', top: 0, backgroundColor: color.ink, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   bubbleText: { color: color.white, fontSize: 12, fontWeight: '700' },
   stat: { flex: 1, minWidth: 140, backgroundColor: color.card, borderRadius: radius.md, padding: space.lg, gap: 4, borderWidth: 1, borderColor: color.cardLine, ...shadow },
-  imgFallback: { backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  imgFallback: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   label: { fontSize: 14, fontWeight: '600', color: color.ink, marginBottom: 6 },
   select: { minHeight: 48, borderRadius: radius.sm, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
   err: { color: color.danger, fontSize: 13, marginTop: 4 },

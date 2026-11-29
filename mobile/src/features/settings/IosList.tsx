@@ -84,7 +84,7 @@ export function IProfile({ avatar, name, username, role, onPress }: { avatar: Re
 }
 
 const s = StyleSheet.create({
-  group: { backgroundColor: color.white, borderRadius: 22, overflow: 'hidden' },
+  group: { backgroundColor: color.white, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: color.line },
   head: { fontSize: 13, fontWeight: '600', color: color.muted, textTransform: 'uppercase', letterSpacing: 0.4, paddingHorizontal: 14 },
   note: { fontSize: 13, lineHeight: 19, color: color.muted, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: 8 },
@@ -95,5 +95,5 @@ const s = StyleSheet.create({
   frow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: 14 },
   flabel: { flexBasis: '42%', flexShrink: 1, fontSize: 16, lineHeight: 23, color: color.muted },
   fvalue: { flex: 1, fontSize: 17, lineHeight: 23, fontWeight: '600', color: color.ink },
-  prof: { flexDirection: 'row', alignItems: 'center', gap: space.lg, backgroundColor: color.white, borderRadius: 22, paddingHorizontal: space.lg, paddingVertical: space.lg },
+  prof: { flexDirection: 'row', alignItems: 'center', gap: space.lg, backgroundColor: color.white, borderRadius: 22, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.lg, paddingVertical: space.lg },
 });

@@ -3,11 +3,12 @@ import * as Sharing from 'expo-sharing';
 import React, { useMemo, useState } from 'react';
 import { ScrollView } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { lastMonths } from '../../data/months';
 import { useResource } from '../../data/useResource';
 import { money, t } from '../../i18n';
-import { Empty, Loading, PillRow, StaleNote } from '../../ui/extra';
+import { Loading, PillRow, StaleNote } from '../../ui/extra';
 import { Button, Card, H1, Row } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
@@ -44,7 +45,7 @@ export function ReportsScreen() {
       <Text style={{ color: color.muted }}>{t('rep_month')}</Text>
       <PillRow items={months} value={month} onChange={setMonth} />
       <StaleNote stale={r.stale} />
-      {!r.data ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('none')} />) : (
+      {!r.data ? (r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />) : (
         <Card>
           <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('rep_sum')} · {months.find((m) => m.k === month)?.label}</Text>
           <Row title={t('s_children')} subtitle={String(rows.length)} />

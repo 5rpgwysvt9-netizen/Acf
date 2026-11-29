@@ -2,9 +2,9 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
-import { getLang, locale, t } from '../i18n';
+import { getLang, locale, t, dateOnly } from '../i18n';
 import { Icon } from './Icon';
-import { Button, Sheet } from './kit';
+import { Button, Sheet, BIG, BigText } from './kit';
 import { color, radius, space } from './theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -26,7 +26,7 @@ export function parseHm(s: string | null | undefined): Date | null {
 const shown = (v: string, mode: 'date' | 'time') => {
   const d = mode === 'date' ? parseYmd(v) : parseHm(v);
   if (!d) return v;   // an unusual value from the server is shown as it is
-  return mode === 'date' ? d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+  return mode === 'date' ? dateOnly(d) : d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
 };
 
 /**
@@ -36,6 +36,7 @@ const shown = (v: string, mode: 'date' | 'time') => {
 export function DateField({ label, value, onChange, mode = 'date', error, required, min, max, testID }: {
   label: string; value: string | null | undefined; onChange: (v: string) => void; mode?: 'date' | 'time'; error?: string; required?: boolean; min?: string; max?: string; testID?: string;
 }) {
+  const big = React.useContext(BigText);
   const v = value ?? '';
   const [open, setOpen] = useState(false);
   const [temp, setTemp] = useState<Date>(new Date());
@@ -51,11 +52,11 @@ export function DateField({ label, value, onChange, mode = 'date', error, requir
   }
   return (
     <View style={{ marginBottom: space.md }}>
-      <Text style={s.label}>{label}</Text>
+      <Text style={big ? BIG.label : s.label}>{label}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${v ? shown(v, mode) : t(mode === 'date' ? 'pick_date' : 'pick_time')}`} onPress={pick}
-          style={[s.box, error ? { borderColor: color.danger } : null]}>
-          <Text style={{ flex: 1, fontSize: 16, color: v ? color.ink : color.muted }}>{v ? shown(v, mode) : t(mode === 'date' ? 'pick_date' : 'pick_time')}</Text>
+          style={[s.box, big && BIG.input, error ? { borderColor: color.danger } : null]}>
+          <Text style={{ flex: 1, fontSize: big ? 22 : 16, color: v ? color.ink : color.muted }}>{v ? shown(v, mode) : t(mode === 'date' ? 'pick_date' : 'pick_time')}</Text>
           <Icon name={mode === 'date' ? 'calendar' : 'clock'} size={18} tint={color.muted} />
         </Pressable>
         {v && !required ? (

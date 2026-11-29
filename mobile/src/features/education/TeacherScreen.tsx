@@ -3,7 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
-import { getLang, t } from '../../i18n';
+import { getLang, t, dateOnly } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { BackBar, Loading } from '../../ui/extra';
 import { Banner, Body, Button, Card, Chip, Field, Row, Sheet } from '../../ui/kit';
@@ -15,7 +15,7 @@ import { PullRefresh } from '../../ui/PullRefresh';
 import { DateField } from '../../ui/DateField';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const day = (d: string, lang: string) => new Date(`${d}T00:00:00`).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const day = (d: string, _lang: string) => dateOnly(d);
 const monthLabel = (m: string, lang: string) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', { month: 'long', year: 'numeric' }); };
 
 /** A teacher: details (tap to edit), where and what, contract (renew), salaries (mark paid) and curriculum progress (tick units). Needs a connection. */

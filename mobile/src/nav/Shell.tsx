@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Dimensions, Image, PanResponder, Pressable, ScrollView, View } from 'react-native';
+import { BackHandler, Dimensions, PanResponder, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BrandLogo } from '../ui/BrandLogo';
+import { brandLanguages } from '../ui/brand';
 import { useApp } from '../app/runtime';
 import { splitMenu, type MenuItem } from '../auth/menu';
 import { ApplicationScreen } from '../features/applications/ApplicationScreen';
@@ -151,14 +153,14 @@ export function Shell() {
             <SafeAreaView edges={['top']} style={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                 <View style={{ width: 43, height: 43, borderRadius: 14, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center', ...shadow }}>
-                  <Image source={require('../../assets/logo.jpg')} style={{ width: 34, height: 34, borderRadius: 9 }} accessibilityLabel={t('brand')} />
+                  <BrandLogo size={34} radius={9} />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={{ fontWeight: '700', color: color.ink }}>{t('brand')}</Text>
                 </View>
                 <SyncChip state={app.sync} onPress={() => setCurrent('settings')} />
                 <CircleButton icon="bell" label={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))} testID="bell" badge={app.notices} dot={app.sync.failed > 0 || app.sync.expired} />
-                <CircleButton icon="globe" label={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} testID="langToggle" />
+                {brandLanguages().length > 1 ? <CircleButton icon="globe" label={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} testID="langToggle" /> : null}
                 <Pressable accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><PersonAvatar id={app.user?.id} v={app.user?.avatar} name={app.user?.name} size={42} /></Pressable>
               </View>
             </SafeAreaView>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useResource } from '../../data/useResource';
 import { personName, t } from '../../i18n';
 import { Empty, Loading, StaleNote } from '../../ui/extra';
@@ -19,7 +20,7 @@ export function FamilyScreen() {
     <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
       <View><H1>{t(me ? 'fam_me' : 'fam_title')}</H1>{me ? <Body muted>{t('fam_tip')}</Body> : null}</View>
       <StaleNote stale={r.stale} />
-      {!list ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('fam_none')} />) : list.length === 0 ? <Empty text={t('fam_none')} /> : list.map((c) => (
+      {!list ? (r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />) : list.length === 0 ? <Empty text={t('fam_none')} /> : list.map((c) => (
         <Card key={c.id}>
           <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{personName(c)}</Text>
           <Text style={{ color: color.muted }}>{[c.ref, c.external_no ? `#${c.external_no}` : '', c.age != null ? t('fam_age', { n: c.age }) : '', c.grade].filter(Boolean).join(' · ')}</Text>

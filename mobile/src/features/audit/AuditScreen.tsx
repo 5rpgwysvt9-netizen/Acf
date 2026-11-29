@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
-import { getLang, locale, t } from '../../i18n';
+import { getLang, locale, t, dateOnly } from '../../i18n';
 import { Empty, Loading, PillRow } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, H1 } from '../../ui/kit';
@@ -15,7 +15,7 @@ const ICON: Record<string, string> = { security: 'shield', accounts: 'users', or
 
 function dayLabel(iso: string) {
   const d = new Date(iso), n = new Date(), y = new Date(n.getTime() - 86400000);
-  return d.toDateString() === n.toDateString() ? t('au_today') : d.toDateString() === y.toDateString() ? t('au_yesterday') : d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+  return d.toDateString() === n.toDateString() ? t('au_today') : d.toDateString() === y.toDateString() ? t('au_yesterday') : dateOnly(d);
 }
 
 /** Activity log: who did what, when. Needs a connection; nothing is saved on the phone. */

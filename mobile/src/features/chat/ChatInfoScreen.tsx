@@ -187,12 +187,12 @@ function AddMembers({ id, have, onClose, onDone }: { id: number; have: number[];
   }
   return (
     <Sheet visible title={t('ci_add')} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 400 }}>
+      <View>
         {pool.length === 0 ? <Body muted>{t('ci_none_to_add')}</Body> : (<Group>{pool.map((p) => (
           <Row key={p.id} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={40} />} title={p.name} subtitle={p.guest ? t(p.kind === 'orphan' ? 'ci_k_orphan' : 'ci_k_family') : p.role_label} selected={!!picked[p.id]}
             onPress={() => setPicked((c) => { const x = { ...c }; if (x[p.id]) delete x[p.id]; else x[p.id] = true; return x; })} />
         ))}</Group>)}
-      </ScrollView>
+      </View>
       {msg ? <Banner kind="bad" text={msg} /> : null}
       <Button testID="addGo" title={t('ci_add_go')} onPress={() => void go()} />
     </Sheet>

@@ -2,10 +2,11 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Text } from '../ui/AppText';
+import { brandLanguages } from '../ui/brand';
 import { useApp } from '../app/runtime';
 import { splitMenu } from '../auth/menu';
 import type { OutboxItem } from '../data/types';
-import { locale, t } from '../i18n';
+import { locale, t, dateOnly } from '../i18n';
 import { useNav } from '../nav/stack';
 import { SavedFiles } from './SavedFiles';
 import { IGroup, IProfile, IRow } from './settings/IosList';
@@ -73,7 +74,7 @@ export function SettingsScreen() {
         {pref('reminders', t('set_rem'), 'bell')}
         {pref('show_amounts', t('set_amt'), 'wallet')}
         {pref('sounds', t('set_sound'), 'bell')}
-        <IRow testID="langRow" label={t('set_lang')} icon="globe" value={app.lang === 'ar' ? 'العربية' : 'English'} chevron onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} />
+        {brandLanguages().length > 1 ? <IRow testID="langRow" label={t('set_lang')} icon="globe" value={app.lang === 'ar' ? 'العربية' : 'English'} chevron onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} /> : null}
       </IGroup>
 
       <IGroup title={t('a11y_title')} note={t('a11y_note')}>
@@ -220,7 +221,7 @@ function DevicesSheet({ visible, onClose }: { visible: boolean; onClose: () => v
       {sessions && sessions.length > 1 ? <Button kind="ghost" title={t('sess_others')} onPress={() => run(app.engine.write('POST', 'me/sessions/end-others', {}, { online: true }), 'sess_done')} /> : null}
       {devices.length ? <Text style={{ fontWeight: '700', color: color.ink, marginTop: space.md }}>{t('tr_title')}</Text> : null}
       {devices.map((d) => (
-        <Row key={`d${d.id}`} title={d.name} subtitle={d.current ? t('tr_this_on') : [d.last_used ? t('sess_last', { d: when(d.last_used) }) : '', d.expires ? t('tr_until', { d: new Date(d.expires).toLocaleDateString(locale()) }) : ''].filter(Boolean).join(' · ')}
+        <Row key={`d${d.id}`} title={d.name} subtitle={d.current ? t('tr_this_on') : [d.last_used ? t('sess_last', { d: when(d.last_used) }) : '', d.expires ? t('tr_until', { d: dateOnly(d.expires) }) : ''].filter(Boolean).join(' · ')}
           trailing={<Button kind="ghost" title={t('tr_remove')} onPress={() => run(app.engine.write('DELETE', `me/devices/${d.id}`, undefined, { online: true }), 'tr_removed')} />} />
       ))}
       {msg ? <Banner kind="bad" text={msg} /> : null}

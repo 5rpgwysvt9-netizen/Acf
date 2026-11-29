@@ -1,13 +1,24 @@
-/** Tokens from handoff/docs/07-design-system.md (the effective values of the PWA's second :root block). */
+/**
+ * Tokens from the web's style.css (DESIGN-CHANGES section 1): white page, near-black ink, neutral greys, the accent for the main action only.
+ * The accent family (lime, lime2, accentSoft, brand) and onAccent follow the System Admin's branding at run time (see brand.ts):
+ * read them while drawing (inline styles), never inside StyleSheet.create, so a new colour reaches every screen.
+ */
 export const color = {
-  bg: '#f2f3ef', card: '#ffffff', ink: '#121212', text: '#2c2c2c', muted: '#666a62',
-  line: 'rgba(0,0,0,0.06)', cardLine: 'rgba(0,0,0,0.04)', fill: '#f3f3f0',
+  bg: '#ffffff', card: '#ffffff', ink: '#111111', text: '#3b3b3b', muted: '#737373',
+  line: 'rgba(0,0,0,0.08)', cardLine: 'rgba(0,0,0,0.035)', fill: '#f1f1f1',
+  soft: '#ebebeb',
   lime: '#9acd32', lime2: '#c5ec6e', accentSoft: '#f1f8d8', brand: '#3f7010',
+  /** text and icons on an accent-coloured button (black or white, from the branding's ink choice) */
+  onAccent: '#121212',
   danger: '#b91c1c', dot: '#e5484d', badText: '#c4282d', white: '#ffffff',
 };
-export const radius = { lg: 24, md: 18, sm: 14, pill: 999 };
+/** --r-lg 1.75rem, --r-md 1.25rem, --r-sm .9rem */
+export const radius = { lg: 28, md: 20, sm: 14, pill: 999 };
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 };
+/** --shadow: 0 10px 30px rgba(0,0,0,.06) */
 export const shadow = {
-  shadowColor: '#14180a', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+  shadowColor: '#000000', shadowOpacity: 0.06, shadowRadius: 15, shadowOffset: { width: 0, height: 10 }, elevation: 2,
 };
 export const font = { size: 16, line: 24 };
+/** Text on accent buttons is regular weight, not bold (the web's UPDATE-128 rule). */
+export const onAccentWeight = '400' as const;

@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { pickImage } from '../../ui/pickers';
+import { StatusScreen } from '../../ui/StatusScreen';
 import React, { useState } from 'react';
 import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { getLang, locale, t } from '../../i18n';
-import { Empty, Loading, SelectField } from '../../ui/extra';
+import { Loading, SelectField } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, Chip, Field, H1, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
@@ -25,7 +26,7 @@ export function WebsiteScreen() {
   const r = useResource<any>('site', { cache: false });
   const staff = useResource<any[]>('chat/people', { cache: false });
   const [epoch, setEpoch] = useState(0);
-  if (!r.data) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }}><H1>{t('ws_title')}</H1>{r.loading ? <Loading /> : <Empty text={app.online ? r.error ?? '' : t('need_conn')} />}</ScrollView>;
+  if (!r.data) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, flexGrow: 1, justifyContent: 'center' }}>{r.loading ? <Loading /> : <StatusScreen text={app.online ? r.error : null} onRetry={r.reload} />}</ScrollView>;
   const me = app.user ? [{ id: app.user.id, name: app.user.name ?? '', role_label: t('f_you') }] : [];
   return <Editor key={`${r.data.version}-${epoch}`} site={r.data} people={[...me, ...(staff.data ?? [])]} reload={() => { setEpoch((x) => x + 1); r.reload(); }} />;
 }
@@ -248,7 +249,7 @@ function PostSheet({ onClose, onDone }: { onClose: () => void; onDone: () => voi
   }
   return (
     <Sheet visible title={t('wp_title')} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 460 }} keyboardShouldPersistTaps="handled">
+      <View>
         <Field label={t('wp_t_en')} value={f.te} onChangeText={set('te')} maxLength={150} testID="pTe" />
         <Field label={t('wp_t_ar')} value={f.ta} onChangeText={set('ta')} maxLength={150} />
         <Field label={t('wp_s_en')} value={f.se} onChangeText={set('se')} multiline numberOfLines={3} maxLength={600} />
@@ -256,7 +257,7 @@ function PostSheet({ onClose, onDone }: { onClose: () => void; onDone: () => voi
         {photo ? <Image source={{ uri: photo.url }} style={{ width: 96, height: 96, borderRadius: radius.sm }} contentFit="cover" accessibilityLabel={t('ws_photo')} /> : null}
         <Button kind="ghost" title={t('wp_photo')} onPress={() => void pick()} />
         {m ? <Banner kind="bad" text={m} /> : null}
-      </ScrollView>
+      </View>
       <Button testID="postGo" title={t('wp_post')} onPress={() => void go()} disabled={!app.online} />
     </Sheet>
   );

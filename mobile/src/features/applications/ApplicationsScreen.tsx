@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { getLang, locale, t } from '../../i18n';
@@ -28,7 +29,7 @@ export function ApplicationsScreen() {
       <View><H1>{t('ap_title')}</H1><Body muted>{t('ap_sub')}</Body></View>
       {!app.online && !d ? <Banner text={t('need_conn')} /> : null}
       {d ? <Segmented options={TABS.map((k) => `${t(`ap_${k}`)} (${d.counts?.[k] ?? 0})`)} value={tab} onChange={setTab} /> : null}
-      {r.loading && !d ? <Loading /> : r.error && !d ? <Empty text={r.error} /> : items.length === 0 ? <Empty text={t('ap_none')} /> : items.map((a) => (
+      {r.loading && !d ? <Loading /> : r.error && !d ? <StatusScreen text={r.error} onRetry={r.reload} /> : items.length === 0 ? <Empty text={t('ap_none')} /> : items.map((a) => (
         <Row key={a.id} title={appName(a)} subtitle={`${a.reference} · ${a.submitted_at ? new Date(a.submitted_at).toLocaleString(locale()) : ''}${a.photos ? ` · ${t('ap_photos', { n: a.photos })}` : ''}`}
           trailing={<Chip text={t(`ap_${a.status}`)} kind={a.status === 'new' ? 'bad' : a.status === 'approved' ? 'ok' : 'default'} />} onPress={() => nav.push({ name: 'application', id: a.id })} />
       ))}

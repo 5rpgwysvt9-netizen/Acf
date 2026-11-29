@@ -272,10 +272,10 @@ function SectionEditor({ group, details, id, onClose, onSaved }: { group: Group;
   }
   return (
     <Sheet visible title={t('p_edit_sec', { s: fieldLabel(group, getLang()) })} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ maxHeight: 480 }}>
+      <View>
         <FormFields group={group} values={values} onChange={(k, v) => setValues((p) => ({ ...p, [k]: v }))} errors={errors} />
         {group.id === 'bank' ? <Body muted>{t('bank_reverify')}</Body> : null}
-      </ScrollView>
+      </View>
       {msg ? <Banner kind="bad" text={msg} /> : null}
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
         <View style={{ flex: 1 }}><Button kind="ghost" title={t('cancel')} onPress={onClose} /></View>

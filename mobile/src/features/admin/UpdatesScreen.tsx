@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import type { FileRef } from '../../data/types';
 import { useResource } from '../../data/useResource';
 import { t } from '../../i18n';
-import { Empty, Loading } from '../../ui/extra';
+import { Loading } from '../../ui/extra';
+import { FilePick } from '../../ui/FilePick';
+import { StatusScreen } from '../../ui/StatusScreen';
+import { Timeline, TimelineItem } from '../../ui/Timeline';
 import { Banner, Body, Button, Card, Chip, H1, Row } from '../../ui/kit';
 import { pickDocument } from '../../ui/pickers';
 import { toast } from '../../ui/toast';
@@ -20,9 +23,10 @@ const H = { fontSize: 18, fontWeight: '700' as const, color: color.ink };
 export function UpdatesScreen() {
   const app = useApp();
   const r = useResource<{ build: string; key_fingerprint: string; website_folder_found: boolean; undo_id: string | null; history: History[] }>('system/updates', { cache: false });
-  const [zip, setZip] = useState<FileRef | null>(null);
-  const [sig, setSig] = useState<FileRef | null>(null);
+  const [zip, setZip] = useState<(FileRef & { size?: number }) | null>(null);
+  const [sig, setSig] = useState<(FileRef & { size?: number }) | null>(null);
   const [found, setFound] = useState<Found | null>(null);
+  const [more, setMore] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
@@ -32,7 +36,7 @@ export function UpdatesScreen() {
   async function pick(kind: 'zip' | 'sig') {
     const a = await pickDocument(kind === 'zip' ? ['application/zip', 'application/x-zip-compressed', '*/*'] : '*/*');
     if (!a) return;
-    const ref: FileRef = { field: kind === 'zip' ? 'patch' : 'signature', uri: a.uri, name: a.name || (kind === 'zip' ? 'patch.zip' : 'patch.sig'), type: a.mimeType || 'application/octet-stream' };
+    const ref: FileRef & { size?: number } = { field: kind === 'zip' ? 'patch' : 'signature', uri: a.uri, name: a.name || (kind === 'zip' ? 'patch.zip' : 'patch.sig'), type: a.mimeType || 'application/octet-stream', size: a.size };
     if (kind === 'zip') setZip(ref); else setSig(ref);
     setFound(null); setDone(null); setErr('');
   }
@@ -63,22 +67,29 @@ export function UpdatesScreen() {
     <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
       <H1>{t('upd_title')}</H1>
       <Body muted>{t('upd_note')}</Body>
-      {!d ? (r.loading ? <Loading /> : <Empty text={app.online ? r.error ?? '' : t('need_conn')} />) : (
+      {!d ? (r.loading ? <Loading /> : <StatusScreen text={app.online ? r.error : null} onRetry={r.reload} />) : (
         <>
-          <Card>
-            <Text style={H}>{t('upd_build')}</Text>
-            <Row title={t('upd_build')} subtitle={d.build} />
-            <Row title={t('upd_key')} subtitle={d.key_fingerprint} />
-            {!d.website_folder_found ? <Body muted>{t('upd_no_site')}</Body> : null}
-          </Card>
-          <Card>
-            <Row title={t('upd_pick_zip')} subtitle={zip?.name ?? '-'} onPress={() => void pick('zip')} />
-            <Row title={t('upd_sig_opt')} subtitle={sig?.name ?? '-'} onPress={() => void pick('sig')} />
-            <Body muted>{t('upd_one_note')}</Body>
-            {err ? <Banner kind="bad" text={err} /> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, columnGap: 32 }}>
+            <View><Text style={{ fontSize: 13, color: color.muted }}>{t('upd_build')}</Text><Text style={{ fontWeight: '700', color: color.ink }}>{d.build}</Text></View>
+            <View style={{ flexShrink: 1 }}><Text style={{ fontSize: 13, color: color.muted }}>{t('upd_key')}</Text><Text style={{ fontWeight: '700', color: color.ink }}>{d.key_fingerprint}</Text></View>
+          </View>
+          {!d.website_folder_found ? <Body muted>{t('upd_no_site')}</Body> : null}
+          <View>
+            <FilePick testID="pickZip" types={['.zip']} file={zip} onPress={() => void pick('zip')} />
+            {err ? <View style={{ marginBottom: space.sm }}><Banner kind="bad" text={err} /></View> : null}
             <Button testID="updAuto" title={busy === 'auto' ? t('upd_auto_busy') : t('upd_auto')} onPress={() => void auto()} busy={busy === 'auto'} disabled={!app.online || !!busy} />
-            <Button testID="updCheck" kind="ghost" title={busy === 'check' ? t('upd_checking') : t('upd_check')} onPress={() => void check()} busy={busy === 'check'} disabled={!app.online || !!busy} />
-          </Card>
+            <Body muted style={{ marginTop: space.sm, fontSize: 14 }}>{t('upd_one_note')}</Body>
+            <Pressable testID="updMore" accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore((v) => !v)} style={{ flexDirection: 'row', gap: 6, alignItems: 'center', paddingVertical: space.sm, marginTop: space.sm }}>
+              <Text style={{ color: color.muted, fontSize: 18, width: 14 }}>{more ? '▾' : '▸'}</Text>
+              <Text style={{ flex: 1, fontSize: 14, color: color.text }}>{t('upd_sig_opt')}</Text>
+            </Pressable>
+            {more ? (
+              <View style={{ gap: space.sm }}>
+                <FilePick testID="pickSig" file={sig} onPress={() => void pick('sig')} />
+                <Button testID="updCheck" kind="ghost" title={busy === 'check' ? t('upd_checking') : t('upd_check')} onPress={() => void check()} busy={busy === 'check'} disabled={!app.online || !!busy} />
+              </View>
+            ) : null}
+          </View>
           {found ? (
             <Card>
               <Text style={H}>{found.name} · {found.version}</Text>
@@ -88,19 +99,26 @@ export function UpdatesScreen() {
               {found.database_changes ? <Body muted>{t('upd_db')}</Body> : null}
               <Text style={{ fontWeight: '700', color: color.ink }}>{t('upd_files')}</Text>
               {found.files.map((x) => <Row key={x.path} title={x.path} trailing={<Chip text={x.op} />} />)}
-              <Button testID="updApply" title={busy === 'apply' ? t('upd_applying') : t('upd_apply')} onPress={() => void apply()} busy={busy === 'apply'} disabled={!app.online} />
-              <Button kind="ghost" title={t('upd_cancel')} onPress={() => setFound(null)} />
+              <View style={{ gap: space.sm, marginTop: space.sm }}>
+                <Button testID="updApply" title={busy === 'apply' ? t('upd_applying') : t('upd_apply')} onPress={() => void apply()} busy={busy === 'apply'} disabled={!app.online} />
+                <Button kind="ghost" title={t('upd_cancel')} onPress={() => setFound(null)} />
+              </View>
             </Card>
           ) : null}
           {done ? <Card><Text style={H}>✓ {done}</Text><Body>{t('upd_ok')}</Body></Card> : null}
-          <Card>
-            <Text style={H}>{t('upd_hist')}</Text>
-            {d.history.length === 0 ? <Body muted>{t('upd_none')}</Body> : d.history.map((h) => (
-              <Row key={h.id} title={`${h.name} · ${h.version}`} subtitle={`${h.build} · ${(h.at ?? '').slice(0, 16).replace('T', ' ')}${h.status === 'failed' ? ` · ${h.error ?? ''}` : ''}`}
-                trailing={<View style={{ alignItems: 'flex-end', gap: 4 }}><Chip text={t(h.status === 'applied' ? 's_applied' : h.status === 'undone' ? 's_undone' : 's_failed')} kind={h.status === 'applied' ? 'ok' : h.status === 'undone' ? 'default' : 'bad'} />{d.undo_id === h.id ? <Button testID={`undo-${h.id}`} kind="ghost" title={t('upd_undo')} onPress={() => undo(h.id)} /> : null}</View>} />
-            ))}
-            <Body muted>{t('upd_backup_note')}</Body>
-          </Card>
+          <Text accessibilityRole="header" style={[H, { fontSize: 17, marginTop: space.lg }]}>{t('upd_hist')}</Text>
+          {d.history.length === 0 ? <Body muted>{t('upd_none')}</Body> : (
+            <Timeline>
+              {d.history.map((h) => (
+                <TimelineItem key={h.id} testID={`hist-${h.id}`} icon={h.status === 'applied' ? 'check' : h.status === 'undone' ? 'back' : 'shield'} title={`${h.name} · ${h.version}`}
+                  time={(h.at ?? '').slice(0, 16).replace('T', ' ')} detail={`${h.build}${h.status === 'failed' ? ` · ${h.error ?? ''}` : ''}`}
+                  chip={{ text: t(h.status === 'applied' ? 's_applied' : h.status === 'undone' ? 's_undone' : 's_failed'), kind: h.status === 'applied' ? 'ok' : h.status === 'failed' ? 'bad' : undefined }}>
+                  {d.undo_id === h.id ? <Button testID={`undo-${h.id}`} kind="ghost" title={t('upd_undo')} onPress={() => undo(h.id)} /> : null}
+                </TimelineItem>
+              ))}
+            </Timeline>
+          )}
+          <Body muted style={{ fontSize: 14 }}>{t('upd_backup_note')}</Body>
         </>
       )}
     </ScrollView>

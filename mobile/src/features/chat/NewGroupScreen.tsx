@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { t } from '../../i18n';
@@ -61,7 +62,7 @@ export function NewGroupScreen() {
         <SearchBar value={q} onChange={setQ} placeholder={t('grp_search')} />
         {tabs.length > 1 ? <PillRow items={tabs.map((k) => ({ k, label: `${t(`grp_t_${k}`)}${n(k) ? ` · ${n(k)}` : ''}` }))} value={tab} onChange={(k) => setTab(k as typeof tab)} /> : null}
         {tab !== 'staff' ? <Body muted>{t('grp_guest_note')}</Body> : null}
-        {!staff.data ? (staff.loading ? <Loading /> : <Empty text={staff.error ?? t('need_conn')} />) : list.length === 0 ? <Empty text={t('none')} /> : (
+        {!staff.data ? (staff.loading ? <Loading /> : <StatusScreen text={staff.error} onRetry={staff.reload} />) : list.length === 0 ? <Empty text={t('none')} /> : (
           <Group>
             {list.map((p) => (
               <Row key={p.id} testID={`pick-${p.id}`} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={44} />} title={p.name}

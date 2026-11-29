@@ -3,10 +3,21 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, PanResponder, Platform,
 import { Text, TextInput } from './AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t, isRTL } from '../i18n';
+import { BrandLogo } from './BrandLogo';
 import { Icon } from './Icon';
-import { color, radius, shadow, space } from './theme';
+import { color, onAccentWeight, radius, shadow, space } from './theme';
 
 const arabic = () => isRTL();
+
+/**
+ * Big text for forms a person fills in for the foundation (the web's UPDATE-125 add-orphan form and report): questions at 17 pt,
+ * answer boxes 61 pt tall with 22 pt text, buttons 59 pt. Wrap the form in <BigText.Provider value>.
+ */
+export const BigText = React.createContext(false);
+export const BIG = {
+  label: { fontSize: 17, fontWeight: '600' as const, color: color.ink, marginBottom: 8 },
+  input: { minHeight: 61, fontSize: 22, paddingHorizontal: 18, borderRadius: 18 },
+};
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return <SafeAreaView style={[s.screen, style]} edges={['top', 'left', 'right']}>{children}</SafeAreaView>;
@@ -25,13 +36,14 @@ export function Body({ children, muted, style }: { children: React.ReactNode; mu
 
 type BtnKind = 'main' | 'ghost' | 'danger';
 export function Button({ title, onPress, kind = 'main', busy, disabled, testID }: { title: string; onPress: () => void; kind?: BtnKind; busy?: boolean; disabled?: boolean; testID?: string }) {
+  const big = React.useContext(BigText);
   const bg = kind === 'main' ? color.lime : kind === 'danger' ? color.danger : color.card;
-  const fg = kind === 'danger' ? color.white : color.ink;
+  const fg = kind === 'danger' ? color.white : kind === 'main' ? color.onAccent : color.ink;
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       onPress={onPress} disabled={disabled || busy}
-      style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, kind === 'ghost' && s.btnGhost]}>
-      {busy ? <ActivityIndicator color={fg} /> : <Text style={[s.btnText, { color: fg }]}>{title}</Text>}
+      style={({ pressed }) => [s.btn, big && { minHeight: 59, borderRadius: 16 }, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, kind === 'ghost' && s.btnGhost]}>
+      {busy ? <ActivityIndicator color={fg} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.btnText, big && { fontSize: 18 }, { color: fg }, kind === 'main' && { fontWeight: onAccentWeight }]}>{title}</Text>}
     </Pressable>
   );
 }
@@ -46,6 +58,18 @@ export function CircleButton({ icon, onPress, label, dot, badge, testID }: { ico
   );
 }
 
+/** The form's header (the web's wz-brand): the foundation's round logo and its name. */
+export function FormHead() {
+  return (
+    <View accessibilityRole="header" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingBottom: 4 }}>
+      <View style={{ width: 54, height: 54, borderRadius: 27, overflow: 'hidden', backgroundColor: color.white, borderWidth: 1, borderColor: color.line }}>
+        <BrandLogo size={52} />
+      </View>
+      <Text style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '700', color: color.ink }}>{t('brand')}</Text>
+    </View>
+  );
+}
+
 /** Red count pill (99+ above 99), as the PWA's .nbadge. */
 export function CountBadge({ n, style }: { n: number; style?: StyleProp<ViewStyle> }) {
   if (!n) return null;
@@ -53,11 +77,12 @@ export function CountBadge({ n, style }: { n: number; style?: StyleProp<ViewStyl
 }
 
 export function Field({ label, error, ...rest }: { label: string; error?: string } & TextInputProps) {
+  const big = React.useContext(BigText);
   return (
-    <View style={{ marginBottom: space.md }}>
-      <Text style={s.label}>{label}</Text>
+    <View style={{ marginBottom: big ? space.lg : space.md }}>
+      <Text style={big ? BIG.label : s.label}>{label}</Text>
       <TextInput {...rest} accessibilityLabel={label} placeholderTextColor={color.muted}
-        style={[s.input, { textAlign: isRTL() ? 'right' : 'left' }, error ? { borderColor: color.danger } : null]} />
+        style={[s.input, big && BIG.input, big && rest.multiline && { minHeight: 128, paddingTop: 14, textAlignVertical: 'top' }, { textAlign: isRTL() ? 'right' : 'left' }, error ? { borderColor: color.danger } : null]} />
       {error ? <Text style={s.err}>{error}</Text> : null}
     </View>
   );
@@ -93,7 +118,7 @@ export function Chip({ text, kind = 'default', icon, onPress, testID }: { text: 
 
 export function Banner({ text, kind = 'info' }: { text: string; kind?: 'info' | 'bad' }) {
   return (
-    <View accessibilityRole="alert" style={[s.banner, kind === 'bad' && { backgroundColor: '#fde8e8' }]}>
+    <View accessibilityRole="alert" style={[s.banner, { backgroundColor: kind === 'bad' ? '#fde8e8' : color.accentSoft }]}>
       <Text style={[s.bannerText, kind === 'bad' && { color: color.badText }]}>{text}</Text>
     </View>
   );
@@ -103,7 +128,7 @@ export function Avatar({ name, size = 40 }: { name?: string; size?: number }) {
   const ch = (name ?? '?').trim().charAt(0).toUpperCase() || '?';
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: color.ink, fontWeight: '700', fontSize: size * 0.42 }}>{ch}</Text>
+      <Text style={{ color: color.onAccent, fontWeight: '700', fontSize: size * 0.42 }}>{ch}</Text>
     </View>
   );
 }
@@ -196,10 +221,10 @@ const s = StyleSheet.create({
   eye: { position: 'absolute', end: 6, top: 0, bottom: 0, width: 40, alignItems: 'center', justifyContent: 'center' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, minHeight: 32, borderRadius: radius.pill },
   chipText: { fontSize: 13, fontWeight: '600' },
-  banner: { backgroundColor: color.accentSoft, borderRadius: radius.sm, paddingVertical: 10, paddingHorizontal: 14 },
+  banner: { borderRadius: radius.sm, paddingVertical: 10, paddingHorizontal: 14 },
   bannerText: { fontSize: 14, color: color.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, minHeight: 56 },
-  group: { backgroundColor: color.card, borderRadius: radius.md, paddingHorizontal: space.lg, overflow: 'hidden', borderWidth: 1, borderColor: color.cardLine },
+  group: { backgroundColor: color.card, borderRadius: 22, paddingHorizontal: space.lg, overflow: 'hidden', borderWidth: 1, borderColor: color.line },
   sep: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(0,0,0,0.15)' },
   groupHead: { fontSize: 13, fontWeight: '600', color: color.muted, textTransform: 'uppercase', letterSpacing: 0.4, paddingHorizontal: space.lg },
   groupFoot: { fontSize: 13, color: color.muted, paddingHorizontal: space.lg },

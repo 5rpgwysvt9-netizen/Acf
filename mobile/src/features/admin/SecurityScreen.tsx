@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { getLang, locale, t } from '../../i18n';
-import { BarChart, Empty, Loading, PillRow, SelectField } from '../../ui/extra';
+import { BarChart, Loading, PillRow, SelectField } from '../../ui/extra';
 import { Banner, Body, Button, Card, Chip, H1, Row } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
@@ -49,7 +50,7 @@ export function SecurityScreen() {
     reloadAll();
   }
 
-  if (!d) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }}><H1>{t('sc_title')}</H1>{o.loading ? <Loading /> : <Empty text={app.online ? o.error ?? '' : t('need_conn')} />}</ScrollView>;
+  if (!d) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, flexGrow: 1, justifyContent: 'center' }}>{o.loading ? <Loading /> : <StatusScreen text={app.online ? o.error : null} onRetry={o.reload} />}</ScrollView>;
   const st = d.settings;
   const tot = d.totals;
   const c = cf.data;

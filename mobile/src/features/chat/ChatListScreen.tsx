@@ -1,13 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { getLang, isRTL, locale, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { Empty, Loading, PrivateImage, StaleNote } from '../../ui/extra';
 import { Banner, Row, Sheet, Group } from '../../ui/kit';
-import { color, space } from '../../ui/theme';
+import { color, space, onAccentWeight } from '../../ui/theme';
 import { previewOf } from './messages';
 import { filterConvs, lastKind, listTime, unreadTotal, type ListFilter } from './listFormat';
 import { Icon } from '../../ui/Icon';
@@ -43,12 +44,12 @@ export function ChatListScreen() {
         <Text accessibilityRole="header" style={{ fontSize: 34, fontWeight: '800', color: color.ink, letterSpacing: -0.8 }}>{t('chats_title')}</Text>
         {staff ? (
           <Pressable testID="chatPlus" accessibilityRole="button" accessibilityLabel={t('chats_plus')} onPress={() => setMenu(true)} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="plus" size={24} />
+            <Icon name="plus" size={24} tint={color.onAccent} />
           </Pressable>
         ) : null}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#e9eae5', borderRadius: 16, paddingHorizontal: 14, minHeight: 46 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: color.soft, borderRadius: 16, paddingHorizontal: 14, minHeight: 46 }}>
         <Icon name="search" size={18} tint={color.muted} />
         <TextInput testID="chatSearch" value={q} onChangeText={setQ} placeholder={t('chats_search_ph')} placeholderTextColor={color.muted} accessibilityLabel={t('chats_search_ph')} autoCorrect={false} autoCapitalize="none"
           style={{ flex: 1, minHeight: 46, fontSize: 17, color: color.ink, textAlign: rtl ? 'right' : 'left' }} />
@@ -58,14 +59,14 @@ export function ChatListScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist">
         {chips.map((c) => (
           <Pressable key={c.k} testID={`chip-${c.k}`} accessibilityRole="tab" accessibilityState={{ selected: filter === c.k }} onPress={() => setFilter(c.k)}
-            style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: filter === c.k ? color.lime : '#e9eae5', alignItems: 'center', justifyContent: 'center' }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: color.ink }}>{c.label}</Text>
+            style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: filter === c.k ? color.lime : color.soft, alignItems: 'center', justifyContent: 'center' }}>
+            <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: filter === c.k ? onAccentWeight : '600', color: filter === c.k ? color.onAccent : color.ink }}>{c.label}</Text>
           </Pressable>
         ))}
       </ScrollView>
 
       <StaleNote stale={r.stale} />
-      {!r.data ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('chat_offline')} />) : all.length === 0 ? <Empty text={t('chat_guest_none')} /> : shown.length === 0 ? <Empty text={t('chats_no_match')} /> : (
+      {!r.data ? (r.loading ? <Loading /> : <StatusScreen text={r.error ?? t('chat_offline')} onRetry={r.reload} />) : all.length === 0 ? <Empty text={t('chat_guest_none')} /> : shown.length === 0 ? <Empty text={t('chats_no_match')} /> : (
         <View>
           {shown.map((c, i) => {
             const name = c.type === 'general' ? t('chat_general') : c.title;
@@ -90,7 +91,7 @@ export function ChatListScreen() {
                       {mine ? <Icon name="check" size={16} tint={color.muted} /> : null}
                       {kind === 'photo' ? <Icon name="camera" size={16} tint={color.muted} /> : kind === 'voice' ? <Icon name="mic" size={16} tint={color.muted} /> : null}
                       <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, color: color.muted }}>{sender}{preview}</Text>
-                      {hasUnread ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 13, fontWeight: '800', color: color.ink }}>{c.unread! > 99 ? '99+' : c.unread}</Text></View> : null}
+                      {hasUnread ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 13, fontWeight: '800', color: color.onAccent }}>{c.unread! > 99 ? '99+' : c.unread}</Text></View> : null}
                     </View>
                   </View>
                 </Pressable>
@@ -124,10 +125,10 @@ export function PeopleSheet({ existing, onClose, onOpen }: { existing: Conv[]; o
   return (
     <Sheet visible title={t('chat_new')} onClose={onClose}>
       {!people.data ? (people.loading ? <Loading /> : <Empty text={people.error ?? ''} />) : people.data.length === 0 ? <Empty text={t('chat_nolist')} /> : (
-        <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 420 }}>
+        <View>
           <Text style={{ color: color.muted, marginBottom: 4 }}>{t('chat_people')}</Text>
           <Group>{people.data.map((p) => <Row key={p.id} left={<PersonAvatar id={p.id} v={p.avatar} name={p.name} size={40} />} title={p.name} subtitle={`${p.role_label}${p.department ? ` · ${p.department}` : ''}`} onPress={() => void start(p.id)} />)}</Group>
-        </ScrollView>
+        </View>
       )}
       {err ? <Banner kind="bad" text={err} /> : null}
     </Sheet>

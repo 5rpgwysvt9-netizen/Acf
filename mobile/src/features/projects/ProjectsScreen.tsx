@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
-import { getLang, money, t } from '../../i18n';
+import { getLang, money, t, currency } from '../../i18n';
 import { Empty, Loading, StaleNote } from '../../ui/extra';
 import { Banner, Button, Card, Chip, Field, H1, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
@@ -25,7 +26,7 @@ export function ProjectsScreen() {
       <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
         <H1>{t('proj_title')}</H1>
         <StaleNote stale={r.stale} />
-        {!r.data ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('none')} />) : r.data.length === 0 ? <Empty text={t('none')} /> : r.data.map((p) => {
+        {!r.data ? (r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />) : r.data.length === 0 ? <Empty text={t('none')} /> : r.data.map((p) => {
           const done = p.status === 'completed';
           return (
             <Card key={p.id}>
@@ -85,7 +86,7 @@ function AddProject({ onClose, onSaved }: { onClose: () => void; onSaved: () => 
       <Field label={t('f_pname_en')} value={v.name_en} onChangeText={set('name_en')} error={err.name_en} testID="p_name_en" autoCapitalize="words" />
       <Field label={t('f_pname_ar')} value={v.name_ar} onChangeText={set('name_ar')} error={err.name_ar} />
       <Field label={t('f_ploc')} value={v.location} onChangeText={set('location')} error={err.location} />
-      <Field label={`${t('f_pbudget')} (AED)`} value={v.budget} onChangeText={(x) => set('budget')(x.replace(/[^0-9.]/g, ''))} error={err.budget} keyboardType="decimal-pad" />
+      <Field label={`${t('f_pbudget')} (${currency()})`} value={v.budget} onChangeText={(x) => set('budget')(x.replace(/[^0-9.]/g, ''))} error={err.budget} keyboardType="decimal-pad" />
       {msg ? <Banner kind="bad" text={msg} /> : null}
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         <View style={{ flex: 1 }}><Button kind="ghost" title={t('cancel')} onPress={onClose} /></View>

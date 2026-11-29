@@ -1795,5 +1795,11 @@
  "ci_media_photos": "Photos",
  "ci_media_voice": "Voice messages",
  "ci_media_none": "No photos or voice messages here yet.",
- "ci_admin": "Admin"
+ "ci_admin": "Admin",
+ "fp_one": "Choose a file",
+ "fp_many": "Choose files",
+ "fp_none": "No files chosen yet.",
+ "fp_any": "Any file",
+ "ss_offline_s": "Check your connection. What you saved on this phone will be sent when you are back online.",
+ "ss_error_s": "Something went wrong. Try again in a moment."
 }

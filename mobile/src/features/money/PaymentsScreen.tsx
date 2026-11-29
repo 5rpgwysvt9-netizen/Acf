@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { lastMonths } from '../../data/months';
 import { useResource } from '../../data/useResource';
@@ -56,7 +57,7 @@ export function PaymentsScreen() {
         <StatCard value={money(sum(paid), hidden)} label={t('total_paid')} />
         <StatCard value={money(sum(due), hidden)} label={t('total_due')} tone={due.length ? 'warn' : undefined} />
       </View>
-      {!r.data ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('none')} />) : rows.length === 0 ? <Empty text={t('none')} /> : rows.map((x) => {
+      {!r.data ? (r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />) : rows.length === 0 ? <Empty text={t('none')} /> : rows.map((x) => {
         const isPaid = x.status === 'paid';
         return (
           <View key={x.child_id} style={{ backgroundColor: color.card, borderRadius: 18, padding: space.md }}>

@@ -2,11 +2,12 @@ import * as Clipboard from 'expo-clipboard';
 import React, { useState } from 'react';
 import { Alert, ScrollView, Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { t } from '../../i18n';
 import { useNav } from '../../nav/stack';
-import { Empty, Loading, SelectField } from '../../ui/extra';
+import { Loading, SelectField } from '../../ui/extra';
 import { Banner, Body, Button, Card, Chip, Field, H1, PasswordField, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
@@ -32,7 +33,7 @@ export function SystemScreen() {
     <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
       <H1>{t('sys_title')}</H1>
       <Body muted>{t('sys_note')}</Body>
-      {!h ? (health.loading ? <Loading /> : <Empty text={app.online ? health.error ?? '' : t('need_conn')} />) : (
+      {!h ? (health.loading ? <Loading /> : <StatusScreen text={app.online ? health.error : null} onRetry={health.reload} />) : (
         <Card>
           <Text style={H}>{t('sys_health')}</Text>
           <Row title={t('sys_status')} trailing={<Chip text={t(h.status === 'ok' ? 'sys_ok' : 'sys_bad')} kind={h.status === 'ok' ? 'ok' : 'bad'} />} />
@@ -130,7 +131,7 @@ function PresidentSheet({ p, onClose, onDone }: { p: { name: string; email: stri
   }
   return (
     <Sheet visible title={t('pres_change')} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 460 }} keyboardShouldPersistTaps="handled">
+      <View>
         <Field label={t('pres_name')} value={f.name} onChangeText={set('name')} error={errs.name} />
         <Field label={t('pres_email')} value={f.email} onChangeText={set('email')} error={errs.email} autoCapitalize="none" keyboardType="email-address" />
         <Field label={t('pres_pass')} value={f.password} onChangeText={set('password')} error={errs.password} autoCapitalize="none" autoCorrect={false} />
@@ -138,7 +139,7 @@ function PresidentSheet({ p, onClose, onDone }: { p: { name: string; email: stri
         <Body muted>{t('pres_hint')}</Body>
         <PasswordField label={t('pres_confirm')} value={f.confirm} onChangeText={set('confirm')} error={errs.admin_password} testID="pr_confirm" />
         {msg ? <Banner kind="bad" text={msg} /> : null}
-      </ScrollView>
+      </View>
       <Button testID="presGo" title={t('save')} onPress={() => void go()} disabled={!app.online} />
     </Sheet>
   );

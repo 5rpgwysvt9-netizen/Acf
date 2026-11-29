@@ -180,8 +180,10 @@ describe('updates', () => {
     expect(screen.getByText('Fix · 1.2')).toBeTruthy();
     expect(screen.getByTestId('undo-h1')).toBeTruthy();
     mockPick.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///c/p.zip', name: 'p.zip', mimeType: 'application/zip' }] }).mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///c/p.sig', name: 'p.sig' }] });
-    await fireEvent.press(screen.getByText('Patch file (.zip)'));
-    await fireEvent.press(screen.getByText('Signature file (.sig)', { exact: false }));
+    await fireEvent.press(screen.getByTestId('pickZip'));
+    await screen.findByText('p.zip');
+    await fireEvent.press(screen.getByTestId('updMore'));
+    await fireEvent.press(screen.getByTestId('pickSig'));
     await screen.findByText('p.sig');
     await fireEvent.press(screen.getByTestId('updCheck'));
     await screen.findByText('Fix login · 1.3');
@@ -193,12 +195,14 @@ describe('updates', () => {
   it('checking needs both files; the one-file update needs only the zip', async () => {
     setup(ALL);
     await wrap(<UpdatesScreen />);
-    await fireEvent.press(await screen.findByTestId('updCheck'));
+    await fireEvent.press(await screen.findByTestId('updMore'));
+    await fireEvent.press(screen.getByTestId('updCheck'));
     expect(screen.getByText('Choose both files.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('updAuto'));
     expect(screen.getByText('Choose the update file.')).toBeTruthy();
     mockPick.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///c/one.zip', name: 'one.zip' }] });
-    await fireEvent.press(screen.getByText('Patch file (.zip)'));
+    expect(screen.getAllByText('No files chosen yet.').length).toBe(2);
+    await fireEvent.press(screen.getAllByText('Choose a file')[0]);
     await screen.findByText('one.zip');
     await fireEvent.press(screen.getByTestId('updAuto'));
     await screen.findByText('✓ Updated to 1.3.');

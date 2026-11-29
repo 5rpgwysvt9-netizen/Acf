@@ -5,6 +5,7 @@ import { clearSaved, clearTmp, downloadFile, mimeOf, removeFile, type Downloaded
 import { addSaved, clearSavedList, listSaved, removeSavedEntry, type SavedFile } from '../data/saved';
 import * as Updates from 'expo-updates';
 import { initA11y, type A11y } from '../ui/a11y';
+import { applyBrand, cleanBrand, getBrand, pickLang } from '../ui/brand';
 import { unregisterPush } from '../features/notifications/push';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
@@ -81,6 +82,8 @@ function uid() {
   return Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+let brandAt = 0;   // when the branding was last asked for
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [version, setVersion] = useState(0);
@@ -100,15 +103,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const store = await SqliteStore.open();
       const session = new Session(secure, store);
       await session.load();
+      applyBrand(cleanBrand(await store.metaGet('brand')));   // the last branding seen, before anything is drawn (no flash of the old look)
       const lg = await store.metaGet<Lang>('lang');
-      if (lg) setLang(lg);
+      const want = pickLang(lg);   // the person's own choice if that language is on, else the foundation's default
+      if ((lg || want !== getLang()) && setLang(want) && lg !== want) {
+        // the System Admin switched off the language this phone used: the screens flip direction only after a restart (once a minute at most)
+        const last = (await store.metaGet<number>('rtlReload')) ?? 0;
+        if (Date.now() - last > 60e3) { await store.metaSet('lang', want); await store.metaSet('rtlReload', Date.now()); try { await Updates.reloadAsync(); } catch { /* next open */ } }
+      }
       initA11y(await store.metaGet<Partial<A11y>>('a11y'), (a) => { void store.metaSet('a11y', a); });   // accessibility choices belong to this phone and survive sign-out
       const request = createRequest({ base: () => API_BASE, token: () => session.token, deviceToken: () => session.deviceToken, partner: () => session.partner });
       const net = new Connectivity(request);
       const engine = new Engine({ dropFiles: async (files) => { for (const f of files) await FileSystem.deleteAsync(f.uri, { idempotent: true }); }, store, request, getUser: () => session.user, getPartner: () => session.partner || DEFAULT_PARTNER, isOnline: () => net.online, uid });
       ref.current = { store, session, engine, net };
       off.push(engine.onChange(setSync));
-      off.push(net.onChange((v) => { setOnline(v); void engine.emit(); if (v) { void engine.sync(); void refreshMeInternal(); void refreshPartnersInternal(); } }));
+      off.push(net.onChange((v) => { setOnline(v); void engine.emit(); if (v) { void engine.sync(); void refreshMeInternal(); void refreshPartnersInternal(); void refreshBrandInternal(); } }));
       off.push(onLangChange(() => bump()));
       const app = AppState.addEventListener('change', (st) => { if (st === 'active') void engine.sync(); });
       off.push(() => app.remove());
@@ -131,7 +140,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       off.push(net.onChange((v) => { if (v) { void pollUnread(); void pollNotices(); } }));
       const fg = AppState.addEventListener('change', (st) => { if (st === 'active') { void pollUnread(); void pollNotices(); } });
       off.push(() => fg.remove());
-      setTimeout(() => { void pollUnread(); void pollNotices(); void refreshPartnersInternal(); }, 800);
+      setTimeout(() => { void pollUnread(); void pollNotices(); void refreshPartnersInternal(); void refreshBrandInternal(); }, 800);
+      const fgBrand = AppState.addEventListener('change', (st) => { if (st === 'active' && Date.now() - brandAt > 10 * 60e3) void refreshBrandInternal(); });
+      off.push(() => fgBrand.remove());
       net.start();
       off.push(() => net.stop());
       // Make the phone ready for offline work by itself: shortly after opening, when the connection returns and when the app comes to the front,
@@ -159,6 +170,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => { off.forEach((f) => f()); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /** The newest branding (GET public/branding, no sign-in). Kept on the phone; when it changed, every screen is drawn again in the new look. */
+  async function refreshBrandInternal() {
+    const r = ref.current; if (!r?.net.online || !API_BASE) return;
+    brandAt = Date.now();
+    const stop = new AbortController(); const timer = setTimeout(() => stop.abort(), 15000);
+    try {
+      const res = await fetch(`${API_BASE.replace(/\/?$/, '/')}public/branding`, { headers: { Accept: 'application/json' }, signal: stop.signal });
+      if (!res.ok) return;
+      const raw = (await res.json())?.data;
+      const b = cleanBrand(raw); if (!b) return;
+      await r.store.metaSet('brand', raw);
+      if (JSON.stringify(b) !== JSON.stringify(getBrand())) { applyBrand(b); bump(); }
+    } catch { /* offline or an older server: keep the last look */ } finally { clearTimeout(timer); }
+  }
 
   async function refreshMeInternal() {
     const r = ref.current; if (!r?.session.token || !r.net.online) return;

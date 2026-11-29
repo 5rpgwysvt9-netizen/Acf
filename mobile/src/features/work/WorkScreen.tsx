@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
-import { getLang, t } from '../../i18n';
-import { Empty, Loading, PillRow } from '../../ui/extra';
+import { dateOnly, getLang, t } from '../../i18n';
+import { Loading, PillRow } from '../../ui/extra';
 import { Banner, Body, Button, Card, H1, Sheet } from '../../ui/kit';
+import { Timeline, TimelineItem } from '../../ui/Timeline';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { Figures, MonthNav } from '../attendance/parts';
@@ -45,7 +47,7 @@ export function WorkScreen() {
       <View><H1>{t('wk_title')}</H1><Body muted>{t('wk_lead')}</Body></View>
       <PillRow items={['today', 'week', 'month'].map((k) => ({ k, label: t(`wk_${k}`) }))} value={range} onChange={setRange} />
       {range === 'month' ? <MonthNav month={month} onChange={setMonth} lang={lang} /> : null}
-      {!D ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('wk_conn')} />) : (
+      {!D ? (r.loading ? <Loading /> : <StatusScreen text={r.error ?? t('wk_conn')} onRetry={r.reload} />) : (
         <>
           <Figures items={[[t('wk_active_now'), D.totals.active_now], [t('wk_active_today'), D.totals.active_today], [t('wk_idle'), D.totals.idle_clocked_in], [t('wk_actions'), D.totals.actions]]} />
           {D.staff.length === 0 ? <Body muted>{t('wk_none_staff')}</Body> : staff.map((u) => {
@@ -83,7 +85,7 @@ function PersonSheet({ u, range, month, lang, onClose }: { u: Staff; range: stri
   const max = d ? Math.max(8 * 3600, ...d.days.map((x: any) => x.active_seconds)) : 1;
   return (
     <Sheet visible title={d?.user?.name ?? u.name} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }}>
+      <View>
         {!d ? (r.loading ? <Loading /> : <Banner kind="bad" text={r.error ?? t('wk_conn')} />) : (
           <View style={{ gap: space.md }}>
             <Figures items={[[t('wk_active_time'), dur(d.totals.active_seconds)], [t('wk_days'), d.totals.days_active], [t('wk_views'), d.totals.views], [t('wk_did'), d.totals.actions]]} />
@@ -100,12 +102,16 @@ function PersonSheet({ u, range, month, lang, onClose }: { u: Staff; range: stri
               </View>
             ))}
             <Text style={{ fontWeight: '700', color: color.ink }}>{t('wk_recent')}</Text>
-            {d.recent.length === 0 ? <Body muted>{t('wk_none_recent')}</Body> : d.recent.map((x: any, i: number) => (
-              <Text key={i} style={{ color: color.text }}>{lang === 'ar' ? x.text.ar : x.text.en} · {new Date(x.at).toLocaleString(lang === 'ar' ? 'ar' : 'en-GB')}{x.subject ? ` · ${x.subject.label}` : ''}</Text>
-            ))}
+            {d.recent.length === 0 ? <Body muted>{t('wk_none_recent')}</Body> : (
+              <Timeline>
+                {d.recent.map((x: any, i: number) => (
+                  <TimelineItem key={i} icon="pulse" title={lang === 'ar' ? x.text.ar : x.text.en} time={`${dateOnly(x.at)} · ${new Date(x.at).toLocaleTimeString(lang === 'ar' ? 'ar' : 'en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}`} detail={x.subject?.label} />
+                ))}
+              </Timeline>
+            )}
           </View>
         )}
-      </ScrollView>
+      </View>
       <Button kind="ghost" title={t('wk_close')} onPress={onClose} />
     </Sheet>
   );

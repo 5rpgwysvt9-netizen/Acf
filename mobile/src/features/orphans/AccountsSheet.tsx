@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { removeFile } from '../../data/download';
@@ -77,7 +77,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
   }
   return (
     <Sheet visible title={t('oa_title')} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
+      <View>
         <Body muted>{t('oa_note')}</Body>
         {!sum ? (err ? null : <Loading />) : (
           <>
@@ -99,7 +99,7 @@ export function AccountsSheet({ onClose }: { onClose: () => void }) {
             <CredList rows={made} />
           </>
         ) : null}
-      </ScrollView>
+      </View>
     </Sheet>
   );
 }

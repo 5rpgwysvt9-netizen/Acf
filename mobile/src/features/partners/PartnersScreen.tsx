@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { choosePartner, partnerName, type Partner } from '../../data/partners';
 import { useResource } from '../../data/useResource';
 import { locale, t } from '../../i18n';
-import { Empty, Loading } from '../../ui/extra';
+import { Loading } from '../../ui/extra';
 import { Banner, Body, Button, Card, Chip, Field, H1, PasswordField, Sheet } from '../../ui/kit';
 import { pickDocument } from '../../ui/pickers';
+import { FilePick } from '../../ui/FilePick';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { PartnerLogo } from './PartnerLogo';
@@ -24,7 +26,7 @@ export function PartnersScreen() {
   return (
     <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <View><H1>{t('pa_title')}</H1><Body muted>{t('pa_note')}</Body></View>
-      {!list ? (r.loading ? <Loading /> : <Empty text={r.error ?? t('need_conn')} />) : list.map((p) => (
+      {!list ? (r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />) : list.map((p) => (
         <Card key={p.code}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <PartnerLogo code={p.code} name={p.name_en} />
@@ -93,10 +95,8 @@ function ReportFormCard() {
       <Text style={{ fontWeight: '700', color: color.ink }}>{t('rf_title')}</Text>
       <Body muted>{RF.available && RF.current ? t('rf_have', { d: new Date(RF.current.uploaded_at).toLocaleString(locale()), f: RF.current.fields }) : t('rf_none')}</Body>
       <Body muted>{t('rf_on', { o: RF.org_name, c: RF.country })}</Body>
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <View style={{ flex: 1 }}><Button testID="rfUpload" kind={RF.available ? 'ghost' : 'main'} title={t(RF.available ? 'rf_replace' : 'rf_add')} onPress={() => void upload()} /></View>
-        <View style={{ flex: 1 }}><Button kind="ghost" title={t('rf_details')} onPress={() => setOpen(true)} /></View>
-      </View>
+      <FilePick testID="rfUpload" title={t(RF.available ? 'rf_replace' : 'rf_add')} types="application/pdf" file={RF.available && RF.current ? { name: `${t('rf_title')} (PDF)` } : null} onPress={() => void upload()} />
+      <Button kind="ghost" title={t('rf_details')} onPress={() => setOpen(true)} />
       {open ? <DetailsSheet RF={RF} onClose={() => setOpen(false)} onSaved={() => { setOpen(false); toast(t('rf_saved')); r.reload(); }} /> : null}
     </View>
   );

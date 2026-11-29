@@ -113,7 +113,7 @@ export function VoiceRecorder({ onSend, onClose, onError }: { onSend: (r: Record
         )}
       </View>
       {phase === 'rec' ? <Pressable testID="recStop" accessibilityRole="button" accessibilityLabel={t('rm_listen')} onPress={() => void stop()} style={btn}><Icon name="stop" size={20} /></Pressable> : null}
-      <Pressable testID="recSend" accessibilityRole="button" accessibilityLabel={t('rm_rec_send')} onPress={() => void sendNow()} style={[btn, { backgroundColor: color.lime }]}><Icon name="send" size={20} /></Pressable>
+      <Pressable testID="recSend" accessibilityRole="button" accessibilityLabel={t('rm_rec_send')} onPress={() => void sendNow()} style={[btn, { backgroundColor: color.lime }]}><Icon name="send" size={20} tint={color.onAccent} /></Pressable>
     </View>
     </Appear>
   );

@@ -8,7 +8,7 @@ import type { FileRef } from '../../data/types';
 import { getLang, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { BackBar, Loading, SelectField } from '../../ui/extra';
-import { Banner, Body, Button, Card } from '../../ui/kit';
+import { Banner, Body, Button, Card, BigText, FormHead } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { FormFields, groupNote } from './FormFields';
@@ -96,14 +96,16 @@ function Wizard({ id, initial, status: initialStatus }: { id?: number; initial: 
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={title} onBack={() => (step > 0 ? setStep(step - 1) : nav.pop())} />
+      <BigText.Provider value>
       <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Text style={{ color: color.muted }}>{step + 1} / {GROUPS.length}</Text>
+        <FormHead />
+        <Text style={{ color: color.muted, fontSize: 15, fontWeight: '600' }}>{step + 1} / {GROUPS.length}</Text>
         <Card>
-          <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: color.ink, marginBottom: space.md }}>{fieldLabel(group, lang)}</Text>
+          <Text accessibilityRole="header" style={{ fontSize: 24, lineHeight: 31, fontWeight: '700', color: color.ink, marginBottom: space.md }}>{fieldLabel(group, lang)}</Text>
           {edit && step === 0 ? (
             <SelectField label={t('f_status')} value={status} options={STATUSES.map((s) => ({ value: s[0], label: lang === 'ar' ? s[2] : s[1] }))} onChange={setStatus} />
           ) : null}
-          {groupNote(group, lang) ? <Body muted>{groupNote(group, lang)}</Body> : null}
+          {groupNote(group, lang) ? <Body muted style={{ fontSize: 17, lineHeight: 25 }}>{groupNote(group, lang)}</Body> : null}
           <FormFields group={group} values={values} onChange={set} errors={errors} />
           {!edit && step === last ? (
             <View style={{ marginTop: space.sm, gap: space.sm }}>
@@ -121,6 +123,7 @@ function Wizard({ id, initial, status: initialStatus }: { id?: number; initial: 
           </View>
         </View>
       </ScrollView>
+      </BigText.Provider>
       <PhotoPicker visible={picker} onClose={() => setPicker(false)} onUse={(f) => { setPhoto(f); }} />
     </View>
   );

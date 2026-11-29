@@ -1,13 +1,15 @@
 import React, { useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../ui/AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApp } from '../app/runtime';
 import { isRTL, t } from '../i18n';
 import { Banner } from '../ui/kit';
 import { Icon } from '../ui/Icon';
+import { BrandLogo } from '../ui/BrandLogo';
+import { brandLanguages } from '../ui/brand';
 import { PullRefresh } from '../ui/PullRefresh';
-import { color, space } from '../ui/theme';
+import { color, space, onAccentWeight } from '../ui/theme';
 
 const LINE = '#6b6b6b';        // the underline of the fields
 const LABEL = '#8a8d86';        // grey labels and hints, as on the website's sign-in page
@@ -58,7 +60,7 @@ export function LoginScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.xl, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-            <Image source={require('../../assets/logo.jpg')} style={{ width: 52, height: 52 }} resizeMode="contain" accessibilityLabel={t('brand')} />
+            <BrandLogo size={52} />
             <Text style={{ flex: 1, fontSize: 21, fontWeight: '700', color: '#555', textAlign: rtl ? 'right' : 'left' }}>{t('brand')}</Text>
           </View>
 
@@ -73,7 +75,7 @@ export function LoginScreen() {
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} accessibilityLabel={t('remember_me')} onPress={() => setRemember((v) => !v)}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 36 }}>
             <View style={{ width: 28, height: 28, borderRadius: 7, borderWidth: 2.5, borderColor: color.brand, backgroundColor: remember ? color.lime : color.white, alignItems: 'center', justifyContent: 'center' }}>
-              {remember ? <Icon name="check" size={20} /> : null}
+              {remember ? <Icon name="check" size={20} tint={color.onAccent} /> : null}
             </View>
             <Text style={{ fontSize: 19, color: LABEL }}>{t('remember_me')}</Text>
           </Pressable>
@@ -83,12 +85,14 @@ export function LoginScreen() {
           {error ? <View style={{ marginTop: space.lg }}><Banner kind="bad" text={error} /></View> : null}
 
           <View style={{ marginTop: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Pressable testID="loginLang" accessibilityRole="button" accessibilityLabel={t('lang_btn')} hitSlop={12} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')}>
-              <Text style={{ fontSize: 20, fontWeight: '700', color: color.brand }}>{t('lang_btn')}</Text>
-            </Pressable>
+            {brandLanguages().length > 1 ? (
+              <Pressable testID="loginLang" accessibilityRole="button" accessibilityLabel={t('lang_btn')} hitSlop={12} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')}>
+                <Text style={{ fontSize: 20, fontWeight: '700', color: color.brand }}>{t('lang_btn')}</Text>
+              </Pressable>
+            ) : <View />}
             <Pressable testID="loginSubmit" accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} onPress={submit} disabled={busy}
-              style={({ pressed }) => ({ minWidth: 150, minHeight: 56, borderRadius: 8, backgroundColor: '#a3cd50', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
-              <Text style={{ fontSize: 21, fontWeight: '700', color: color.ink }}>{busy ? t('login_busy') : t('signin')}</Text>
+              style={({ pressed }) => ({ minWidth: 150, minHeight: 56, borderRadius: 8, backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
+              <Text numberOfLines={1} style={{ fontSize: 21, fontWeight: onAccentWeight, color: color.onAccent }}>{busy ? t('login_busy') : t('signin')}</Text>
             </Pressable>
           </View>
         </ScrollView>

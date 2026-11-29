@@ -94,7 +94,7 @@ const s = StyleSheet.create({
   total: { fontSize: 40, fontWeight: '800', color: color.ink, letterSpacing: -1, marginTop: 2 },
   all: { minHeight: 44, paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center' },
   allText: { fontSize: 15, fontWeight: '700', color: color.ink },
-  tabs: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: '#f1f1ee', borderRadius: radius.pill, padding: 4, marginTop: space.md },
+  tabs: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: color.fill, borderRadius: radius.pill, padding: 4, marginTop: space.md },
   tab: { minHeight: 44, paddingHorizontal: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: color.white, ...shadow },
   tabText: { fontSize: 16, fontWeight: '600', color: color.muted },

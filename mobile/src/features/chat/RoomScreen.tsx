@@ -27,7 +27,9 @@ import { VoiceRecorder, type Recorded } from './VoiceRecorder';
 import { Appear } from '../../ui/motion';
 
 export const THEMES: Record<string, { bg: string; fg: string }> = {
-  lime: { bg: color.lime, fg: color.ink }, ocean: { bg: '#3b82c4', fg: '#fff' }, sunset: { bg: '#f08a4b', fg: '#1b1208' },
+  /** the foundation's accent (Branding), read when drawn */
+  get lime() { return { bg: color.lime, fg: color.onAccent }; },
+  ocean: { bg: '#3b82c4', fg: '#fff' }, sunset: { bg: '#f08a4b', fg: '#1b1208' },
   rose: { bg: '#e56b8a', fg: '#fff' }, violet: { bg: '#8b6bd6', fg: '#fff' }, graphite: { bg: '#3a3d38', fg: '#fff' },
 };
 const KIND_ICON: Record<string, string> = { child: 'users', application: 'file', project: 'folder', payment: 'wallet', user: 'shield', report: 'file', site: 'globe' };
@@ -229,9 +231,9 @@ export function RoomScreen({ id }: { id: number }) {
         {msgs.length === 0 && pending.length === 0 ? <Text style={{ color: color.muted, textAlign: 'center', padding: space.xl }}>{t('chat_empty')}</Text> : null}
         {runs.map((run) => (
           <View key={run.items[0].id} style={{ gap: 4 }}>
-            {run.day ? <Text testID="dayDivider" style={{ alignSelf: 'center', color: color.text, fontSize: 12, fontWeight: '600', backgroundColor: '#e9eae5', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 8, overflow: 'hidden' }}>{dayDivider(run.items[0].at, nowDate, locale(), { today: t('chat_today'), yesterday: t('chat_yesterday') })}</Text> : null}
+            {run.day ? <Text testID="dayDivider" style={{ alignSelf: 'center', color: color.text, fontSize: 12, fontWeight: '600', backgroundColor: color.soft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 8, overflow: 'hidden' }}>{dayDivider(run.items[0].at, nowDate, locale(), { today: t('chat_today'), yesterday: t('chat_yesterday') })}</Text> : null}
             {run.system ? (
-              <Text testID="systemLine" style={{ alignSelf: 'center', color: color.muted, fontSize: 12, backgroundColor: '#e9eae5', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, textAlign: 'center', overflow: 'hidden', maxWidth: '90%' }}>{run.items[0].body}</Text>
+              <Text testID="systemLine" style={{ alignSelf: 'center', color: color.muted, fontSize: 12, backgroundColor: color.soft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, textAlign: 'center', overflow: 'hidden', maxWidth: '90%' }}>{run.items[0].body}</Text>
             ) : (
               <>
                 {!run.mine && group ? (
@@ -249,12 +251,12 @@ export function RoomScreen({ id }: { id: number }) {
 
       {err ? <View style={{ paddingHorizontal: space.lg }}><Banner kind="bad" text={err} /></View> : null}
       {meta?.read_only ? (
-        <View style={{ padding: space.lg, paddingBottom: Math.max(space.lg, insets.bottom), backgroundColor: '#e9eae5' }}>
+        <View style={{ padding: space.lg, paddingBottom: Math.max(space.lg, insets.bottom), backgroundColor: color.soft }}>
           <Text testID="readOnly" style={{ color: color.muted, textAlign: 'center', fontSize: 14 }}>{t('rm_readonly')}</Text>
         </View>
       ) : recording ? <VoiceRecorder onSend={sendVoice} onClose={() => setRecording(false)} onError={setErr} /> : (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.sm, paddingBottom: Math.max(space.md, insets.bottom) }}>
-          <Pressable testID="attach" accessibilityRole="button" accessibilityLabel={t('chat_attach')} onPress={() => setAttach(true)} style={[round, { backgroundColor: '#e9eae5', borderWidth: 0 }]}><Icon name="plus" size={22} /></Pressable>
+          <Pressable testID="attach" accessibilityRole="button" accessibilityLabel={t('chat_attach')} onPress={() => setAttach(true)} style={[round, { backgroundColor: color.soft, borderWidth: 0 }]}><Icon name="plus" size={22} /></Pressable>
           <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: color.card, borderRadius: 24, borderWidth: 1, borderColor: color.line }}>
             <TextInput testID="message" value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('chat_type')} placeholderTextColor={color.muted} accessibilityLabel={t('chat_type')}
               style={{ flex: 1, minHeight: 44, maxHeight: 130, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: color.ink, textAlign: isRTL() ? 'right' : 'left' }} />
@@ -264,9 +266,9 @@ export function RoomScreen({ id }: { id: number }) {
           </View>
           <Appear key={draft.trim() ? 'send' : 'mic'} rise={0} from={0.6}>
             {draft.trim() ? (
-              <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t('chat_send')} onPress={() => void sendText()} style={[round, { backgroundColor: color.lime, borderWidth: 0 }]}><Icon name="send" size={20} /></Pressable>
+              <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t('chat_send')} onPress={() => void sendText()} style={[round, { backgroundColor: color.lime, borderWidth: 0 }]}><Icon name="send" size={20} tint={color.onAccent} /></Pressable>
             ) : (
-              <Pressable testID="mic" accessibilityRole="button" accessibilityLabel={t('rm_voice')} onPress={() => setRecording(true)} style={[round, { backgroundColor: color.lime, borderWidth: 0 }]}><Icon name="mic" size={20} /></Pressable>
+              <Pressable testID="mic" accessibilityRole="button" accessibilityLabel={t('rm_voice')} onPress={() => setRecording(true)} style={[round, { backgroundColor: color.lime, borderWidth: 0 }]}><Icon name="mic" size={20} tint={color.onAccent} /></Pressable>
             )}
           </Appear>
         </View>

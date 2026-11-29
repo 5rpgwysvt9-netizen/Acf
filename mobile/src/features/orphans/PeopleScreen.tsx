@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { personName, t } from '../../i18n';
@@ -9,7 +10,7 @@ import { BackBar, Empty, Loading, PrivateImage, SearchBar, StaleNote } from '../
 import { Icon } from '../../ui/Icon';
 import { Button, Chip, Row, Sheet } from '../../ui/kit';
 import { PartnerBar } from '../../nav/partnerBar';
-import { color, radius, shadow, space } from '../../ui/theme';
+import { color, radius, shadow, space, onAccentWeight } from '../../ui/theme';
 import { AccountsSheet } from './AccountsSheet';
 import { BatchReports } from '../reports/BatchReports';
 import { filterChildren, type ChildRow, type SortKey } from './form';
@@ -50,7 +51,7 @@ export function PeopleScreen() {
         {app.can('orphans.accounts') ? <Button testID="acctsBtn" kind="ghost" title={t('acc_btn')} onPress={() => setAccts(true)} disabled={!app.online} /> : null}
         <SearchBar value={q} onChange={setQ} placeholder={t('search')} onSort={() => setSheet(true)} active={tab !== 'all' || sort !== 'ref'} />
       </View>
-      {r.loading && !r.data ? <Loading /> : r.error && !r.data ? <Empty text={r.error} /> : (
+      {r.loading && !r.data ? <Loading /> : r.error && !r.data ? <StatusScreen text={r.error} onRetry={r.reload} /> : (
         <FlatList
           refreshControl={<PullRefresh />}
           data={shown}
@@ -71,7 +72,7 @@ export function PeopleScreen() {
         <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: 24, alignItems: 'center' }}>
           <Pressable testID="addOrphan" accessibilityRole="button" onPress={() => nav.push({ name: 'orphanForm' })}
             style={{ flexDirection: 'row', gap: 8, alignItems: 'center', backgroundColor: color.lime, borderRadius: radius.pill, paddingHorizontal: 22, minHeight: 52, ...shadow }}>
-            <Icon name="plus" size={20} /><Text style={{ fontWeight: '700', color: color.ink, fontSize: 16 }}>{t('add_child')}</Text>
+            <Icon name="plus" size={20} tint={color.onAccent} /><Text numberOfLines={1} style={{ fontWeight: onAccentWeight, color: color.onAccent, fontSize: 16 }}>{t('add_child')}</Text>
           </Pressable>
         </View>
       ) : null}

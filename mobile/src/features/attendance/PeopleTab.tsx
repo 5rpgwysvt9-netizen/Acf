@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { t } from '../../i18n';
@@ -72,7 +72,7 @@ function EmployeeSheet({ emp, meta, lang, onClose, onSaved }: { emp: any | null;
   const users = [{ value: '', label: t('pe_nolink') }, ...(meta.users ?? []).map((u: any) => ({ value: String(u.id), label: `${u.name}${u.taken && String(emp?.user_id) !== String(u.id) ? ` (${t('pe_taken')})` : ''}` }))];
   return (
     <Sheet visible title={emp ? (lang === 'ar' && emp.name_ar ? emp.name_ar : emp.name_en) : t('pe_add')} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={{ maxHeight: 520 }}>
+      <View>
         <Field label={t('pe_name_en')} value={v.name_en} onChangeText={set('name_en')} error={err.name_en} testID="e_name_en" />
         <Field label={t('pe_name_ar')} value={v.name_ar} onChangeText={set('name_ar')} error={err.name_ar} />
         <Field label={t('pe_no')} value={v.employee_no} onChangeText={set('employee_no')} error={err.employee_no} />
@@ -101,7 +101,7 @@ function EmployeeSheet({ emp, meta, lang, onClose, onSaved }: { emp: any | null;
         {emp ? <SelectField label={t('pe_status')} value={v.status} options={[{ value: 'active', label: t('pe_active') }, { value: 'ended', label: t('pe_ended') }]} onChange={set('status')} /> : null}
         <Field label={t('pe_notes')} value={v.notes} onChangeText={set('notes')} multiline />
         {emp ? <Button kind="ghost" title={`${t('pe_face')}: ${t('pe_face_set')}`} onPress={() => void face()} /> : null}
-      </ScrollView>
+      </View>
       {msg ? <Banner kind="bad" text={msg} /> : null}
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
         <View style={{ flex: 1 }}><Button kind="ghost" title={t('at_cancel')} onPress={onClose} /></View>

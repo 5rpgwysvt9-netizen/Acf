@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { getLang, locale, t } from '../../i18n';
@@ -35,7 +35,7 @@ export function AddressSheet({ ip, onClose, onBlock, onChanged }: { ip: string; 
   }
   return (
     <Sheet visible title={ip} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }}>
+      <View>
         {!a ? (err ? <Banner kind="bad" text={err} /> : <Loading />) : (
           <View style={{ gap: 4 }}>
             {a.is_me ? <Banner text={t('sc_is_me')} /> : null}
@@ -53,7 +53,7 @@ export function AddressSheet({ ip, onClose, onBlock, onChanged }: { ip: string; 
             {a.events.length ? <><Text style={{ fontWeight: '700', color: color.ink, marginTop: space.sm }}>{t('sc_recent')}</Text>{a.events.map((e: any) => <EventRow key={e.id} e={e} onIp={() => undefined} />)}</> : null}
           </View>
         )}
-      </ScrollView>
+      </View>
       {a?.block?.active ? <Button testID="addrUnblock" title={t('sc_unblock')} onPress={() => void unblock()} /> : a && !a.is_me && !a.cloudflare ? <Button testID="addrBlock" title={t('sc_block_btn')} onPress={() => onBlock(a.ip)} /> : null}
     </Sheet>
   );
@@ -113,12 +113,12 @@ export function AllAddresses({ range, myIp, onClose, onPick }: { range: string; 
   return (
     <Sheet visible title={t('sc_all')} onClose={onClose}>
       <SearchBar value={typed} onChange={setTyped} placeholder="203.0.113 · PH" />
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 440 }}>
+      <View>
         {state === 'loading' && !rows.length ? <Loading /> : rows.length === 0 ? <Body muted>{t('none')}</Body> : rows.map((v) => (
           <Row key={v.ip} title={`${v.ip}${v.ip === myIp ? ` (${t('sc_you')})` : ''}${v.is_blocked ? ` · ${t('sc_is_blocked')}` : ''}`} subtitle={`${countryName(v.country, lang, t('sc_unknown'))} · ${t('sc_req_n', { n: num(v.requests, lang) })}${v.failed ? ` · ${num(v.failed, lang)} ${t('sc_failed').toLowerCase()}` : ''} · ${t('sc_last', { d: when(v.last_at) })}`} onPress={() => onPick(v.ip)} />
         ))}
         {page < last ? <Button kind="ghost" title={t('sc_more')} onPress={() => void load(page + 1, true)} /> : null}
-      </ScrollView>
+      </View>
     </Sheet>
   );
 }
@@ -142,10 +142,10 @@ export function AllEvents({ range, onClose, onIp }: { range: string; onClose: ()
   return (
     <Sheet visible title={t('sc_all_ev')} onClose={onClose}>
       <PillRow items={KINDS.map((k) => ({ k, label: k ? t(`k_ev_${k}`) : t('sc_ev_all') }))} value={kind} onChange={(k) => { setState('loading'); setRows([]); setKind(k); }} />
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 440 }}>
+      <View>
         {state === 'loading' && !rows.length ? <Loading /> : rows.length === 0 ? <Body muted>{t('none')}</Body> : rows.map((e) => <EventRow key={e.id} e={e} onIp={onIp} />)}
         {page < last ? <Button kind="ghost" title={t('sc_more')} onPress={() => void load(page + 1, true)} /> : null}
-      </ScrollView>
+      </View>
     </Sheet>
   );
 }

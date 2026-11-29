@@ -6,7 +6,7 @@ import type { Downloaded } from '../../data/download';
 import { getLang, locale, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { BackBar, Loading, PillRow, SelectField } from '../../ui/extra';
-import { Banner, Body, Button, Card, Chip, Field } from '../../ui/kit';
+import { Banner, Body, Button, Card, Chip, Field, BigText, FormHead } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { CHOICES, codeLetter, counterOf, draftFrom, KINDS, optionLabel, reportBody, reportYears, type Draft, type Kind } from './report';
@@ -84,7 +84,9 @@ export function ReportScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('rp_title')} onBack={nav.pop} />
+<BigText.Provider value>
       <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+        <FormHead />
         <Text style={{ color: color.muted }}>{t('rp_year')}</Text>
         <PillRow items={reportYears().map((y) => ({ k: String(y), label: String(y) }))} value={String(year)} onChange={(k) => { setData(null); setLoadErr(''); setYear(Number(k)); }} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' }}>
@@ -135,6 +137,7 @@ export function ReportScreen({ id }: { id: number }) {
         <Button testID="repPdf" kind="ghost" title={t('rp_pdf')} onPress={() => void makePdf()} disabled={busy || !d.form.available || !app.online} />
         {pdf ? <Card><Text style={{ fontWeight: '700', color: color.ink }}>{pdf.name}</Text><Button testID="openPdf" title={t('fm_open')} onPress={() => void app.openFile(pdf)} /></Card> : null}
       </ScrollView>
+      </BigText.Provider>
     </View>
   );
 }

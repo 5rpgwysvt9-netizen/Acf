@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useApp } from '../../app/runtime';
-import { getLang, t } from '../../i18n';
+import { getLang, t, dateOnly } from '../../i18n';
 import { SelectField } from '../../ui/extra';
 import { Banner, Button, Chip, Field, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
@@ -39,7 +39,7 @@ export function ContractChip({ state, days }: { state: string; days?: number | n
 export function showValue(d: EduField, v: unknown, dyn: Dyn, lang: string): string {
   if (v === null || v === undefined || v === '') return '-';
   if (d.t === 'sel') { const hit = optionsOf(d, dyn, t, t('edu_none_opt'), lang).find((o) => o[0] === String(v)); return hit ? hit[1] : String(v); }
-  if (d.t === 'date') { const x = new Date(`${v}T00:00:00`); return isNaN(x.getTime()) ? String(v) : x.toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
+  if (d.t === 'date') { return dateOnly(String(v)); }
   return String(v);
 }
 

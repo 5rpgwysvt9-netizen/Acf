@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 
 import { useResource } from '../../data/useResource';
-import { getLang, locale, t } from '../../i18n';
+import { dateOnly, getLang, t } from '../../i18n';
 import { Empty, Loading, PillRow, PrivateImage, SearchBar } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, H1, PasswordField, Row, Sheet } from '../../ui/kit';
@@ -55,7 +56,7 @@ export function FilesScreen() {
   return (
     <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
       <H1>{t('fm_title')}</H1>
-      {!d ? (r.loading ? <Loading /> : <Empty text={app.online ? r.error ?? '' : t('fm_offline')} />) : (
+      {!d ? (r.loading ? <Loading /> : <StatusScreen text={app.online ? r.error : t('fm_offline')} onRetry={r.reload} />) : (
         <>
           {!folder && !q && d.total ? (
             <>
@@ -86,7 +87,7 @@ export function FilesScreen() {
 
           {!q ? (d.folders ?? []).map((f) => (
             <Row key={f.id} icon={depth === 0 ? 'box' : 'folder'} title={depthLabel(f.id, f.name, depth)}
-              subtitle={f.count ? `${f.count === 1 ? t('fm_count1') : t('fm_count', { n: f.count })} · ${fileSize(f.size)}${f.at_iso ? ` · ${new Date(f.at_iso).toLocaleDateString(locale())}` : ''}` : t('fm_empty')}
+              subtitle={f.count ? `${f.count === 1 ? t('fm_count1') : t('fm_count', { n: f.count })} · ${fileSize(f.size)}${f.at_iso ? ` · ${dateOnly(f.at_iso)}` : ''}` : t('fm_empty')}
               onPress={() => setFolder(folder ? `${folder}/${f.id}` : f.id)} />
           )) : null}
 
@@ -95,7 +96,7 @@ export function FilesScreen() {
               {f.kind === 'image' ? <PrivateImage path={`files/file?ref=${encodeURIComponent(f.ref)}`} style={{ width: 44, height: 44, borderRadius: 10, overflow: 'hidden' }} /> : <Icon name={KIND_ICON[f.kind] ?? 'file'} size={24} />}
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ fontWeight: '600', color: color.ink }}>{f.name}</Text>
-                <Text style={{ color: color.muted, fontSize: 13 }}>{fileSize(f.size)} · {new Date(f.at).toLocaleDateString(locale())}{f.by ? ` · ${t('fm_by', { n: f.by })}` : ''}</Text>
+                <Text style={{ color: color.muted, fontSize: 13 }}>{fileSize(f.size)} · {dateOnly(f.at)}{f.by ? ` · ${t('fm_by', { n: f.by })}` : ''}</Text>
                 {q && f.where ? <Text style={{ color: color.muted, fontSize: 12 }}>{t('fm_where', { w: f.where })}</Text> : null}
               </View>
             </Pressable>
@@ -121,7 +122,7 @@ function PreviewSheet({ f, onClose }: { f: FileRow; onClose: () => void }) {
   return (
     <Sheet visible title={f.name} onClose={onClose}>
       {f.kind === 'image' ? <PrivateImage path={`files/file?ref=${encodeURIComponent(f.ref)}`} style={{ height: 260, borderRadius: 16, overflow: 'hidden', marginBottom: space.md }} /> : null}
-      <Body muted>{fileSize(f.size)} · {new Date(f.at).toLocaleDateString(locale())}{f.by ? ` · ${t('fm_by', { n: f.by })}` : ''}{f.where ? `\n${t('fm_where', { w: f.where })}` : ''}</Body>
+      <Body muted>{fileSize(f.size)} · {dateOnly(f.at)}{f.by ? ` · ${t('fm_by', { n: f.by })}` : ''}{f.where ? `\n${t('fm_where', { w: f.where })}` : ''}</Body>
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
         <View style={{ flex: 1 }}><Button testID="fileSave" title={t('fm_save')} onPress={() => void save(false)} busy={busy} disabled={!app.online} /></View>
         <View style={{ flex: 1 }}><Button testID="fileOpen" kind="ghost" title={t('fm_open')} onPress={() => void save(true)} disabled={busy || !app.online} /></View>
@@ -153,7 +154,7 @@ function BackupSheet({ onClose }: { onClose: () => void }) {
   }
   return (
     <Sheet visible title={t('fm_bk_title')} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
+      <View>
         <Body muted>{t('fm_bk_sub')}</Body>
         <Text style={{ fontWeight: '700', color: color.ink, marginTop: space.sm }}>{t('fm_bk_what')}</Text>
         <Body>• {t('fm_bk_files')}</Body>
@@ -163,7 +164,7 @@ function BackupSheet({ onClose }: { onClose: () => void }) {
         <PasswordField label={t('fm_bk_pass')} value={pass} onChangeText={setPass} testID="fmPass" />
         {err ? <Banner kind="bad" text={err} /> : <Body muted>{t('fm_bk_pass_hint')}</Body>}
         {prog ? <Text accessibilityLiveRegion="polite" style={{ color: color.muted }}>{prog}</Text> : null}
-      </ScrollView>
+      </View>
       <Button testID="backupGo" title={t('fm_bk_go')} onPress={() => void go()} busy={busy} disabled={!app.online} />
     </Sheet>
   );

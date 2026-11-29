@@ -85,6 +85,17 @@ Applied from Apple's guidance on lists/tables and sheets (the guidelines have no
 - **By design they need a connection** (the same decisions as the website): clock in/out (server clock), work tracker, audit log, accounts, website editor, system, security, updates, creating a group, exporting files, the first sign-in. These say "This needs an internet connection." instead of "nothing saved".
 - **Updates and offline:** an update is downloaded to the phone and used from the phone (the app also contains the version it was built with), so the app opens offline after any update. The proof is `DOWNLOAD_ONLY=1 npx jest -c jest.liveui.config.js offline`: it downloads once as each demo role, cuts the connection and opens every screen.
 
+## Design changes (from the web's DESIGN-CHANGES.md)
+- Tokens as the web's style.css: white page, ink #111111, text #3b3b3b, muted #737373, thin lines, radii 28 / 20 / 14. Grouped lists keep a thin border on white.
+- Branding (System Admin, on the web): the phone reads `GET public/branding` (no sign-in) like the web's boot.js, keeps the last copy and applies it before the first screen. The accent is used exactly as chosen; text and icons on it follow the ink rule (Automatic: white below luminance 0.179, else #121212; or Black / White), regular weight. The foundation name, logo, currency, date format and the languages that are on follow it too (one language on: no language switch). A changed brand redraws the app at once.
+- File choosers are the dashed box (icon tile, "Choose a file", what is allowed, the chosen file under it): Updates and the partner's report form.
+- Buttons never wrap (a long label shrinks a little). Every sheet scrolls as one block (no inner scroll areas).
+- Load errors and "no connection" show the centred status screen: a ring of dots and one line, no title and no button; it tries again by itself every 8 s and when the connection returns.
+- Home: the bento hero card (title, big figure, Add New pill, three grey tiles) and small cards. Updates and the Work activity show as a timeline.
+- The add-orphan form and the orphan report: the foundation's logo and name on top, big questions and answer boxes.
+- Sheets keep Apple's layout (Cancel at the start, title in the middle), as chosen earlier, instead of a close button top-right.
+- Waiting for the server (UPDATE-131 not live yet): one-time codes wording, undo with your own password. Not built yet: the teacher monthly report page (with the locked organisation field), the face-scan screen (with its new hint: the phone uses its own camera for now), attendance day layout, applications three-dots menu, files tree, website editor vertical tabs, breadcrumbs.
+
 ## Not done yet (by phase)
 Biometric unlock, tablet rail, sounds.
 Phase 2/3 gaps: viewing an uploaded document (images/PDF viewer comes with the Files work in Phase 5), orphan sign-in accounts and the report card (Phase 5), the application-link card (needs the website address), Education tile on the partner page (Phase 3), 

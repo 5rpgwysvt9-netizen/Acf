@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
+import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { ChartCard, type ChartSet } from '../../ui/ChartCard';
 import { useResource } from '../../data/useResource';
 import { getLang, money, personName, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { Body, Card, H1, Row } from '../../ui/kit';
-import { Empty, Loading, StaleNote, StatCard } from '../../ui/extra';
+import { Loading, StaleNote } from '../../ui/extra';
+import { Hero, Mini, MiniGrid } from '../../ui/Bento';
 import { color, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
 
@@ -39,7 +41,7 @@ export function DashboardScreen() {
   const d = r.data;
   const hidden = app.user?.preferences?.show_amounts === false;
 
-  if (!d) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }}><H1>{t('n_home')}</H1>{r.loading ? <Loading /> : <Empty text={r.error ?? t('none')} />}</ScrollView>;
+  if (!d) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, flexGrow: 1, justifyContent: 'center' }}>{r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />}</ScrollView>;
 
   const c = d.children;
   const first = String(app.user?.name ?? '').split(' ')[0];
@@ -69,12 +71,23 @@ export function DashboardScreen() {
         </Card>
       ) : null}
 
-      {!pres ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md }}>
-        {c ? <StatCard value={String(c.total)} label={t('dk_total')} onPress={() => nav.openSection('departments')} /> : null}
-        {d.applications ? <StatCard value={String(d.applications.new)} label={t('s_newapps')} tone={d.applications.new ? 'warn' : undefined} onPress={() => nav.openSection('applications')} /> : null}
-        {d.payments ? <StatCard value={money(d.payments.paid_total, hidden)} label={t('fo_finance', { p: d.payments.paid_count, d: d.payments.pending_count })} onPress={() => nav.openSection('payments')} /> : null}
-        {d.projects ? <StatCard value={`${d.projects.active}/${d.projects.total}`} label={t('n_proj')} onPress={() => nav.openSection('projects')} /> : null}
-      </View> : null}
+      {!pres && c ? (
+        <Hero testID="heroOrphans" title={t('h_orphans')} sub={t('h_orphans_sub')} big={String(c.total)}
+          pill={app.can('children.create') ? { label: t('h_add_orphan'), onPress: () => nav.push({ name: 'orphanForm' }), testID: 'heroAdd' } : undefined}
+          tiles={[{ icon: 'users', label: t('t_orphans'), onPress: () => nav.openSection('departments') }]
+            .concat(d.applications ? [{ icon: 'file', label: t('t_apps'), onPress: () => nav.openSection('applications') }] : [])
+            .concat([{ icon: 'search', label: t('t_search'), onPress: () => nav.openSection('departments') }])} />
+      ) : null}
+      {!pres ? (
+        <MiniGrid>
+          {c ? <Mini icon="check" label={t('s_active')} value={String(c.by_status?.active ?? 0)} sub={t('of_n', { n: c.total })} onPress={() => nav.openSection('departments')} /> : null}
+          {c ? <Mini icon="clock" label={t('s_pending')} value={String(c.by_status?.pending ?? 0)} sub={t('of_n', { n: c.total })} onPress={() => nav.openSection('departments')} /> : null}
+          {c ? <Mini icon="shield" label={t('s_verified')} value={String(c.bank_verified)} unit={`/${c.bank_accounts}`} sub={c.bank_accounts ? `${Math.round((c.bank_verified / c.bank_accounts) * 100)}%` : '-'} tone="up" onPress={() => nav.openSection('departments')} /> : null}
+          {d.applications ? <Mini icon="file" label={t('s_newapps')} value={String(d.applications.new)} sub={d.applications.new ? t('need_review') : t('all_clear')} tone={d.applications.new ? 'down' : 'up'} onPress={() => nav.openSection('applications')} /> : null}
+          {d.payments ? <Mini icon="wallet" label={t('n_pay')} value={money(d.payments.paid_total, hidden)} sub={t('fo_finance', { p: d.payments.paid_count, d: d.payments.pending_count })} onPress={() => nav.openSection('payments')} /> : null}
+          {d.projects ? <Mini icon="folder" label={t('n_proj')} value={String(d.projects.active)} unit={`/${d.projects.total}`} sub={t('s_active')} onPress={() => nav.openSection('projects')} /> : null}
+        </MiniGrid>
+      ) : null}
 
       {d.kind !== 'family' ? <HomeCharts d={d} pres={pres} /> : null}
 

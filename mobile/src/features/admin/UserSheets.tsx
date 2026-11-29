@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { t } from '../../i18n';
@@ -92,7 +92,7 @@ export function AddUserSheet({ preset, onClose, onDone }: { preset?: { role?: st
   }
   return (
     <Sheet visible title={t('add_user')} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
+      <View>
         <Text style={{ color: color.muted }}>{step + 1} / {steps.length} · {t(cur)}</Text>
         {cur === 'wz_who' ? (
           <>
@@ -126,7 +126,7 @@ export function AddUserSheet({ preset, onClose, onDone }: { preset?: { role?: st
           </>
         ) : null}
         {msg ? <Banner kind="bad" text={msg} /> : null}
-      </ScrollView>
+      </View>
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
         <View style={{ flex: 1 }}><Button kind="ghost" title={step === 0 ? t('cancel') : t('p_back')} onPress={() => (step === 0 ? onClose() : setStep(step - 1))} /></View>
         <View style={{ flex: 1 }}>{step < steps.length - 1 ? <Button testID="next" title={t('wz_next')} onPress={next} /> : <Button testID="createUser" title={t('wz_create_user')} onPress={create} busy={busy} disabled={!app.online} />}</View>
@@ -166,7 +166,7 @@ export function EditUserSheet({ u, onClose, onDone }: { u: UserRow; onClose: () 
   }
   return (
     <Sheet visible title={t('edit_user')} onClose={onClose}>
-      <ScrollView automaticallyAdjustKeyboardInsets style={{ maxHeight: 520 }} keyboardShouldPersistTaps="handled">
+      <View>
         <Text style={{ fontWeight: '700', color: color.ink, fontSize: 18 }}>{u.name}</Text>
         <Text style={{ color: color.muted, marginBottom: space.sm }}>{u.email}</Text>
         <Field label={t('f_uuser')} value={f.username} onChangeText={set('username') as (v: string) => void} error={errs.username} autoCapitalize="none" autoCorrect={false} testID="e_username" />
@@ -182,7 +182,7 @@ export function EditUserSheet({ u, onClose, onDone }: { u: UserRow; onClose: () 
         <PasswordField label={t('u_confirm')} value={f.confirm} onChangeText={set('confirm') as (v: string) => void} error={errs.confirm_password} testID="e_confirm" />
         <Body muted>{t('u_confirm_hint')}</Body>
         {msg ? <Banner kind="bad" text={msg} /> : null}
-      </ScrollView>
+      </View>
       <Button testID="saveUser" title={t('save_changes')} onPress={save} busy={busy} disabled={!app.online} />
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
         <View style={{ flex: 1 }}><Button testID="resetPass" kind="ghost" title={t('reset_pass')} onPress={() => setPwSheet(true)} /></View>

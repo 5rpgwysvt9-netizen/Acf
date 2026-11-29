@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
-import { t } from '../../i18n';
+import { t, dateOnly } from '../../i18n';
 import { SelectField } from '../../ui/extra';
 import { Banner, Body, Button, Card, Field, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
@@ -19,7 +19,7 @@ export function SetupTab({ data, reload, lang }: { data: any; reload: () => void
   const nm = (x: any) => (lang === 'ar' && x.name_ar ? x.name_ar : x.name_en);
   const empName = (id: number) => { const x = emps.find((e) => e.id === id); return x ? nm(x) : '-'; };
   const samples = emps.some((x) => x.is_sample);
-  const date = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(lang === 'ar' ? 'ar' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = (d: string) => dateOnly(d);
 
   async function call(method: string, path: string, done?: string) {
     try { await app.engine.write(method, path, {}, { online: true }); if (done) toast(t(done)); reload(); } catch (e: any) { toast(e?.offline ? t('at_conn') : e?.message ?? ''); }
