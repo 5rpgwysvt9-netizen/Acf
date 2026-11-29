@@ -157,6 +157,7 @@ export function Shell() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={{ fontWeight: '700', color: color.ink }}>{t('brand')}</Text>
+                  <Text numberOfLines={1} style={{ fontSize: 12, color: color.muted }}>{t('staff')}</Text>
                 </View>
                 <SyncChip state={app.sync} onPress={() => setCurrent('settings')} />
                 <CircleButton icon="bell" label={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))} testID="bell" badge={app.notices} dot={app.sync.failed > 0 || app.sync.expired} />

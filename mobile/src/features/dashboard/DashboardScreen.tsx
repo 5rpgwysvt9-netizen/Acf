@@ -10,6 +10,7 @@ import { useNav } from '../../nav/stack';
 import { Body, Card, H1, Row } from '../../ui/kit';
 import { Loading, StaleNote } from '../../ui/extra';
 import { Hero, Mini, MiniGrid } from '../../ui/Bento';
+import { LineCard, StatRow } from '../../ui/LineCard';
 import { color, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
 
@@ -26,7 +27,7 @@ interface Dash {
   projects?: { active: number; total: number };
   family?: { children: number };
   attendance?: { clocked_in: number; total: number; week: { date: string; present: number; late: number }[] };
-  work?: { active_today: number; top?: { name: string; seconds: number; actions: number }[] };
+  work?: { active_now?: number; staff?: number; active_today: number; top?: { name: string; seconds: number; actions: number }[] };
   security?: { active_users: number; by_role: Record<string, number> };
   education?: { teachers: number; madrasa: number; markaz: number; contracts: { active: number; ending_soon: number; expired: number; none: number } };
 }
@@ -89,7 +90,22 @@ export function DashboardScreen() {
         </MiniGrid>
       ) : null}
 
+      {pres && d.attendance ? (
+        <LineCard title={t('ch_att_title')} sub={t('bn_hero_sub')} openLabel={t('d_open_att')} onOpen={() => nav.openSection('attendance')}
+          big={String(d.attendance.clocked_in)} unit={`/ ${d.attendance.week.length}`} pill={t('bn_clocked')}
+          points={d.attendance.week.map((w) => [new Date(+w.date.slice(0, 4), +w.date.slice(5, 7) - 1, +w.date.slice(8, 10), 12).toLocaleDateString(getLang() === 'ar' ? 'ar' : 'en-GB', { weekday: 'short' }), w.present] as [string, number])} />
+      ) : null}
+
       {d.kind !== 'family' ? <HomeCharts d={d} pres={pres} /> : null}
+
+      {pres ? (
+        <View style={{ gap: space.md }}>
+          {d.work ? <StatRow testID="rowStaff" icon="pulse" label={t('bn_staff_now')} value={String(d.work.active_now ?? 0)} sub={d.work.staff ? t('of_n', { n: d.work.staff }) : undefined} onPress={() => nav.openSection('work')} /> : null}
+          {c ? <StatRow testID="rowOrph" icon="users" label={t('bn_orph')} value={String(c.total)} onPress={() => nav.push({ name: 'people' })} /> : null}
+          {d.education ? <StatRow testID="rowTeach" icon="book" label={t('bn_teach')} value={String(d.education.teachers)} onPress={() => nav.push({ name: 'education' })} /> : null}
+          {d.projects ? <StatRow testID="rowProj" icon="folder" label={t('n_proj')} value={String(d.projects.total)} sub={t('bn_inprog', { n: d.projects.active })} onPress={() => nav.openSection('projects')} /> : null}
+        </View>
+      ) : null}
 
       {!pres && c ? (
         <Card>
@@ -116,7 +132,7 @@ function HomeCharts({ d, pres }: { d: Dash; pres: boolean }) {
   const day = (iso: string) => { const p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12).toLocaleDateString(getLang() === 'ar' ? 'ar' : 'en-GB', { weekday: 'short' }); };
   const first = (n: string) => String(n).split(' ')[0];
   const cards: React.ReactNode[] = [];
-  if (d.attendance) {
+  if (d.attendance && !pres) {
     const a = d.attendance;
     cards.push(<ChartCard key="att" title={t('ch_att_title')} total={a.clocked_in} onAll={() => nav.openSection('attendance')} sets={[
       { label: t('d_att_present'), bars: a.week.map((w) => [day(w.date), w.present] as [string, number]) },

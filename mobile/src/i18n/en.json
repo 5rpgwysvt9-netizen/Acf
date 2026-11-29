@@ -1801,5 +1801,11 @@
  "fp_none": "No files chosen yet.",
  "fp_any": "Any file",
  "ss_offline_s": "Check your connection. What you saved on this phone will be sent when you are back online.",
- "ss_error_s": "Something went wrong. Try again in a moment."
+ "ss_error_s": "Something went wrong. Try again in a moment.",
+ "bn_hero_sub": "Who clocked in each day this week, so you can see the pattern at a glance.",
+ "bn_staff_now": "Staff active now",
+ "bn_orph": "Orphans in care",
+ "bn_teach": "Teachers",
+ "bn_clocked": "Clocked in",
+ "bn_inprog": "{n} in progress"
 }

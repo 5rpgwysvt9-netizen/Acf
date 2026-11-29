@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { t } from '../i18n';
+import { mix } from './brand';
 import { niceTop } from './chartMath';
 import { color, radius, shadow, space } from './theme';
 
@@ -13,11 +14,11 @@ const fmt = (n: number) => Number(n || 0).toLocaleString('en-US');
 
 /** One bar, drawn rounded; the chosen bar has the lime gradient, the others are pale grey. */
 function Bar({ h, on }: { h: number; on: boolean }) {
-  if (!on) return <View style={{ width: '100%', maxWidth: 44, height: h, borderRadius: 16, backgroundColor: '#eeeeea' }} />;
+  if (!on) return <View style={{ width: '100%', maxWidth: 44, height: h, borderRadius: 16, backgroundColor: mix(color.lime, '#ffffff', 0.78) }} />;
   return (
     <View style={{ width: '100%', maxWidth: 44, height: h }}>
       <Svg width="100%" height={h}>
-        <Defs><LinearGradient id="g" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor="#c8ea78" /><Stop offset="1" stopColor="#9ccc3a" /></LinearGradient></Defs>
+        <Defs><LinearGradient id="g" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={color.lime} /><Stop offset="1" stopColor={mix(color.lime, '#000000', 0.42)} /></LinearGradient></Defs>
         <Rect x="0" y="0" width="100%" height={h} rx="16" ry="16" fill="url(#g)" />
       </Svg>
     </View>
