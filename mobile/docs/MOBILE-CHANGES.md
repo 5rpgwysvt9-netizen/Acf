@@ -64,9 +64,9 @@ Only known fields with sane values are used. Anything else falls back to the bui
 | `ink` (`auto`, `dark`, `light`) | Text and icons on accent buttons. Automatic: relative luminance below **0.179** gives white, otherwise `#121212`. `dark` is `#121212`, `light` is `#ffffff`. |
 | `name_en`, `name_ar` | The foundation name (top bar, sign-in, form headers). |
 | `logo` | The foundation logo (top bar, sign-in, form headers). A full address, or a path on the server. Anything else is ignored. |
-| `currency` (3 capital letters) | Every amount (`PHP 1,234`). AED is used only until the server sends a currency. |
+| `currency` (3 capital letters) | Every amount (`PHP 1,234`). Hidden amounts show the currency and dots (`PHP ••••`); the web shows only `••••`. AED is used only until the server sends a currency. Attendance pay keeps the currency the server sends with it. |
 | `date_format` (`short`, `long`, `numeric`) | Dates: 3 Nov 2026, 3 November 2026, 03/11/2026. |
-| `languages`, `default_lang` | Only switched-on languages are offered. With one language on, the language buttons disappear (top bar, sign-in, Settings). With no own choice, the default language is used. |
+| `languages`, `default_lang` | Only switched-on languages are offered. With one language on, the language buttons disappear (top bar, sign-in, Settings). With no own choice, the default language is used. A new default is used from the next open, never in the middle of work. If the System Admin switches off the language a phone was using, that phone changes to a switched-on language at its next open and restarts once to turn the screens the right way (at most once a minute, so it can never loop). |
 | `bar`, `favicon`, `icon`, `app_name` | Read but not used on the phone (they belong to the browser and the home-screen icon of the web app). |
 
 ### 3.3 Derived colours
@@ -113,7 +113,9 @@ Sheets keep Apple's layout (Cancel at the start, title in the middle, pull down 
 | Sign-in | Branding logo and name; Sign in button in the accent with `onAccent` text; the "remember me" tick on the accent; language link hidden when only one language is on. |
 | Top bar | Branding logo and name; language button hidden when only one language is on. |
 | Settings | Language row hidden when only one language is on. |
-| Chat | "+" button, selected filter chip, unread count, send and mic buttons: `onAccent` text and icons. The "lime" chat theme follows the accent. |
+| Chat | "+" button, selected filter chip, unread count, send and mic buttons (also in the voice recorder): `onAccent` text and icons. The "lime" chat theme follows the accent. The chat's grey-green fills (search, chips, day dividers, system lines, composer bar) are now neutral grey. |
+| Letter circles | A person's initial in a circle, and an orphan photo's placeholder, are on the accent with `onAccent` text. |
+| Chart cards | The data-set switch under each chart is on neutral grey (was grey-green). |
 | Orphans list | "Add orphan" button: `onAccent` text and icon, regular weight. |
 | Projects | Budget label shows the foundation's currency. |
 | Status screens on | Payments, Reports, Projects, System, Files, Notifications, Chats, New group, Orphans, Applications, Family, Partners, Work, Updates, Security, Website, Home. |
@@ -139,6 +141,11 @@ New icon: `upload` (the web's file chooser arrow).
 ---
 
 ## 7. Decisions made, and what is not done
+
+### 7.0 For the web chat
+- **CSV of payments:** the web names the amount column `amount_` plus its fixed `A.CUR` (AED), not the Branding currency. The phone does the same, to match. If the currency is PHP, both should use the Branding currency; change the web first, then the phone (`src/features/money/ReportsScreen.tsx`, `paymentsCsv(rows, currency())`).
+- **Hidden amounts:** the web shows `••••`, the phone `PHP ••••`. Say which one you want.
+- **Branding call the phone relies on:** `GET public/branding`, answer `{ "data": { name_en, name_ar, app_name, accent, bar, ink, languages, default_lang, currency, date_format, logo, favicon, icon } }`. If a field is renamed, tell the phone side.
 
 ### 7.1 Open questions of DESIGN-CHANGES, as decided for the phone
 1. **Button text weight:** regular (400), the same as the live web's CSS today. The document says "light"; change `onAccentWeight` in `theme.ts` if light or bold is wanted.
@@ -218,3 +225,7 @@ New tests cover: the ink rule (light and dark colours, Black and White choices),
 | `src/app/runtime.tsx` | loads the saved branding before the first screen, fetches the newest |
 | `src/features/**` | the screens in section 5 |
 | `__tests__/brand.test.ts`, `__tests__/design.test.tsx` | the new tests |
+| `__tests__/admin-system.test.tsx` | Updates tests changed for the new choosers |
+| `src/ui/iconData.ts` | the new `upload` icon |
+| `README.md` | a short "Design changes" section |
+| `docs/MOBILE-CHANGES.md` | this file |
