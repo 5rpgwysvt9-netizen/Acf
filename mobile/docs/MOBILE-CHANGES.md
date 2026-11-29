@@ -1,0 +1,220 @@
+# Mobile app changes: handoff
+
+Project: Al Insania Charity Foundation staff app for iPhone and Android (`mobile/`, Expo SDK 58, React Native, TypeScript). One codebase for both phones.
+Branch: `claude/hello-sbdcd3`. This patch is commit `80f9332` (29 Nov 2026). It applies the web's `DESIGN-CHANGES.md` to the phone app.
+
+Section 1 to 8 describe this patch. Section 9 lists every earlier mobile patch in short.
+
+---
+
+## 1. Published
+
+| Phone | Branch | Update group (use this one) |
+|---|---|---|
+| iPhone, Expo Go | `go` | `14631bad-1c28-4585-8d81-fd8446e79d87` |
+| Android app (APK) | `preview` | `3cd557fa-f0f3-4688-abd7-04df7aa50e1e` |
+
+- iPhone link: `exp://u.expo.dev/e65bb069-1b40-43c8-a0a6-7224487a79a4/group/14631bad-1c28-4585-8d81-fd8446e79d87`
+- Android: the app checks for updates when it opens and uses the new version on the next open. No new APK is needed.
+- Each branch has a separate iOS and Android group. Always give the iOS group for the iPhone.
+
+---
+
+## 2. Base design (tokens)
+
+File: `src/ui/theme.ts`. Values copied from the web's `style.css` (DESIGN-CHANGES section 1).
+
+| Token | Before | Now | Use |
+|---|---|---|---|
+| `bg` | `#f2f3ef` (grey-green) | `#ffffff` | page background |
+| `ink` | `#121212` | `#111111` | headings, main text |
+| `text` | `#2c2c2c` | `#3b3b3b` | body text |
+| `muted` | `#666a62` | `#737373` | secondary text, hints |
+| `line` | `rgba(0,0,0,.06)` | `rgba(0,0,0,.08)` | borders, dividers |
+| `cardLine` | `rgba(0,0,0,.04)` | `rgba(0,0,0,.035)` | card edge |
+| `fill` | `#f3f3f0` | `#f1f1f1` | grey fills, tiles |
+| `soft` | (new) | `#ebebeb` | chat search, chips, composer bar |
+| `onAccent` | (new) | set by branding | text and icons on accent buttons |
+| radius lg / md / sm | 24 / 18 / 14 | 28 / 20 / 14 | cards / inputs / small items |
+| shadow | green tint | `0 10px 30px rgba(0,0,0,.06)` | cards |
+
+- Grouped lists (Settings, profile, every `Group`) now have a thin `line` border, so they stay visible on the white page (as the web's `.ios-group`).
+- The old grey-green `#e9eae5` in chat is replaced by the neutral `soft` grey.
+- Rule: the accent colours (`lime`, `lime2`, `accentSoft`, `brand`, `onAccent`) are read while drawing. They are never put inside `StyleSheet.create`, so a new branding colour reaches every screen.
+
+---
+
+## 3. Branding from the server (DESIGN-CHANGES section 2)
+
+New file: `src/ui/brand.ts`. Start-up and refresh: `src/app/runtime.tsx`.
+
+### 3.1 Where it comes from
+- `GET public/branding`, no sign-in, the same call the web's `boot.js` makes.
+- The last copy is kept on the phone and applied **before the first screen is drawn** (no flash of the old colour).
+- The newest copy is fetched at start, when the connection returns, and when the app comes back to the front (at most every 10 minutes).
+- When it changed, every screen is drawn again at once.
+- An older server without this call, or no connection: the last look stays. The built-in look is used if nothing was ever saved.
+
+### 3.2 What the phone takes from it
+Only known fields with sane values are used. Anything else falls back to the built-in look.
+
+| Field | Phone behaviour |
+|---|---|
+| `accent` (`#rrggbb`) | The accent everywhere: main buttons, selected chips, switches, progress bars, chart bars, chat send and mic, unread count. **Used exactly as chosen, never darkened.** |
+| `ink` (`auto`, `dark`, `light`) | Text and icons on accent buttons. Automatic: relative luminance below **0.179** gives white, otherwise `#121212`. `dark` is `#121212`, `light` is `#ffffff`. |
+| `name_en`, `name_ar` | The foundation name (top bar, sign-in, form headers). |
+| `logo` | The foundation logo (top bar, sign-in, form headers). A full address, or a path on the server. Anything else is ignored. |
+| `currency` (3 capital letters) | Every amount (`PHP 1,234`). AED is used only until the server sends a currency. |
+| `date_format` (`short`, `long`, `numeric`) | Dates: 3 Nov 2026, 3 November 2026, 03/11/2026. |
+| `languages`, `default_lang` | Only switched-on languages are offered. With one language on, the language buttons disappear (top bar, sign-in, Settings). With no own choice, the default language is used. |
+| `bar`, `favicon`, `icon`, `app_name` | Read but not used on the phone (they belong to the browser and the home-screen icon of the web app). |
+
+### 3.3 Derived colours
+- `lime2` (light bars): the accent mixed 45% with white (web `--lime2`).
+- `accentSoft` (soft tints, banners): the accent mixed 82% with white.
+- `brand` (small text and ticks on white: links, check marks, Cancel, "Applied"): the accent darkened from 42% until it reads at **4.5 : 1** on white. This is only for small text; the accent itself is never darkened.
+- With the built-in lime `#9acd32`, the old values are kept exactly.
+
+### 3.4 Live values on 29 Nov 2026
+The live server sends accent `#e6ea1c` (yellow), ink `auto`, currency `PHP`, date format `short`, both languages. So the app turned yellow, and amounts show **PHP** instead of AED. Change these in **Branding and settings** on the web if they are not intended.
+
+---
+
+## 4. Components
+
+| Component | File | What it is | Used on |
+|---|---|---|---|
+| Buttons | `src/ui/kit.tsx` | Main button: accent background, `onAccent` text, **regular weight (400)**, never two lines (a long label shrinks to 80% first). Outline and danger buttons also stay on one line. | everywhere |
+| File chooser | `src/ui/FilePick.tsx` | The web's dashed box (`ufb-pick`): dashed border, radius 18, grey icon tile `#f1f1f2` with an upload icon, bold "Choose a file", what is allowed ("ZIP", "images, PDF"), and under the box the chosen file with its size, or "No files chosen yet." After a choice the border turns solid in the accent. | Updates (zip and signature), partner report form |
+| Status screen | `src/ui/StatusScreen.tsx` | The web's centred status screen: an animated ring of dots and one line, **no title and no button**. It tries again by itself every 8 seconds and when the connection returns. Red ring of strokes for "could not load", amber ring of dots for "no connection". Stands still when Reduce motion is on. | load errors and offline states on 17 screens (see section 5) |
+| Timeline | `src/ui/Timeline.tsx` | The web's activity timeline (`.al`): one white box, a small round icon per item, a thin line joining them, title, time, detail, a chip (Applied / Undone / Failed) and an action. | Updates history, Work activity |
+| Hero card | `src/ui/Bento.tsx` | The web's `mo-hero`: title, line under it, big figure with a small unit, a grey "Add New" pill, up to three grey tiles. | Home |
+| Mini card | `src/ui/Bento.tsx` | The web's `mo-mini`: icon and label, value, one-line note (red when something needs a look). Two per row. | Home |
+| Form header | `src/ui/kit.tsx` (`FormHead`) | The foundation's round logo and name on top of a form (web `wz-brand`). | add-orphan form, orphan report |
+| Big text | `src/ui/kit.tsx` (`BigText`) | Forms filled in for the foundation: questions 17 pt, answer boxes 61 pt tall with 22 pt text, long answers 128 pt, buttons 59 pt. Covers text fields, choice fields and date fields. | add-orphan form, orphan report |
+| Logo | `src/ui/BrandLogo.tsx` | The branding logo, else the built-in one. | top bar, sign-in, form header |
+| Sheets | `src/ui/kit.tsx` | **One scrolling area per sheet.** The inner scroll boxes with a fixed height were removed from 15 sheets, so long lists are no longer clipped. | all sheets |
+
+Sheets keep Apple's layout (Cancel at the start, title in the middle, pull down to close), which was chosen earlier for the app, instead of the web's close button at the top right.
+
+---
+
+## 5. Screens
+
+| Screen | Change |
+|---|---|
+| Home (office roles) | Hero card "Orphans" (count, Add New, tiles Latest orphans / Applications / Search) and mini cards: Active, Pending, Bank verified, New applications ("to review" in red), Payments, Projects. Chart cards stay below. |
+| Home, Security, Website (not loaded) | Only the centred status screen, no page title. |
+| Updates | Build and key as two small facts; dashed chooser for the zip; "Upload and update"; a fold-out "Signature file" with its own chooser and "Check first"; history as a timeline with the Undo button inside the item. Undo still asks "Put the previous version back?" (as the live web today). |
+| Partners | The report form upload is the dashed chooser. |
+| Work | Recent activity is a timeline (time in the foundation's date format and a 12-hour clock). |
+| Add orphan | Logo and name on top, step counter, step title 24 pt, big questions and answers, big buttons. |
+| Orphan report | Logo and name on top, big questions and answers. |
+| Sign-in | Branding logo and name; Sign in button in the accent with `onAccent` text; the "remember me" tick on the accent; language link hidden when only one language is on. |
+| Top bar | Branding logo and name; language button hidden when only one language is on. |
+| Settings | Language row hidden when only one language is on. |
+| Chat | "+" button, selected filter chip, unread count, send and mic buttons: `onAccent` text and icons. The "lime" chat theme follows the accent. |
+| Orphans list | "Add orphan" button: `onAccent` text and icon, regular weight. |
+| Projects | Budget label shows the foundation's currency. |
+| Status screens on | Payments, Reports, Projects, System, Files, Notifications, Chats, New group, Orphans, Applications, Family, Partners, Work, Updates, Security, Website, Home. |
+| Dates in the branding format | date fields, audit days, education dates, teacher contracts, files, signed-in devices, attendance holidays, work activity. |
+
+---
+
+## 6. Text (English and Arabic)
+
+New strings, each in `en.json` and `ar.json`:
+
+| Key | English | Arabic |
+|---|---|---|
+| `fp_one` | Choose a file | اختر ملفًا |
+| `fp_many` | Choose files | اختر ملفات |
+| `fp_none` | No files chosen yet. | لم تُختر ملفات بعد. |
+| `fp_any` | Any file | أي ملف |
+| `ss_offline_s` | Check your connection. What you saved on this phone will be sent when you are back online. | تحقّق من اتصالك. ما حفظته على هذا الهاتف سيُرسل عند عودة الاتصال. |
+| `ss_error_s` | Something went wrong. Try again in a moment. | حدث خطأ ما. حاول مرة أخرى بعد قليل. |
+
+New icon: `upload` (the web's file chooser arrow).
+
+---
+
+## 7. Decisions made, and what is not done
+
+### 7.1 Open questions of DESIGN-CHANGES, as decided for the phone
+1. **Button text weight:** regular (400), the same as the live web's CSS today. The document says "light"; change `onAccentWeight` in `theme.ts` if light or bold is wanted.
+2. **Contrast warning:** not in the app. It belongs on the web's Branding screen, where the colour is chosen.
+3. **Dark mode:** the app has no dark mode; it stays light.
+
+### 7.2 Waiting for the server (UPDATE-131 is not live yet)
+- One-time codes wording (accounts, orphan accounts, teacher accounts, single reset).
+- Undo asking for the person's own password ("Type your own password to confirm"). The live server does not check a password yet, so the phone still asks "Put the previous version back?".
+
+### 7.3 Not built yet on the phone (new pages, not only design)
+- Teacher monthly report page (`edu-report` on the web), with the organisation field locked to "الفلبين - مؤسسة الإنسانية الخيرية".
+- Face-scan screen with the circle and its hint. The phone clocks in with the phone's own camera for now, so the new "Keep your face in the circle" hint is not shown.
+- Attendance new day layout and "Add time" with HR approval.
+- Applications inbox with the three-dots menu.
+- Files as an expandable folder tree.
+- Website editor with vertical tabs.
+- Breadcrumbs on orphan and teacher profile bars.
+- Gradient file bar on Updates (the live page shows the dashed chooser; the bar was not found in its current code).
+
+---
+
+## 8. Tests and checks
+
+| Check | Result |
+|---|---|
+| Type check (`tsc`) | passed |
+| Lint (`eslint`, no warnings allowed) | passed |
+| Unit tests (Jest) | 40 suites, **336 tests passed** (16 new: `brand.test.ts`, `design.test.tsx`; Updates tests changed for the new choosers) |
+| Every screen for 10 demo roles, every button pressed (demo server, fictional data) | **10 passed** |
+| Offline: download, then no network, every screen for 10 roles | **10 passed**; online-only screens say they need a connection, none crash or show nothing |
+| Look | Checked at 390 px wide, 2× density, in the built-in lime, the live yellow and a dark blue accent (white text on dark blue). Browser preview, not a real phone. |
+
+New tests cover: the ink rule (light and dark colours, Black and White choices), unsafe branding values ignored, the accent reaching buttons, readable small text for any accent, language choice, currency and date format, logo address, the file chooser (dashed, then solid with the file name), buttons on one line with regular weight, big text and the form header, the status screen (no button, retries every 8 s, not while offline), hero and mini cards, the timeline.
+
+---
+
+## 9. All mobile patches so far (short)
+
+| Date | Commit | What changed |
+|---|---|---|
+| 29 Nov 2026 | `80f9332` | **This patch:** web design changes (sections 2 to 8). |
+| 25 Nov 2026 | `774ed41` | Chat redesign: chat list (search, All / Unread / Groups, times, ticks, unread), chat screen (day dividers, sender names, system lines, copy, read-only line), group info (Members / Media / Settings), photo viewer. Status, calls and export shown greyed "coming soon". |
+| 25 Nov 2026 | `b48f942` | Offline readiness: smart "Download for offline" by role, automatic background run, saved copies for applications, education, notices, partners and chat info. |
+| 25 Nov 2026 | `ed57546` | Says how updates apply: checked on open, used on the next open. |
+| 25 Nov 2026 | `c8c5045` | Orphan profile: edit one field at a time (tap, edit, Cancel / Save). |
+| 25 Nov 2026 | `2bb2172` | Accessibility settings: text size, bold text, high contrast text, reduce motion. |
+| 25 Nov 2026 | `5da05a9`, `5aab665`, `e3281ee` | Partner logos: logo-only partner bar, no logo in the partner page header, logos in Departments and the chooser. |
+| 25 Nov 2026 | `0b6d9a2` | Settings copied from the website. |
+| 25 Nov 2026 | `ae9c1fb`, `e6accbf` | Chart cards on every role's home; President home like the website; chat animation. |
+| 25 Nov 2026 | `472bd3d`, `38c4f4b` | Lists and sheets in Apple's style (grouped lists, Cancel, pull down to close). |
+| 25 Nov 2026 | `81040a3` | Profile photos beside people; change or remove your own photo. |
+| 25 Nov 2026 | `aaaaa05` | Sign-in screen like the website. |
+| 24 Nov 2026 | `d3a5be5`, `0b0db70`, `a2f8143` | Automatic updates (EAS Update) with a version check, so an update never reaches a phone build that cannot run it. |
+| 24 Nov 2026 | `2ff5927` | Review fixes: voice messages, iPhone keyboard, pull to refresh, swipe back, date pickers. |
+| 24 Nov 2026 | `afe23e7` | Phase 7: notifications, links from notifications, push (phone side), accessibility pass, release material. |
+| 24 Nov 2026 | `63fde2f`, `d982222`, `f723551` | Phase 6: Website editor, System, Security, Updates, Accounts, Getting started. |
+| 24 Nov 2026 | `53dbd6a` | Phase 5: orphan report (PDF, batch ZIP), Files and backup, document viewer, orphan accounts. |
+| 24 Nov 2026 | `0abb125` | Phase 4: chat with groups, photos, voice notes, cards, and sending while offline. |
+| earlier | | Phases 0 to 3: sign-in, offline engine, Aytam (orphans, applications, family), payments, projects, reports, audit, partners, work, attendance, education. |
+
+---
+
+## 10. Files of this patch
+
+| File | What it does |
+|---|---|
+| `src/ui/brand.ts` | reads, checks and applies the branding; ink rule; text tint; language choice; logo address |
+| `src/ui/theme.ts` | the tokens (section 2) |
+| `src/ui/kit.tsx` | buttons, fields, big text, form header, grouped list border |
+| `src/ui/FilePick.tsx` | the dashed file chooser |
+| `src/ui/StatusScreen.tsx` | the centred status screen and the dot ring |
+| `src/ui/Timeline.tsx` | the timeline |
+| `src/ui/Bento.tsx` | hero and mini cards |
+| `src/ui/BrandLogo.tsx` | the branding logo |
+| `src/i18n/index.ts` | foundation name, currency and date format from branding |
+| `src/app/runtime.tsx` | loads the saved branding before the first screen, fetches the newest |
+| `src/features/**` | the screens in section 5 |
+| `__tests__/brand.test.ts`, `__tests__/design.test.tsx` | the new tests |
