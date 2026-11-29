@@ -1813,5 +1813,10 @@
  "dp_about_sharjah_charity": "A charity based in Sharjah, UAE, working on relief, education and orphan care in many countries.",
  "dp_about_ico": "An international charity organization that works with the foundation on orphan and education projects.",
  "dp_about_default": "Orphans, applications and education.",
- "dp_more": "More"
+ "dp_more": "More",
+ "tt_sponsored": "Sponsored",
+ "edu_search": "Search name or number",
+ "rows_per_page": "Rows per page",
+ "range_of": "{a} - {b} of {n}",
+ "edu_no_match": "No teacher matches."
 }

@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { Text } from '../../ui/AppText';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 
 import { useResource } from '../../data/useResource';
 import { getLang, t } from '../../i18n';
 import { PartnerBar } from '../../nav/partnerBar';
 import { useNav } from '../../nav/stack';
-import { BackBar, Empty, Loading, PillRow } from '../../ui/extra';
-import { Banner, Body, Button, Card, Row } from '../../ui/kit';
+import { Crumbs, Empty, Loading, Pager, PillRow } from '../../ui/extra';
+import { Avatar, Banner, Body, Button, Card, Row } from '../../ui/kit';
+import { Icon } from '../../ui/Icon';
+import { partnerName } from '../../data/partners';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { MonthNav, Figures } from '../attendance/parts';
@@ -17,6 +19,15 @@ import { ContractChip } from './kit';
 import { PullRefresh } from '../../ui/PullRefresh';
 
 const TABS = ['teachers', 'salaries', 'institutions', 'curricula'] as const;
+/** A small white pill with an optional green dot (the web's Sponsored / Active). */
+function Pill({ text, dot }: { text: string; dot?: boolean }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: color.line, borderRadius: 999, paddingHorizontal: 10, minHeight: 28, backgroundColor: color.white }}>
+      {dot ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#3fb27f' }} /> : null}
+      <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: '600', color: color.ink }}>{text}</Text>
+    </View>
+  );
+}
 const nm = (x: { name_ar?: string | null; name_en: string }, lang: string) => (lang === 'ar' && x.name_ar ? x.name_ar : x.name_en);
 
 /** Education: teachers (with contract state), salaries, institutions (madrasa, markaz), curricula. Needs a connection. */
@@ -28,6 +39,9 @@ export function EducationScreen() {
   const tabs = TABS.filter((k) => k !== 'salaries' || canSalary);
   const [tab, setTab] = useState<(typeof TABS)[number]>('teachers');
   const [month, setMonth] = useState(monthNow());
+  const [q, setQ] = useState('');
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(10);
   const sum = useResource<any>('edu/summary');
   const teachers = useResource<any[]>('edu/teachers');
   const insts = useResource<any[]>('edu/institutions');
@@ -50,7 +64,7 @@ export function EducationScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <BackBar title={t('edu_title')} onBack={nav.pop} />
+      <Crumbs here={t('edu_title')} trail={[{ label: partnerName(app.partners.find((p) => p.code === app.partner) ?? { code: app.partner, name_en: app.partner, status: 'active' }, app.lang), onPress: nav.pop }]} onBack={nav.pop} onHome={() => nav.openSection('dashboard')} />
       <PartnerBar />
       <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
         <Body muted>{t('edu_lead')}</Body>
@@ -63,9 +77,43 @@ export function EducationScreen() {
         <PillRow items={tabs.map((k) => ({ k, label: t(`tb_${k}`) }))} value={tab} onChange={(k) => setTab(k as (typeof TABS)[number])} />
         {loading && !teachers.data ? <Loading /> : err && !teachers.data ? <Banner kind="bad" text={app.online ? err : t('edu_conn')} /> : null}
 
-        {tab === 'teachers' && teachers.data ? (teachers.data.length === 0 ? <Empty text={t('edu_none_t')} /> : teachers.data.map((x) => (
-          <Row key={x.id} title={nm(x, lang)} subtitle={`${x.ref}${x.institution ? ` · ${x.institution}` : ''}${x.status !== 'active' ? ` · ${t('s_inactive')}` : ''}`} trailing={<ContractChip state={x.contract_state} days={x.days_left} />} onPress={() => nav.push({ name: 'teacher', id: x.id })} />
-        ))) : null}
+        {tab === 'teachers' && teachers.data ? (() => {
+          const needle = q.trim().toLowerCase();
+          const all = teachers.data.filter((x) => !needle || [x.name_en, x.name_ar, x.ref].some((v) => String(v ?? '').toLowerCase().includes(needle)));
+          const pages = Math.max(1, Math.ceil(all.length / size));
+          const cur = Math.min(page, pages - 1);
+          const shown = all.slice(cur * size, cur * size + size);
+          return (
+            <View style={{ gap: space.md }}>
+              <Text testID="teacherCount" style={{ fontSize: 22, fontWeight: '700', color: color.muted }}>{t('teachers_n', { n: teachers.data.length })}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: color.line, borderRadius: 16, paddingHorizontal: 14, minHeight: 48 }}>
+                <Icon name="search" size={18} tint={color.muted} />
+                <TextInput testID="teacherSearch" value={q} onChangeText={(v) => { setQ(v); setPage(0); }} placeholder={t('edu_search')} placeholderTextColor={color.muted} accessibilityLabel={t('edu_search')} autoCorrect={false} autoCapitalize="none"
+                  style={{ flex: 1, minHeight: 46, fontSize: 17, color: color.ink }} />
+              </View>
+              {all.length === 0 ? <Empty text={teachers.data.length === 0 ? t('edu_none_t') : t('edu_no_match')} /> : (
+                <View style={{ borderWidth: 1, borderColor: color.line, borderRadius: 22, overflow: 'hidden', backgroundColor: color.white }}>
+                  {shown.map((x, i) => (
+                    <Pressable key={x.id} testID={`teacher-${x.id}`} accessibilityRole="button" onPress={() => nav.push({ name: 'teacher', id: x.id })}
+                      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: color.line, backgroundColor: pressed ? color.fill : color.white })}>
+                      <Avatar name={nm(x, lang)} size={48} neutral />
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '700', color: color.ink }}>{nm(x, lang)}</Text>
+                        <Text numberOfLines={1} style={{ fontSize: 14, color: color.muted }}>{x.ref}{x.institution ? ` · ${x.institution}` : ''}</Text>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
+                          {x.type === 'sponsored' ? <Pill text={t('tt_sponsored')} dot /> : null}
+                          <Pill text={t(x.status === 'active' ? 's_active' : 's_inactive')} dot={x.status === 'active'} />
+                          {x.contract_state && x.contract_state !== 'none' ? <ContractChip state={x.contract_state} days={x.days_left} /> : null}
+                        </View>
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+              <Pager page={cur} pages={pages} size={size} total={all.length} onPage={setPage} onSize={(n) => { setSize(n); setPage(0); }} />
+            </View>
+          );
+        })() : null}
 
         {tab === 'institutions' && insts.data ? (insts.data.length === 0 ? <Empty text={t('edu_none_i')} /> : insts.data.map((x) => (
           <Row key={x.id} title={nm(x, lang)} subtitle={`${t(x.kind === 'madrasa' ? 'madrasa_tag' : 'markaz_tag')}${x.partnership === 'partner' ? ` · ${t('partner_tag')}` : ''} · ${t('teachers_n', { n: x.teachers_count })}${x.status === 'ended' ? ` · ${t('s_ended')}` : ''}`} onPress={() => nav.push({ name: 'place', id: x.id })} />

@@ -124,11 +124,11 @@ export function Banner({ text, kind = 'info' }: { text: string; kind?: 'info' | 
   );
 }
 
-export function Avatar({ name, size = 40 }: { name?: string; size?: number }) {
+export function Avatar({ name, size = 40, neutral }: { name?: string; size?: number; neutral?: boolean }) {
   const ch = (name ?? '?').trim().charAt(0).toUpperCase() || '?';
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: color.onAccent, fontWeight: '700', fontSize: size * 0.42 }}>{ch}</Text>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: neutral ? '#efefef' : color.lime, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ color: neutral ? color.ink : color.onAccent, fontWeight: '700', fontSize: size * 0.42 }}>{ch}</Text>
     </View>
   );
 }

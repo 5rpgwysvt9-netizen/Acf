@@ -22,6 +22,57 @@ export function BackBar({ title, onBack, action }: { title: string; onBack: () =
   );
 }
 
+/** The web's breadcrumb bar: a round back button, a home icon, the places above this page, and this page in bold. */
+export function Crumbs({ here, trail, onBack, onHome }: { here: string; trail: { label: string; onPress: () => void }[]; onBack: () => void; onHome: () => void }) {
+  const chev = <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="chev" size={14} tint={color.muted} /></View>;
+  return (
+    <View style={s.bar}>
+      <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t('back')} onPress={onBack} style={s.circle}>
+        <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="back" size={20} /></View>
+      </Pressable>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <Pressable testID="crumbHome" accessibilityRole="button" accessibilityLabel={t('n_home')} onPress={onHome} hitSlop={8}><Icon name="home" size={19} tint={color.muted} /></Pressable>
+        {trail.map((x) => (
+          <React.Fragment key={x.label}>{chev}<Pressable accessibilityRole="button" onPress={x.onPress} hitSlop={8}><Text numberOfLines={1} style={{ fontSize: 16, color: color.muted, maxWidth: 160 }}>{x.label}</Text></Pressable></React.Fragment>
+        ))}
+        {chev}
+        <Text numberOfLines={1} accessibilityRole="header" style={{ fontSize: 16, fontWeight: '700', color: color.ink, flexShrink: 1 }}>{here}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** "Rows per page 10", "1 - 10 of 26" and the page numbers with arrows (the web's table footer). Tap the rows box to change the page size. */
+export function Pager({ page, pages, size, total, sizes = [10, 25, 50], onPage, onSize }: { page: number; pages: number; size: number; total: number; sizes?: number[]; onPage: (p: number) => void; onSize: (n: number) => void }) {
+  const from = total ? page * size + 1 : 0, to = Math.min(total, (page + 1) * size);
+  const nums = Array.from({ length: pages }, (_x, i) => i).filter((i) => i === 0 || i === pages - 1 || Math.abs(i - page) <= 1);
+  const flip = { transform: [{ scaleX: isRTL() ? -1 : 1 }] };
+  return (
+    <View style={{ gap: space.md, paddingVertical: space.sm }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Text style={{ fontSize: 16, fontWeight: '600', color: color.ink }}>{t('rows_per_page')}</Text>
+        <Pressable testID="pageSize" accessibilityRole="button" accessibilityLabel={`${t('rows_per_page')}: ${size}`} onPress={() => onSize(sizes[(sizes.indexOf(size) + 1) % sizes.length])}
+          style={{ minWidth: 56, minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 18, fontWeight: '600', color: color.ink }}>{size}</Text></Pressable>
+        <Text style={{ flex: 1, textAlign: 'right', color: color.muted }}>{t('range_of', { a: from, b: to, n: total })}</Text>
+      </View>
+      {pages > 1 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+          <Pressable testID="pagePrev" accessibilityRole="button" accessibilityLabel={t('back')} disabled={page === 0} onPress={() => onPage(page - 1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: page === 0 ? 0.3 : 1 }}><View style={[{ transform: [{ rotate: '180deg' }] }, isRTL() && { transform: [{ rotate: '0deg' }] }]}><Icon name="chev" size={18} /></View></Pressable>
+          {nums.map((i, k) => (
+            <React.Fragment key={i}>
+              {k > 0 && i - nums[k - 1] > 1 ? <Text style={{ color: color.muted }}>…</Text> : null}
+              <Pressable testID={`page-${i + 1}`} accessibilityRole="button" accessibilityState={{ selected: i === page }} onPress={() => onPage(i)} style={{ minWidth: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: i === page ? color.fill : 'transparent' }}>
+                <Text style={{ fontSize: 17, fontWeight: i === page ? '700' : '500', color: color.ink }}>{i + 1}</Text>
+              </Pressable>
+            </React.Fragment>
+          ))}
+          <Pressable testID="pageNext" accessibilityRole="button" accessibilityLabel={t('wz_next')} disabled={page >= pages - 1} onPress={() => onPage(page + 1)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', opacity: page >= pages - 1 ? 0.3 : 1 }}><View style={flip}><Icon name="chev" size={18} /></View></Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function SearchBar({ value, onChange, placeholder, onSort, active }: { value: string; onChange: (v: string) => void; placeholder: string; onSort?: () => void; active?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>

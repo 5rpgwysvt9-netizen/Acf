@@ -85,6 +85,27 @@ describe('education screens', () => {
     await fireEvent.press(screen.getByText('TCH-0001 · Madrasa Molave'));
     expect(nav.push).toHaveBeenCalledWith({ name: 'teacher', id: 1 });
   });
+  it('teachers: count, search, and paging like the web table', async () => {
+    setup();
+    const many = Array.from({ length: 26 }, (_x, i) => ({ id: 100 + i, ref: `T-${1000 + i}`, name_en: i === 5 ? 'Zed Unique' : `Teacher ${String.fromCharCode(65 + (i % 26))}${i}`, status: 'active', contract_state: 'none', type: 'sponsored' }));
+    const saved = routes['edu/teachers'];
+    routes['edu/teachers'] = many;
+    try {
+    await wrap(<EducationScreen />);
+    expect(await screen.findByText('26 teachers')).toBeTruthy();
+    expect(screen.getByText('1 - 10 of 26')).toBeTruthy();
+    expect(screen.getAllByText('Sponsored').length).toBe(10);
+    await fireEvent.press(screen.getByTestId('page-3'));
+    expect(screen.getByText('21 - 26 of 26')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('pageSize'));
+    expect(screen.getByText('1 - 25 of 26')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('teacherSearch'), 'zed');
+    expect(screen.getByText('1 - 1 of 1')).toBeTruthy();
+    expect(screen.getByText('Zed Unique')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('teacherSearch'), 'nobody-here');
+    expect(screen.getByText('No teacher matches.')).toBeTruthy();
+    } finally { routes['edu/teachers'] = saved; }
+  });
   it('tabs show institutions and curricula; add goes to the right form', async () => {
     setup();
     await wrap(<EducationScreen />);
