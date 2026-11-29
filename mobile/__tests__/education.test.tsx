@@ -106,6 +106,24 @@ describe('education screens', () => {
     expect(screen.getByText('No teacher matches.')).toBeTruthy();
     } finally { routes['edu/teachers'] = saved; }
   });
+  it('a sponsored teacher shows the web rows (type, partner, name parts, number, reference) and a Report tab', async () => {
+    setup();
+    const sp = { ...teacher, id: 2, ref: 'ALM-0016', type: 'sponsored', sponsor_partner_id: 7, sponsor_partner_name: 'Dar Al Ber Society', first_name_en: 'Abdul', last_name_en: 'Tumambiling', first_name_ar: 'عبدالفتاح', number: '2585', phone: '' };
+    routes['edu/teachers/2'] = sp;
+    routes['edu/teachers/2/report?month=' + new Date().toISOString().slice(0, 7)] = { teacher: { name_en: 'Abdul Tumambiling', ref: 'ALM-0016' }, sponsor: { name_en: 'Dar Al Ber Society' }, salary: null, units: [], contract: null, generated_on: '2026-11-29' };
+    try {
+      await wrap(<TeacherScreen id={2} />);
+      expect(await screen.findByText('Sponsored teacher')).toBeTruthy();
+      expect(screen.getByText('Sponsoring partner')).toBeTruthy();
+      expect(screen.getByText('Middle name (Arabic)')).toBeTruthy();
+      expect(screen.getByText('2585')).toBeTruthy();
+      expect(screen.queryByText('Phone')).toBeNull();   // an empty detail is left out for a sponsored teacher
+      await fireEvent.press(screen.getByTestId('tab-report'));
+      expect(await screen.findByText('Monthly report')).toBeTruthy();
+      expect(await screen.findByText('No salary line for this month')).toBeTruthy();
+      expect(screen.getByText('No units completed this month.')).toBeTruthy();
+    } finally { delete routes['edu/teachers/2']; }
+  });
   it('tabs show institutions and curricula; add goes to the right form', async () => {
     setup();
     await wrap(<EducationScreen />);

@@ -3,6 +3,10 @@ import { ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
+import { StatusScreen } from '../../ui/StatusScreen';
+import { IField, IGroup } from '../settings/IosList';
+import { MonthNav } from '../attendance/parts';
+import { monthNow } from '../attendance/time';
 import { getLang, t, dateOnly } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { BackBar, Crumbs, Loading, UnderTabs } from '../../ui/extra';
@@ -38,6 +42,19 @@ export function TeacherScreen({ id }: { id: number }) {
   const fail = (e: any) => toast(e?.offline ? t('edu_conn') : e?.message ?? '');
   const put = async (path: string, body: unknown) => { try { await app.engine.write('PUT', path, body, { online: true }); r.reload(); } catch (e) { fail(e); } };
 
+  // A sponsored teacher (as the website shows it): the type, the sponsoring partner, the name in its parts, the number and the reference come first, then only the details that are filled in.
+  const PARTS = ['first_name_ar', 'middle_name_ar', 'last_name_ar', 'first_name_en', 'middle_name_en', 'last_name_en'] as const;
+  const PART_KEY: Record<string, string> = { first_name_ar: 'f_fn_ar', middle_name_ar: 'f_mn_ar', last_name_ar: 'f_ln_ar', first_name_en: 'f_fn_en', middle_name_en: 'f_mn_en', last_name_en: 'f_ln_en' };
+  const spons = d.type === 'sponsored';
+  const hasParts = PARTS.some((k) => d[k]);
+  const sponsor = app.partners.find((p) => (p as { id?: number }).id === d.sponsor_partner_id);
+  const before: { label: string; value: string }[] = [];
+  if (d.type) before.push({ label: t('f_type'), value: t(`tt_${d.type}`) });
+  if (spons) before.push({ label: t('f_sponsor'), value: sponsor ? partnerName(sponsor, app.lang) : (d.sponsor_partner_name || '-') });
+  if (spons || hasParts) for (const k of PARTS) before.push({ label: t(PART_KEY[k]), value: d[k] || '-' });
+  if (d.number !== undefined) before.push({ label: t('f_number'), value: d.number || '-' });
+  if (d.type && d.ref) before.push({ label: t('f_ref'), value: d.ref });
+  const hide = (k: string) => (spons || hasParts) && (k === 'name_en' || k === 'name_ar') || (spons && !['status', 'notes'].includes(k) && !d[k]);
   return (
     <View style={{ flex: 1 }}>
       <Crumbs here={d.ref} trail={[{ label: partnerName(app.partners.find((p) => p.code === app.partner) ?? { code: app.partner, name_en: app.partner, status: 'active' }, app.lang), onPress: () => { nav.pop(); nav.pop(); } }, { label: t('edu_title'), onPress: nav.pop }]} onBack={nav.pop} onHome={() => nav.openSection('dashboard')} />
@@ -52,11 +69,11 @@ export function TeacherScreen({ id }: { id: number }) {
           </View>
         </View>
 
-        <UnderTabs value={tab} onChange={setTab} items={[{ k: 'profile', label: t('tp_tab_profile'), icon: 'users' }, { k: 'contract', label: t('tp_tab_contract'), icon: 'wallet' }, { k: 'progress', label: t('tp_tab_progress'), icon: 'book' }]} />
+        <UnderTabs value={tab} onChange={setTab} items={[{ k: 'profile', label: t('tp_tab_profile'), icon: 'users' }, { k: 'contract', label: t('tp_tab_contract'), icon: 'wallet' }, { k: 'progress', label: t('tp_tab_progress'), icon: 'book' }].concat(d.type === 'sponsored' ? [{ k: 'report', label: t('tr_tab'), icon: 'file' }] : [])} />
 
         {tab === 'profile' ? (
           <>
-            <FieldRows title={t('tp_info')} fields={SCHEMA.teacher} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} />
+            <FieldRows title={t('tp_info')} fields={SCHEMA.teacher} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} before={before} hide={hide} />
             <FieldRows title={t('tp_assign')} fields={SCHEMA.assign} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} />
           </>
         ) : null}
@@ -95,6 +112,8 @@ export function TeacherScreen({ id }: { id: number }) {
 
         </>) : null}
 
+        {tab === 'report' && d.type === 'sponsored' ? <ReportTab id={id} php={php} /> : null}
+
         {tab === 'progress' ? (
         <Card>
           <Text style={H}>{t('tp_prog')}</Text>
@@ -114,6 +133,37 @@ export function TeacherScreen({ id }: { id: number }) {
     </View>
   );
 }
+/** The monthly report of a sponsored teacher for the sponsoring partner (read only; one month at a time). Needs a connection. */
+function ReportTab({ id, php }: { id: number; php: (n: number) => string }) {
+  const lang = getLang();
+  const [month, setMonth] = useState(monthNow());
+  const r = useResource<any>(`edu/teachers/${id}/report?month=${month}`, { cache: false });
+  const d = r.data;
+  const pick = (x: any, k: string) => (lang === 'ar' && x?.[`${k}_ar`] ? x[`${k}_ar`] : x?.[`${k}_en`]);
+  return (
+    <View style={{ gap: space.md }}>
+      <Text accessibilityRole="header" style={H}>{t('tr_title')}</Text>
+      <MonthNav month={month} onChange={(m) => { if (m <= monthNow()) setMonth(m); }} lang={lang} />
+      {!d ? (r.loading ? <Body muted>{t('tr_loading')}</Body> : <StatusScreen text={r.error} onRetry={r.reload} />) : (
+        <>
+          <IGroup>
+            <IField label={t('tr_teacher')} value={`${pick(d.teacher, 'name') ?? ''} ${d.teacher?.ref ?? ''}`.trim()} />
+            <IField label={t('tr_sponsor')} value={d.sponsor ? pick(d.sponsor, 'name') : '-'} />
+            <IField label={t('tr_salary')} value={d.salary ? `${t(d.salary.status === 'paid' ? 'tp_paid' : 'tp_pending')}${d.salary.amount !== undefined ? ` · ${php(d.salary.amount)}` : ''}` : t('tr_no_salary')} />
+            {d.curriculum ? <IField label={t('tr_curr')} value={pick(d.curriculum, 'title') ?? '-'} /> : null}
+            <IField label={t('tr_units')} value={String((d.units ?? []).length)} />
+            <IField label={t('tr_contract')} value={d.contract ? `${day(d.contract.start_date, lang)} – ${day(d.contract.end_date, lang)}` : t('cs_none')} />
+          </IGroup>
+          {(d.units ?? []).length === 0 ? <Body muted>{t('tr_no_units')}</Body> : (
+            <IGroup>{d.units.map((u: any, i: number) => <IField key={i} label={day(u.done_on, lang)} value={pick(u, 'title') ?? '-'} />)}</IGroup>
+          )}
+          {d.generated_on ? <Body muted style={{ fontSize: 14 }}>{t('tr_prepared', { d: day(d.generated_on, lang) })}</Body> : null}
+        </>
+      )}
+    </View>
+  );
+}
+
 const H = { fontSize: 18, fontWeight: '700' as const, color: color.ink };
 
 function RenewSheet({ id, current, canSalary, onClose, onSaved }: { id: number; current: any; canSalary: boolean; onClose: () => void; onSaved: () => void }) {

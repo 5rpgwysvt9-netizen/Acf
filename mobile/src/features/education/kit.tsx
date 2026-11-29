@@ -57,12 +57,12 @@ export function EduInput({ d, value, onChange, dyn, error }: { d: EduField; valu
 }
 
 /** Rows (label + value); tap one to change it. Saves with PATCH, needs a connection. */
-export function FieldRows({ fields, data, path, canEdit, dyn, onSaved, title }: { fields: EduField[]; data: Record<string, any>; path: string; canEdit: boolean; dyn: Dyn; onSaved: () => void; title?: string }) {
+export function FieldRows({ fields, data, path, canEdit, dyn, onSaved, title, before, hide }: { fields: EduField[]; data: Record<string, any>; path: string; canEdit: boolean; dyn: Dyn; onSaved: () => void; title?: string; before?: { label: string; value: string }[]; hide?: (k: string) => boolean }) {
   const lang = getLang();
   const [edit, setEdit] = useState<EduField | null>(null);
   return (
     <View>
-      <IGroup title={title}>{fields.map((d) => <IField key={d.k} testID={`ef-${d.k}`} label={t(d.key)} value={showValue(d, data[d.k], dyn, lang)} onPress={canEdit ? () => setEdit(d) : undefined} />)}</IGroup>
+      <IGroup title={title}>{(before ?? []).map((b) => <IField key={b.label} label={b.label} value={b.value} />)}{fields.filter((d) => !hide?.(d.k)).map((d) => <IField key={d.k} testID={`ef-${d.k}`} label={t(d.key)} value={showValue(d, data[d.k], dyn, lang)} onPress={canEdit ? () => setEdit(d) : undefined} />)}</IGroup>
       {edit ? <FieldEditor d={edit} initial={data[edit.k] === null || data[edit.k] === undefined ? '' : String(data[edit.k])} path={path} dyn={dyn} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); toast(t('edu_saved')); onSaved(); }} /> : null}
     </View>
   );

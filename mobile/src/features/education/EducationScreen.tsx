@@ -101,7 +101,7 @@ export function EducationScreen() {
                         <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: '700', color: color.ink }}>{nm(x, lang)}</Text>
                         <Text numberOfLines={1} style={{ fontSize: 14, color: color.muted }}>{x.ref}{x.institution ? ` · ${x.institution}` : ''}</Text>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 }}>
-                          {x.type === 'sponsored' ? <Pill text={t('tt_sponsored')} dot /> : null}
+                          {x.type === 'sponsored' ? <Pill text={t('tg_sponsored')} dot /> : null}
                           <Pill text={t(x.status === 'active' ? 's_active' : 's_inactive')} dot={x.status === 'active'} />
                           {x.contract_state && x.contract_state !== 'none' ? <ContractChip state={x.contract_state} days={x.days_left} /> : null}
                         </View>
