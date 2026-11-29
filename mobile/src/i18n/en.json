@@ -1807,5 +1807,11 @@
  "bn_orph": "Orphans in care",
  "bn_teach": "Teachers",
  "bn_clocked": "Clocked in",
- "bn_inprog": "{n} in progress"
+ "bn_inprog": "{n} in progress",
+ "dp_about_dar_al_ber": "A charity society in Dubai, UAE, that cares for orphans and supports education and relief work.",
+ "dp_about_dubai_charity": "A humanitarian charity association in Dubai, UAE, running relief, orphan care and community programs.",
+ "dp_about_sharjah_charity": "A charity based in Sharjah, UAE, working on relief, education and orphan care in many countries.",
+ "dp_about_ico": "An international charity organization that works with the foundation on orphan and education projects.",
+ "dp_about_default": "Orphans, applications and education.",
+ "dp_more": "More"
 }
