@@ -7,7 +7,7 @@ import { isRTL, t } from '../i18n';
 import { Icon } from './Icon';
 import { Banner, Row, Sheet, BIG, BigText } from './kit';
 import { niceTop } from './chartMath';
-import { color, radius, shadow, space } from './theme';
+import { color, radius, shadow, space, cardSkin } from './theme';
 
 /** Back arrow + title + optional action (the PWA's .dp-bar). */
 export function BackBar({ title, onBack, action }: { title: string; onBack: () => void; action?: React.ReactNode }) {
@@ -166,7 +166,7 @@ export function BarChart({ bars, height = 130 }: { bars: [string, number][]; hei
 export function StatCard({ value, label, onPress, tone }: { value: string; label: string; onPress?: () => void; tone?: 'warn' }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${label}: ${value}`}
-      style={[s.stat, tone === 'warn' && { backgroundColor: color.accentSoft }]}>
+      style={[s.stat, cardSkin(), tone === 'warn' && { backgroundColor: color.accentSoft }]}>
       <Text style={{ fontSize: 24, fontWeight: '700', color: color.ink }}>{value}</Text>
       <Text style={{ fontSize: 13, color: color.muted }} numberOfLines={2}>{label}</Text>
     </Pressable>
@@ -225,7 +225,7 @@ const s = StyleSheet.create({
   segItem: { paddingHorizontal: 14, minHeight: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   bubble: { position: 'absolute', top: 0, backgroundColor: color.ink, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   bubbleText: { color: color.white, fontSize: 12, fontWeight: '700' },
-  stat: { flex: 1, minWidth: 140, backgroundColor: color.card, borderRadius: radius.md, padding: space.lg, gap: 4, borderWidth: 1, borderColor: color.cardLine, ...shadow },
+  stat: { flex: 1, minWidth: 140, backgroundColor: color.card, borderRadius: radius.md, padding: space.lg, gap: 4 },
   imgFallback: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   label: { fontSize: 14, fontWeight: '600', color: color.ink, marginBottom: 6 },
   select: { minHeight: 48, borderRadius: radius.sm, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },

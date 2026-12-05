@@ -20,6 +20,8 @@ export function initA11y(saved: Partial<A11y> | null | undefined, save: (a: A11y
   state = clean(saved); persist = save; listeners.forEach((l) => l());
 }
 export const getA11y = () => state;
+/** For code outside a screen (colours) that must follow a change. */
+export function onA11yChange(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; }
 export function setA11y(patch: Partial<A11y>) {
   state = clean({ ...state, ...patch });
   listeners.forEach((l) => l());

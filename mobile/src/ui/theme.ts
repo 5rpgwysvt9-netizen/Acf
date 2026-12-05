@@ -22,3 +22,10 @@ export const shadow = {
 export const font = { size: 16, line: 24 };
 /** Text on accent buttons is regular weight, not bold (the web's UPDATE-128 rule). */
 export const onAccentWeight = '400' as const;
+
+/** Card style from Branding (`cards`): `border` = outlined cards on a white page (default); `white` = white cards with a soft shadow on a light grey page. Read while drawing. */
+export const skin = { white: false, outlines: true };
+const softShadow = { shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 };
+export function cardSkin() {
+  return skin.white && !skin.outlines ? { borderWidth: 0, ...softShadow } : { borderWidth: 1, borderColor: color.cardLine, ...shadow };
+}

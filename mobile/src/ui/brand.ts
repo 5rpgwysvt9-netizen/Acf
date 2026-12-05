@@ -1,4 +1,5 @@
-import { color } from './theme';
+import { getA11y, onA11yChange } from './a11y';
+import { color, skin } from './theme';
 
 /**
  * The branding the System Admin sets on the web (Settings → Branding and settings), from GET public/branding (no sign-in), the same
@@ -13,6 +14,8 @@ export interface Brand {
   languages?: ('en' | 'ar')[]; default_lang?: 'en' | 'ar';
   currency?: string; date_format?: 'short' | 'long' | 'numeric';
   logo?: string | null;
+  /** card style: border (outlined, default) or white (white cards with a soft shadow on a light grey page) */
+  cards?: 'border' | 'white';
 }
 
 export const DEFAULT_ACCENT = '#9acd32';
@@ -64,11 +67,13 @@ export function cleanBrand(raw: unknown): Brand | null {
     default_lang: r.default_lang === 'ar' || r.default_lang === 'en' ? r.default_lang : undefined,
     currency: typeof r.currency === 'string' && /^[A-Z]{3}$/.test(r.currency) ? r.currency : undefined,
     date_format: r.date_format === 'long' || r.date_format === 'numeric' || r.date_format === 'short' ? r.date_format : undefined,
+    cards: r.cards === 'white' ? 'white' : 'border',
     logo: logo && /^(https?:\/\/|\/(?!\/))/i.test(logo) ? logo : null,
   };
 }
 
 let current: Brand | null = null;
+onA11yChange(() => { paintCards(); });
 const listeners = new Set<() => void>();
 export const getBrand = () => current;
 export function onBrandChange(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; }
@@ -86,7 +91,15 @@ export function applyBrand(b: Brand | null) {
     color.lime = BASE.lime; color.lime2 = BASE.lime2; color.accentSoft = BASE.accentSoft; color.brand = BASE.brand;
   }
   color.onAccent = inkFor(color.lime, b?.ink);
+  paintCards();
   listeners.forEach((f) => f());
+}
+
+/** The card style: white cards on a light grey page, unless high contrast is on (then the outlines stay). */
+export function paintCards() {
+  skin.white = current?.cards === 'white';
+  skin.outlines = getA11y().contrast;
+  color.bg = skin.white && !skin.outlines ? '#f4f4f5' : '#ffffff';
 }
 
 /** The languages that are switched on (both when the System Admin has not chosen). */

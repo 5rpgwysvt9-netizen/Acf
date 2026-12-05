@@ -5,7 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { t } from '../i18n';
 import { mix } from './brand';
 import { niceTop } from './chartMath';
-import { color, radius, shadow, space } from './theme';
+import { color, radius, shadow, space, cardSkin } from './theme';
 
 export interface ChartSet { label: string; bars: [string, number][] }
 const PLOT = 190;            // height of the bars area
@@ -42,7 +42,7 @@ export function ChartCard({ title, total, sets, onAll, empty }: { title: string;
       {onAll ? <Pressable testID="chartAll" accessibilityRole="button" onPress={onAll} style={s.all}><Text style={s.allText}>{t('c_all')}</Text></Pressable> : null}
     </View>
   );
-  if (empty || !set) return <View style={s.card}>{header}<Text style={{ color: color.muted, marginTop: space.md }}>{empty ?? ''}</Text></View>;
+  if (empty || !set) return <View style={[s.card, cardSkin()]}>{header}<Text style={{ color: color.muted, marginTop: space.md }}>{empty ?? ''}</Text></View>;
 
   const vals = set.bars.map((b) => b[1]);
   const top = niceTop(Math.max(1, ...vals));
@@ -50,7 +50,7 @@ export function ChartCard({ title, total, sets, onAll, empty }: { title: string;
   const pick = sel >= 0 && sel < set.bars.length ? sel : hi;
   const ticks = [top, top * 0.75, top * 0.5, top * 0.25, 0].map((v) => Math.round(v));
   return (
-    <View style={s.card}>
+    <View style={[s.card, cardSkin()]}>
       {header}
       {sets.length > 1 ? (
         <View accessibilityRole="tablist" style={s.tabs}>
@@ -89,7 +89,7 @@ export function ChartCard({ title, total, sets, onAll, empty }: { title: string;
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: color.card, borderRadius: 28, padding: space.lg + 4, borderWidth: 1, borderColor: color.cardLine, ...shadow },
+  card: { backgroundColor: color.card, borderRadius: 28, padding: space.lg + 4 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   title: { fontSize: 18, fontWeight: '600', color: color.ink },
   total: { fontSize: 40, fontWeight: '800', color: color.ink, letterSpacing: -1, marginTop: 2 },

@@ -13,7 +13,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
 
-export interface PayRow { child_id: number; ref: string; name_en: string; name_ar?: string | null; method: 'bank' | 'cash'; amount: number; status: 'paid' | 'pending' | string }
+export interface PayRow { child_id: number; ref: string | null; name_en: string; name_ar?: string | null; method: 'bank' | 'cash'; amount: number; status: 'paid' | 'pending' | string }
 
 /** Monthly sponsorship payments. Finance marks cash received; offline it is queued and shows at once. */
 export function PaymentsScreen() {
@@ -61,7 +61,7 @@ export function PaymentsScreen() {
         const isPaid = x.status === 'paid';
         return (
           <View key={x.child_id} style={{ backgroundColor: color.card, borderRadius: 18, padding: space.md }}>
-            <Row title={personName(x)} subtitle={`${x.ref} · ${t(x.method === 'bank' ? 'bank_pay' : 'cash_only')} · ${money(x.amount, hidden)}`}
+            <Row title={personName(x)} subtitle={`${x.ref ? `${x.ref} · ` : ''}${t(x.method === 'bank' ? 'bank_pay' : 'cash_only')} · ${money(x.amount, hidden)}`}
               trailing={<View style={{ gap: 4, alignItems: 'flex-end' }}><Chip text={t(isPaid ? 'paid' : 'pending')} kind={isPaid ? 'ok' : 'bad'} />{waiting[x.child_id] ? <Chip text={t('wait_pay')} /> : null}</View>}
               onPress={() => nav.push({ name: 'person', id: x.child_id })} />
             {!isPaid && x.method === 'cash' && app.can('payments.mark_cash') ? <Button testID={`cash-${x.child_id}`} kind="ghost" title={t('mark_cash')} onPress={() => void markCash(x)} /> : null}

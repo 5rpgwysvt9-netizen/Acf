@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AppState, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { ChartCard, type ChartSet } from '../../ui/ChartCard';
 import { useResource } from '../../data/useResource';
-import { getLang, money, personName, t } from '../../i18n';
+import { dateOnly, getLang, money, personName, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { Body, Card, H1, Row } from '../../ui/kit';
 import { Loading, StaleNote } from '../../ui/extra';
@@ -19,8 +19,8 @@ interface Dash {
   children?: {
     total: number; bank_accounts: number; bank_verified: number;
     by_age: Record<string, number>; by_city: Record<string, number>; by_status: Record<string, number>;
-    latest: { id: number; ref: string; name_en: string; name_ar?: string | null; city?: string; status: string }[];
-    needs_attention: { child_id: number; ref: string; name_en: string; reason: string }[];
+    latest: { id: number; ref: string | null; name_en: string; name_ar?: string | null; city?: string; status: string }[];
+    needs_attention: { child_id: number; ref: string | null; name_en: string; reason: string }[];
   };
   applications?: { new: number };
   payments?: { month: string; paid_count: number; pending_count: number; paid_total: number; due_total: number };
@@ -41,6 +41,17 @@ export function DashboardScreen() {
   const [hour] = useState(() => new Date().getHours());   // the greeting follows the time of day
   const d = r.data;
   const hidden = app.user?.preferences?.show_amounts === false;
+  // the attendance line is kept fresh: every minute, when the app returns to the front, and when it is online again
+  const reloadRef = useRef(r.reload);
+  useEffect(() => { reloadRef.current = r.reload; });
+  useEffect(() => {
+    if (!app.online) return;
+    const go = () => reloadRef.current();
+    go();   // online again
+    const id = setInterval(() => { if (AppState.currentState === 'active') go(); }, 60000);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') go(); });
+    return () => { clearInterval(id); sub.remove(); };
+  }, [app.online]);
 
   if (!d) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, flexGrow: 1, justifyContent: 'center' }}>{r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />}</ScrollView>;
 
@@ -93,6 +104,8 @@ export function DashboardScreen() {
       {pres && d.attendance ? (
         <LineCard title={t('ch_att_title')} sub={t('bn_hero_sub')} openLabel={t('d_open_att')} onOpen={() => nav.openSection('attendance')}
           big={String(d.attendance.clocked_in)} unit={`/ ${d.attendance.week.length}`} pill={t('bn_clocked')}
+          empty={t('bn_empty_week')}
+          details={d.attendance.week.map((w) => `${dateOnly(w.date)} · ${t('d_att_present')} ${w.present} · ${t('d_att_late')} ${w.late}`)}
           points={d.attendance.week.map((w) => [new Date(+w.date.slice(0, 4), +w.date.slice(5, 7) - 1, +w.date.slice(8, 10), 12).toLocaleDateString(getLang() === 'ar' ? 'ar' : 'en-GB', { weekday: 'short' }), w.present] as [string, number])} />
       ) : null}
 

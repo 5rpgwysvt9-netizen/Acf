@@ -102,16 +102,16 @@ export function normalize(x: unknown): string {
     .replace(/\s+/g, ' ').trim();
 }
 
-export interface ChildRow { id: number; ref: string; external_no?: string | null; name_en?: string | null; name_ar?: string | null; guardian?: string | null; account?: string | null; status?: string; photo?: number | string | null; _pending?: boolean; is_sample?: boolean }
+export interface ChildRow { id: number; ref: string | null; external_no?: string | null; name_en?: string | null; name_ar?: string | null; guardian?: string | null; account?: string | null; status?: string; sponsor?: string | null; updated_at?: string | null; age?: number | null; birth_date?: string | null; photo?: number | string | null; _pending?: boolean; is_sample?: boolean }
 export type SortKey = 'ref' | 'name' | 'new' | 'no';
 
 /** Search every word in any order, filter by status, sort. Runs on the phone over the full saved list, so it works offline. */
 export function filterChildren(rows: ChildRow[], q: string, tab: string, sort: SortKey, lang: string): ChildRow[] {
-  const words = normalize(q).split(' ').filter(Boolean);
+  const words = normalize(q).split(' ').filter(Boolean).map((w) => w.replace(/^acf-?(?=\d)/, ''));   // ACF-150264 and 150264 find the same orphan
   const list = rows.filter((c) => {
     if (tab !== 'all' && (c.status || 'active') !== tab) return false;
     if (!words.length) return true;
-    const hay = normalize(`${c.name_en || ''} ${c.name_ar || ''} ${c.ref} ${c.external_no || ''} ${c.guardian || ''} ${c.account || ''}`);
+    const hay = normalize(`${c.name_en || ''} ${c.name_ar || ''} ${c.ref ?? ''} ${c.external_no || ''} ${c.guardian || ''} ${c.account || ''}`);
     return words.every((w) => hay.includes(w));
   });
   const name = (c: ChildRow) => (lang === 'ar' && c.name_ar ? c.name_ar : c.name_en || c.name_ar || '');

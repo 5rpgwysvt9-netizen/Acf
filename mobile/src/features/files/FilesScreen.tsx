@@ -5,8 +5,10 @@ import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 
 import { useResource } from '../../data/useResource';
+import { SORTS, sortRows } from '../../ui/sorting';
+import { SortButton, useSortChoice } from '../../ui/SortSheet';
 import { dateOnly, getLang, t } from '../../i18n';
-import { Empty, Loading, PillRow, PrivateImage, SearchBar } from '../../ui/extra';
+import { Empty, Loading, PrivateImage, SearchBar } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, H1, PasswordField, Row, Sheet } from '../../ui/kit';
 import { toast } from '../../ui/toast';
@@ -27,7 +29,7 @@ export function FilesScreen() {
   const [folder, setFolder] = useState('');
   const [q, setQ] = useState('');
   const [typed, setTyped] = useState('');
-  const [sort, setSort] = useState('name');
+  const [sort, setSort] = useSortChoice('files');
   const [open, setOpen] = useState<FileRow | null>(null);
   const [backup, setBackup] = useState(false);
   const [busy, setBusy] = useState('');
@@ -36,7 +38,7 @@ export function FilesScreen() {
   const r = useResource<Listing>(path, { cache: false });
   const d = r.data;
   const depthLabel = (id: string, name: string, depth: number) => (depth === 0 && t(`fs_${id}`) !== `fs_${id}` ? t(`fs_${id}`) : lang === 'ar' && FIXED_AR[name] ? FIXED_AR[name] : name);
-  const files = d ? (sort === 'new' ? d.files.slice().sort((a, b) => (a.at < b.at ? 1 : -1)) : sort === 'big' ? d.files.slice().sort((a, b) => b.size - a.size) : d.files) : [];
+  const files = d ? sortRows(d.files, sort, (f) => ({ id: Date.parse(f.at) || 0, name_en: f.name, updated: f.at })) : [];
   const crumbs = d?.crumbs ?? [];
   const depth = crumbs.length;
 
@@ -83,7 +85,7 @@ export function FilesScreen() {
           {!q && folder && (d.files.length > 0 || d.folders?.some((f) => f.count)) ? (
             <Button testID="zipBtn" kind="ghost" title={busy === 'zip' ? t('fm_saving') : t('fm_zip')} onPress={() => void zip()} busy={busy === 'zip'} disabled={!app.online} />
           ) : null}
-          {!q && d.files.length > 1 ? <PillRow items={['name', 'new', 'big'].map((k) => ({ k, label: t(`fm_sort_${k}`) }))} value={sort} onChange={setSort} /> : null}
+          {!q && d.files.length > 1 ? <SortButton choices={SORTS.files} value={sort} onChange={setSort} /> : null}
 
           {!q ? (d.folders ?? []).map((f) => (
             <Row key={f.id} icon={depth === 0 ? 'box' : 'folder'} title={depthLabel(f.id, f.name, depth)}

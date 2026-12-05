@@ -10,14 +10,16 @@ import { BackBar, Empty, Loading, PrivateImage, SearchBar, StaleNote } from '../
 import { Icon } from '../../ui/Icon';
 import { Button, Chip, Row, Sheet } from '../../ui/kit';
 import { PartnerBar } from '../../nav/partnerBar';
-import { color, radius, shadow, space, onAccentWeight } from '../../ui/theme';
+import { color, radius, shadow, space, onAccentWeight, cardSkin } from '../../ui/theme';
 import { AccountsSheet } from './AccountsSheet';
 import { BatchReports } from '../reports/BatchReports';
-import { filterChildren, type ChildRow, type SortKey } from './form';
+import { filterChildren, type ChildRow } from './form';
+import { SORT_TEXT, SORTS, sortRows, type SortKey } from '../../ui/sorting';
+import { useSortChoice } from '../../ui/SortSheet';
+import { NumbersSheet } from './NumbersSheet';
 import { PullRefresh } from '../../ui/PullRefresh';
 
 const TABS = ['all', 'active', 'pending', 'ended'] as const;
-const SORTS: [SortKey, string][] = [['ref', 'sort_ref'], ['name', 'sort_name'], ['new', 'sort_new'], ['no', 'sort_no']];
 
 /** Orphans of the current partner: the full list is saved on the phone, so search and filters work offline. */
 export function PeopleScreen() {
@@ -26,12 +28,14 @@ export function PeopleScreen() {
   const r = useResource<ChildRow[]>('children', { every: true });
   const [q, setQ] = useState('');
   const [tab, setTab] = useState<(typeof TABS)[number]>('all');
-  const [sort, setSort] = useState<SortKey>('ref');
+  const [sort, setSort] = useSortChoice('orphans');
+  const [numbers, setNumbers] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [batch, setBatch] = useState(false);
   const [accts, setAccts] = useState(false);
   const rows = useMemo(() => r.data ?? [], [r.data]);
-  const shown = useMemo(() => filterChildren(rows, q, tab, sort, app.lang), [rows, q, tab, sort, app.lang]);
+  const shown = useMemo(() => sortRows(filterChildren(rows, q, tab, 'ref', app.lang), sort, (c) => ({ id: c.id > 0 ? c.id : 1e12, name_en: c.name_en, name_ar: c.name_ar, age: c.age, birth: c.birth_date, number: c.external_no, status: c.status || 'active', sponsor: c.sponsor, updated: c.updated_at }), ['active', 'pending', 'ended']), [rows, q, tab, sort, app.lang]);
+  const missing = useMemo(() => rows.filter((c) => c.id > 0 && !c.external_no && (c.status || 'active') !== 'ended').length, [rows]);
   const n = (k: string) => (k === 'all' ? rows.length : rows.filter((c) => (c.status || 'active') === k).length);
 
   // save every profile on the phone so each one also opens offline (as the PWA does)
@@ -49,7 +53,7 @@ export function PeopleScreen() {
         <StaleNote stale={r.stale} />
         {app.partner === 'dar_al_ber' && app.can('children.view') ? <Button testID="batchBtn" kind="ghost" title={t('rb_btn')} onPress={() => setBatch(true)} /> : null}
         {app.can('orphans.accounts') ? <Button testID="acctsBtn" kind="ghost" title={t('acc_btn')} onPress={() => setAccts(true)} disabled={!app.online} /> : null}
-        <SearchBar value={q} onChange={setQ} placeholder={t('search')} onSort={() => setSheet(true)} active={tab !== 'all' || sort !== 'ref'} />
+        <SearchBar value={q} onChange={setQ} placeholder={t('search')} onSort={() => setSheet(true)} active={tab !== 'all' || sort !== 'default'} />
       </View>
       {r.loading && !r.data ? <Loading /> : r.error && !r.data ? <StatusScreen text={r.error} onRetry={r.reload} /> : (
         <FlatList
@@ -60,7 +64,7 @@ export function PeopleScreen() {
           ListEmptyComponent={<Empty text={t('none')} />}
           renderItem={({ item: c }) => (
             <Pressable testID={`orphan-${c.id}`} accessibilityRole="button" onPress={() => nav.push({ name: 'person', id: c.id })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, padding: space.md, borderWidth: 1, borderColor: color.cardLine, ...shadow }}>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, padding: space.md, ...cardSkin() }}>
               <PrivateImage path={c.photo ? `children/${c.id}/photos/${c.photo}` : null} fallback={personName(c).charAt(0)} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden' }} />
               <Text style={{ flex: 1, fontWeight: '600', color: color.ink, fontSize: 16 }} numberOfLines={1}>{personName(c)}</Text>
               {c._pending ? <Chip text={t('waiting')} /> : <Icon name="chev" size={18} tint={color.muted} />}
@@ -76,13 +80,15 @@ export function PeopleScreen() {
           </Pressable>
         </View>
       ) : null}
+      {numbers ? <NumbersSheet onClose={() => setNumbers(false)} onSaved={r.reload} /> : null}
       {accts ? <AccountsSheet onClose={() => setAccts(false)} /> : null}
       {batch ? <BatchReports onClose={() => setBatch(false)} /> : null}
       <Sheet visible={sheet} title={t('sort_btn')} onClose={() => setSheet(false)}>
         <Text style={{ fontWeight: '700', color: color.ink, marginBottom: 4 }}>{t('sort_show')}</Text>
         {TABS.map((k) => <Row key={k} title={`${t(k)} (${n(k)})`} trailing={tab === k ? <Icon name="check" size={18} /> : undefined} onPress={() => setTab(k)} />)}
         <Text style={{ fontWeight: '700', color: color.ink, marginTop: space.md, marginBottom: 4 }}>{t('sort_by')}</Text>
-        {SORTS.map(([k, label]) => <Row key={k} title={t(label)} trailing={sort === k ? <Icon name="check" size={18} /> : undefined} onPress={() => setSort(k)} />)}
+        {(['default', ...SORTS.orphans] as SortKey[]).map((k) => <Row key={k} testID={`sort-${k}`} title={t(SORT_TEXT[k])} trailing={sort === k ? <Icon name="check" size={18} /> : undefined} onPress={() => setSort(k)} />)}
+        {missing > 0 && app.can('children.update') ? <Row testID="numbersRow" icon="lock" title={t('num_missing', { n: missing })} onPress={() => { setSheet(false); setNumbers(true); }} /> : null}
         <View style={{ marginTop: space.md }}><Button title={t('sort_apply')} onPress={() => setSheet(false)} /></View>
       </Sheet>
     </View>

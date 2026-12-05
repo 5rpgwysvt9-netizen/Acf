@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { t, isRTL } from '../i18n';
 import { BrandLogo } from './BrandLogo';
 import { Icon } from './Icon';
-import { color, onAccentWeight, radius, shadow, space } from './theme';
+import { color, onAccentWeight, radius, shadow, space, cardSkin } from './theme';
 
 const arabic = () => isRTL();
 
@@ -20,11 +20,11 @@ export const BIG = {
 };
 
 export function Screen({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <SafeAreaView style={[s.screen, style]} edges={['top', 'left', 'right']}>{children}</SafeAreaView>;
+  return <SafeAreaView style={[s.screen, { backgroundColor: color.bg }, style]} edges={['top', 'left', 'right']}>{children}</SafeAreaView>;
 }
 
 export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[s.card, style]}>{children}</View>;
+  return <View style={[s.card, cardSkin(), style]}>{children}</View>;
 }
 
 export function H1({ children }: { children: React.ReactNode }) {
@@ -204,8 +204,8 @@ export function Sheet({ visible, title, onClose, children }: { visible: boolean;
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg },
-  card: { backgroundColor: color.card, borderRadius: radius.lg, padding: space.lg, borderWidth: 1, borderColor: color.cardLine, ...shadow },
+  screen: { flex: 1 },
+  card: { backgroundColor: color.card, borderRadius: radius.lg, padding: space.lg },
   h1: { fontSize: 26, fontWeight: '700', letterSpacing: -0.5, color: color.ink, marginBottom: space.sm },
   body: { fontSize: 16, lineHeight: 24, color: color.text },
   btn: { minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },

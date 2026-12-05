@@ -5,7 +5,7 @@ export function cell(v: unknown): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-export interface PayRow { ref: string; name_en: string; method: string; status: string; amount: number }
+export interface PayRow { ref: string | null; name_en: string; method: string; status: string; amount: number }
 
 export function paymentsCsv(rows: PayRow[], currency = 'AED'): string {
   const out: unknown[][] = [['ref', 'name_en', 'method', 'status', `amount_${currency}`], ...rows.map((r) => [r.ref, r.name_en, r.method, r.status, r.amount])];

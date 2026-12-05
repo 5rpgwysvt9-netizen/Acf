@@ -7,6 +7,8 @@ import { useResource } from '../../data/useResource';
 import { getLang, t } from '../../i18n';
 import { PartnerBar } from '../../nav/partnerBar';
 import { useNav } from '../../nav/stack';
+import { SORTS, sortRows } from '../../ui/sorting';
+import { SortButton, useSortChoice } from '../../ui/SortSheet';
 import { Crumbs, Empty, Loading, Pager, PillRow } from '../../ui/extra';
 import { Avatar, Banner, Body, Button, Card, Row } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
@@ -40,6 +42,7 @@ export function EducationScreen() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('teachers');
   const [month, setMonth] = useState(monthNow());
   const [q, setQ] = useState('');
+  const [sortK, setSortK] = useSortChoice('teachers');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
   const sum = useResource<any>('edu/summary');
@@ -79,7 +82,8 @@ export function EducationScreen() {
 
         {tab === 'teachers' && teachers.data ? (() => {
           const needle = q.trim().toLowerCase();
-          const all = teachers.data.filter((x) => !needle || [x.name_en, x.name_ar, x.ref].some((v) => String(v ?? '').toLowerCase().includes(needle)));
+          const found = teachers.data.filter((x) => !needle || [x.name_en, x.name_ar, x.ref].some((v) => String(v ?? '').toLowerCase().includes(needle)));
+          const all = sortRows(found, sortK, (x) => ({ id: x.id, name_en: x.name_en, name_ar: x.name_ar, number: x.number ?? x.ref, status: x.status, sponsor: x.sponsor_name ?? x.sponsor }), ['active', 'inactive']);
           const pages = Math.max(1, Math.ceil(all.length / size));
           const cur = Math.min(page, pages - 1);
           const shown = all.slice(cur * size, cur * size + size);
@@ -91,6 +95,7 @@ export function EducationScreen() {
                 <TextInput testID="teacherSearch" value={q} onChangeText={(v) => { setQ(v); setPage(0); }} placeholder={t('edu_search')} placeholderTextColor={color.muted} accessibilityLabel={t('edu_search')} autoCorrect={false} autoCapitalize="none"
                   style={{ flex: 1, minHeight: 46, fontSize: 17, color: color.ink }} />
               </View>
+              <SortButton choices={SORTS.teachers} value={sortK} onChange={(k) => { setSortK(k); setPage(0); }} />
               {all.length === 0 ? <Empty text={teachers.data.length === 0 ? t('edu_none_t') : t('edu_no_match')} /> : (
                 <View style={{ borderWidth: 1, borderColor: color.line, borderRadius: 22, overflow: 'hidden', backgroundColor: color.white }}>
                   {shown.map((x, i) => (

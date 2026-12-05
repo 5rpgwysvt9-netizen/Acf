@@ -82,7 +82,7 @@ export function LoginScreen() {
           <Text style={{ marginTop: 22, fontSize: 17, lineHeight: 26, color: LABEL, textAlign: rtl ? 'right' : 'left' }}>{t('remember_hint')}</Text>
           <Text style={{ marginTop: 22, fontSize: 17, lineHeight: 26, color: LABEL, textAlign: rtl ? 'right' : 'left' }}>{t('login_hint')}</Text>
 
-          {error ? <View style={{ marginTop: space.lg }}><Banner kind="bad" text={error} /></View> : null}
+          {error ? <View style={{ marginTop: space.lg, gap: space.sm }}><Banner kind="bad" text={error} />{error === t('login_fail') && login && !login.includes('@') ? <Text testID="askCode" style={{ fontSize: 16, lineHeight: 24, color: color.muted, textAlign: rtl ? 'right' : 'left' }}>{t('login_ask_code')}</Text> : null}</View> : null}
 
           <View style={{ marginTop: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             {brandLanguages().length > 1 ? (

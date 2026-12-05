@@ -9,7 +9,7 @@ import { StatusScreen } from '../../ui/StatusScreen';
 import { useNav } from '../../nav/stack';
 import { Banner, Body, Card, H1 } from '../../ui/kit';
 import { BackBar } from '../../ui/extra';
-import { color, shadow, space } from '../../ui/theme';
+import { color, shadow, space, cardSkin } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PartnerLogo } from '../partners/PartnerLogo';
 
@@ -18,7 +18,7 @@ function DeptCard({ icon, title, sub, onPress, testID }: { icon: string; title: 
   return (
     <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, paddingTop: 12, opacity: pressed ? 0.85 : 1 })}>
       <View style={{ position: 'absolute', top: 0, start: 16, width: 56, height: 22, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: color.lime }} />
-      <View style={{ backgroundColor: color.card, borderRadius: 22, padding: 18, gap: 10, minHeight: 150, borderWidth: 1, borderColor: color.cardLine, ...shadow }}>
+      <View style={{ backgroundColor: color.card, borderRadius: 22, padding: 18, gap: 10, minHeight: 150, ...cardSkin() }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Icon name={icon} size={32} />
           <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="chev" size={18} tint={color.muted} /></View>
@@ -37,10 +37,10 @@ function Folder({ wide, usable, onPress, logo, name, status, on, nameAr, about, 
     <Pressable testID={testID} accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${name}. ${status}`} disabled={!onPress} onPress={onPress}
       style={({ pressed }) => ({ width: wide ? '47.5%' : '100%', flexGrow: 1, paddingTop: 26, opacity: pressed ? 0.9 : 1 })}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, start: 20, width: '40%', height: 44, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: '#eeeef0' }} />
-      <View pointerEvents="none" style={{ position: 'absolute', top: 10, start: 14, end: 14, height: 52, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: '#fafafb', borderWidth: 1, borderColor: color.cardLine }} />
-      <View style={{ backgroundColor: color.card, borderRadius: 28, padding: 20, gap: 12, borderWidth: 1, borderColor: color.cardLine, ...shadow }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 10, start: 14, end: 14, height: 52, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: '#fafafb', ...cardSkin() }} />
+      <View style={{ backgroundColor: color.card, borderRadius: 28, padding: 20, gap: 12, ...cardSkin() }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: color.white, borderWidth: 1, borderColor: color.cardLine, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{logo}</View>
+          <View style={{ width: 60, height: 60, borderRadius: 18, backgroundColor: color.white, ...cardSkin(), alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>{logo}</View>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 20, lineHeight: 25, fontWeight: '700', color: color.ink }}>{name}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 4 }}>

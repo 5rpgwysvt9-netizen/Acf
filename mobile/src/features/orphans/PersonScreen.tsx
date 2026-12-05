@@ -115,7 +115,12 @@ export function PersonScreen({ id }: { id: number }) {
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{personName(c)}</Text>
               {c.name_ar && lang !== 'ar' ? <Text style={{ color: color.text, writingDirection: 'rtl', textAlign: 'left' }}>{c.name_ar}</Text> : null}
-              <Text style={{ color: color.muted }}>{c.ref}{p.city ? ` · ${p.city}` : ''}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {c.ref ? <Pressable testID="numLock" accessibilityRole="button" accessibilityLabel={`${c.ref}. ${t('num_locked')}`} onPress={() => toast(t('num_locked'))} hitSlop={8} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                  <Icon name="lock" size={14} tint={color.muted} /><Text style={{ color: color.muted }}>{c.ref}</Text>
+                </Pressable> : null}
+                {p.city ? <Text style={{ color: color.muted }}>{c.ref ? '· ' : ''}{p.city}</Text> : null}
+              </View>
             </View>
             {c.is_sample ? <Chip text={t('p_samplebadge')} /> : null}
           </View>

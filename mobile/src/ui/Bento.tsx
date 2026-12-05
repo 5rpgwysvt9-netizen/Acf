@@ -2,9 +2,9 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from './AppText';
 import { Icon } from './Icon';
-import { color, onAccentWeight, radius, shadow, space } from './theme';
+import { color, onAccentWeight, radius, space, cardSkin } from './theme';
 
-const card = { backgroundColor: color.card, borderRadius: radius.lg, borderWidth: 1, borderColor: color.cardLine, ...shadow };
+const cardBox = () => ({ backgroundColor: color.card, borderRadius: radius.lg, ...cardSkin() });
 
 /**
  * The big card at the top of an area of the home page (the web's mo-hero, UPDATE-122): title, a line under it, a large figure with a
@@ -16,7 +16,7 @@ export function Hero({ title, sub, big, unit, caption, pill, tiles, testID }: {
   tiles?: { icon: string; label: string; onPress: () => void }[];
 }) {
   return (
-    <View testID={testID} style={[card, { padding: space.lg + 2 }]}>
+    <View testID={testID} style={[cardBox(), { padding: space.lg + 2 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={{ fontSize: 17, fontWeight: '700', color: color.ink }}>{title}</Text>
@@ -56,7 +56,7 @@ export function Mini({ icon, label, value, unit, sub, tone, onPress, testID }: {
 }) {
   return (
     <Pressable testID={testID} accessibilityRole={onPress ? 'button' : 'text'} onPress={onPress} disabled={!onPress}
-      style={({ pressed }) => [card, { flexBasis: '47%', flexGrow: 1, minWidth: 0, padding: 14, gap: 11, opacity: pressed ? 0.85 : 1 }]}>
+      style={({ pressed }) => [cardBox(), { flexBasis: '47%', flexGrow: 1, minWidth: 0, padding: 14, gap: 11, opacity: pressed ? 0.85 : 1 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
         <Icon name={icon} size={18} />
         <Text numberOfLines={1} style={{ flex: 1, fontSize: 13.5, fontWeight: '600', color: color.ink }}>{label}</Text>

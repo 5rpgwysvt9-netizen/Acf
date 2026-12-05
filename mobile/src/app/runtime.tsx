@@ -53,6 +53,9 @@ export interface AppApi {
   /** Sets the bell's number (after reading notices). */
   setNotices: (n: number) => void;
   selectPartner: (code: string) => Promise<void>;
+  /** A small choice kept on this phone only (for example the sort of a list). */
+  getPref: <T>(key: string) => Promise<T | null>;
+  setPref: (key: string, value: unknown) => Promise<void>;
   /** Saves the pages this person needs so they open offline. Returns false when it had to stop early (offline / rate limit). */
   downloadForOffline: (onProgress?: (done: number, total: number) => void) => Promise<boolean>;
   lastDownload: number | null;
@@ -225,6 +228,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if ((o.where ?? 'saved') === 'saved') await addSaved(store, { uri: d.uri, name: d.name, at: Date.now(), size: d.size, mime: d.mime });
         return d;
       },
+      getPref: (key) => store.metaGet(`pref:${key}`),
+      setPref: async (key, value) => { await store.metaSet(`pref:${key}`, value); },
       savedFiles: () => listSaved(store),
       async deleteSaved(uri) { removeFile(uri); await removeSavedEntry(store, uri); },
       async openFile(f) { if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { mimeType: mimeOf(f.name), dialogTitle: f.name }); },
