@@ -4,7 +4,7 @@ import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
-import { locale, t } from '../../i18n';
+import { locale, t, getLang } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { BackBar, Empty, Loading } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
@@ -44,7 +44,7 @@ export function NotificationsScreen() {
       <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '700', color: color.muted }}>{title}</Text>
       <Card>
         {list.map((n) => (
-          <Row key={`${n.kind}-${n.id}`} testID={`nt-${n.kind}-${n.id}`} icon={ICON[n.type] ?? 'bell'} title={`${n.unread ? '● ' : ''}${n.title}`}
+          <Row key={`${n.kind}-${n.id}`} testID={`nt-${n.kind}-${n.id}`} icon={ICON[n.type] ?? 'bell'} title={`${n.unread ? '● ' : ''}${n.type === 'photo_update' && getLang() === 'ar' ? t('pu_push_title') : n.title}`}
             subtitle={`${n.body ?? ''}${n.body ? ' · ' : ''}${when(n.at)}`} trailing={n.kind === 'chat' && n.count > 1 ? <CountBadge n={n.count} /> : undefined}
             onPress={targetFor(n.url) ? () => open(n) : undefined} />
         ))}

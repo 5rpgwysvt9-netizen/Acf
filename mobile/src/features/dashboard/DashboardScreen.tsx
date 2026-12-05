@@ -26,6 +26,7 @@ interface Dash {
   payments?: { month: string; paid_count: number; pending_count: number; paid_total: number; due_total: number };
   projects?: { active: number; total: number };
   family?: { children: number };
+  photo_updates?: { due: number; pending: number };
   attendance?: { clocked_in: number; total: number; week: { date: string; present: number; late: number }[] };
   work?: { active_now?: number; staff?: number; active_today: number; top?: { name: string; seconds: number; actions: number }[] };
   security?: { active_users: number; by_role: Record<string, number> };
@@ -107,6 +108,10 @@ export function DashboardScreen() {
           empty={t('bn_empty_week')}
           details={d.attendance.week.map((w) => `${dateOnly(w.date)} · ${t('d_att_present')} ${w.present} · ${t('d_att_late')} ${w.late}`)}
           points={d.attendance.week.map((w) => [new Date(+w.date.slice(0, 4), +w.date.slice(5, 7) - 1, +w.date.slice(8, 10), 12).toLocaleDateString(getLang() === 'ar' ? 'ar' : 'en-GB', { weekday: 'short' }), w.present] as [string, number])} />
+      ) : null}
+
+      {d.photo_updates && app.can('updates.review') ? (
+        <StatRow testID="cardPhotoUpdates" icon="camera" label={t('pu_card')} value={String(d.photo_updates.pending)} sub={t('pu_card_sub', { d: d.photo_updates.due, p: d.photo_updates.pending })} onPress={() => nav.openSection('photoupdates')} />
       ) : null}
 
       {d.kind !== 'family' ? <HomeCharts d={d} pres={pres} /> : null}

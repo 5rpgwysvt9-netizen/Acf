@@ -20,6 +20,8 @@ export function targetFor(url: string | null | undefined): Target | null {
   const id = Number(q.get('id') ?? q.get('c'));
   const ok = Number.isInteger(id) && id > 0;
   if (page === 'room.html') return ok ? { route: { name: 'room', id } } : { section: 'chat' };
+  if (page === 'photo-update.html' || page === 'photo-update') return ok ? { route: { name: 'photoUpdate', id } } : { section: 'photoupdates' };
+  if (page === 'photo-updates.html' || page === 'photo-updates') return { section: 'photoupdates' };
   if (page === 'application.html') return ok ? { route: { name: 'application', id } } : { section: 'applications' };
   if (page === 'edu-teacher.html') return ok ? { route: { name: 'teacher', id } } : { route: { name: 'education' } };
   if (page === 'edu-place.html') return ok ? { route: { name: 'place', id } } : { route: { name: 'education' } };

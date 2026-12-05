@@ -6,6 +6,8 @@ import { BrandLogo } from '../ui/BrandLogo';
 import { brandLanguages } from '../ui/brand';
 import { useApp } from '../app/runtime';
 import { splitMenu, type MenuItem } from '../auth/menu';
+import { PhotoUpdateScreen } from '../features/photoupdates/PhotoUpdateScreen';
+import { PhotoUpdatesScreen } from '../features/photoupdates/PhotoUpdatesScreen';
 import { ApplicationScreen } from '../features/applications/ApplicationScreen';
 import { ApplicationsScreen } from '../features/applications/ApplicationsScreen';
 import { SetupScreen } from '../features/admin/SetupScreen';
@@ -71,6 +73,7 @@ export function RouteView({ route }: { route: Route }) {
     case 'chatInfo': return <ChatInfoScreen id={route.id} />;
     case 'report': return <ReportScreen id={route.id} />;
     case 'setup': return <SetupScreen />;
+    case 'photoUpdate': return <PhotoUpdateScreen id={route.id} />;
     case 'notifications': return <NotificationsScreen />;
   }
 }
@@ -80,6 +83,7 @@ export function Section({ id, open }: { id: string; open: (id: string) => void }
     case 'dashboard': return <DashboardScreen />;
     case 'departments': return <DepartmentsScreen />;
     case 'applications': return <ApplicationsScreen />;
+    case 'photoupdates': return <PhotoUpdatesScreen />;
     case 'family': return <FamilyScreen />;
     case 'files': return <FilesScreen />;
     case 'users': return <AccountsScreen />;

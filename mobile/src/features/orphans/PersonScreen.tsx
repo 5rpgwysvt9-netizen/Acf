@@ -10,6 +10,7 @@ import { BackBar, Loading, PrivateImage, SelectField, StaleNote } from '../../ui
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, Chip, Row, Sheet } from '../../ui/kit';
 import { pickDocument } from '../../ui/pickers';
+import { PhotoSchedule } from '../photoupdates/PhotoSchedule';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { OneAccountSheet } from './AccountsSheet';
@@ -175,6 +176,7 @@ export function PersonScreen({ id }: { id: number }) {
               </Pressable>
             ) : null}
           </View>
+          {c.photo_updates && app.can('updates.review') ? <PhotoSchedule id={id} pu={c.photo_updates} onChanged={r.reload} /> : null}
         </Card>
 
         {app.can('documents.view') && c.documents ? (

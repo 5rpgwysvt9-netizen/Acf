@@ -8,6 +8,7 @@ export const MENU: MenuItem[] = [
   { id: 'attendance', label: 'n_att', perm: 'attendance.clock|attendance.manage', icon: 'clock' },
   { id: 'work', label: 'n_work', perm: 'work.view', icon: 'pulse' },
   { id: 'applications', label: 'n_apps', perm: 'applications.review', icon: 'file' },
+  { id: 'photoupdates', label: 'n_photoup', perm: 'updates.review', icon: 'camera' },
   { id: 'payments', label: 'n_pay', perm: 'payments.view', icon: 'wallet' },
   { id: 'projects', label: 'n_proj', perm: 'projects.view', icon: 'folder' },
   { id: 'website', label: 'n_website', perm: 'site.edit', icon: 'globe' },
@@ -23,8 +24,8 @@ export const MENU: MenuItem[] = [
   { id: 'settings', label: 'n_set', perm: null, icon: 'sliders' },
 ];
 
-const PRI = ['dashboard', 'departments', 'partners', 'attendance', 'work', 'applications', 'payments', 'website', 'projects', 'users', 'system', 'security', 'updates', 'audit', 'files', 'family', 'reports', 'settings'];
-const FILL = ['departments', 'payments', 'applications', 'projects', 'system', 'updates', 'audit', 'reports', 'website', 'family'];
+const PRI = ['dashboard', 'departments', 'partners', 'attendance', 'work', 'applications', 'photoupdates', 'payments', 'website', 'projects', 'users', 'system', 'security', 'updates', 'audit', 'files', 'family', 'reports', 'settings'];
+const FILL = ['departments', 'payments', 'applications', 'photoupdates', 'projects', 'system', 'updates', 'audit', 'reports', 'website', 'family'];
 
 export function allowed(permissions: string[]): MenuItem[] {
   return MENU.filter((m) => !m.perm || m.perm.split('|').some((p) => permissions.includes(p)));

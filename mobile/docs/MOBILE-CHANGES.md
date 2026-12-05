@@ -229,3 +229,33 @@ New tests cover: the ink rule (light and dark colours, Black and White choices),
 | `src/ui/iconData.ts` | the new `upload` icon |
 | `README.md` | a short "Design changes" section |
 | `docs/MOBILE-CHANGES.md` | this file |
+
+---
+
+## 11. Follow-up patches (after the design patch)
+
+### 11.1 Web screens matched (from screenshots)
+| Screen | What changed |
+|---|---|
+| Home (President) | Attendance card: centred title, "Open attendance", grey area with the figure, label pill and a smooth 7-day line. Summary rows (Staff active now, Orphans in care, Teachers, Projects). "Staff portal" under the name. Bar charts follow the accent. |
+| Departments | Partner folders (stacked papers, logo tile, status in capitals, Arabic name, about text); shared cards with the accent tab. |
+| Partner page | Department cards; the back bar title is centred on every screen. |
+| Education | Breadcrumbs, count, search, rows with initial circle and pills, rows per page and page numbers. |
+| Teacher | Breadcrumbs, header card, underline tabs (Profile, Contract & salary, Progress, Report for sponsored), grouped label/value lists, sponsored rows when the server sends them, read-only monthly report. |
+
+### 11.2 FOUNDATION-CHANGES-FOR-MOBILE-APP.md (UPDATE-126 to 134)
+| Section | Done on the phone |
+|---|---|
+| 2 Branding | `cards` (`border` or `white`): white cards with a soft shadow on a light grey page; outlines stay with high contrast. |
+| 3 Sign-in | "Ask the office for a new sign-in code" under a failed sign-in with an account name (no @). Sign-out already deletes the offline copy. |
+| 3 Attendance line | Never below zero; three equal steps; tap a day (date, clocked in, late); refresh every minute, on return to the front and when online again; note and flat line for an empty week. |
+| 4 Photo updates | Menu item (needs `updates.review`), screen with Due / Waiting / Done and counts, search and sort, three-dots menu (copy and share the form link, Edit the form, Schedule for everyone with `updates.form`), update detail (ticks for answers and photos, Approve selected, Reject with note, choose the orphan when none matched), profile schedule (Every month / Every 3 months / Not asked), Home card, push link `photo-update?id=` and the Arabic title. |
+| 5 Orphan number | `ref` may be null: nothing is shown, never "null". Lock icon and hint on the profile. Search by `150264` or `ACF-150264`. The number is not in the edit form. "Orphans without a number (N)" sheet and "Orphans that share a number" (`children/numbers`, `PATCH children/{id}/number`, digits only, locked once set). |
+| 6 Sort menu | One "Sort by" menu (Default order, Newest, Oldest, Name A-Z / Z-A, Age, Number, Status, Sponsor, Last updated) on Orphans, Teachers, Applications, Families, Files and Photo updates. Done on the rows already on the phone (works offline); empty values last; Arabic compared without vowel marks; the choice is kept per list on the phone. Applications and Families got a search box. |
+
+### 11.3 Not done yet from that file
+- The family's public photo-update form (`/orphan/update`) is a web page; the staff app shares the link but has no form of its own.
+- Photo cut to 3:4 on the phone is for that public form only.
+- Sign-in account tab for sponsored teachers and the one-time code wording (UPDATE-131 pages).
+- Keeping one trusted-device key per account is left to the existing session code (not changed).
+- The profile's photo-schedule summary (`photo_updates`) is shown from whatever fields the server sends (`every`, `last_at`, `due_on`, `waiting`, `history`); check on a phone with the live server.

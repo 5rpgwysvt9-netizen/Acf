@@ -17,6 +17,7 @@ export type Route =
   | { name: 'chatInfo'; id: number }
   | { name: 'report'; id: number }
   | { name: 'setup' }
+  | { name: 'photoUpdate'; id: number }
   | { name: 'notifications' };
 
 export interface Nav {
