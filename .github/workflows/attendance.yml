@@ -1,0 +1,26 @@
+name: attendance
+on:
+  push:
+    paths: ['attendance/**', '.github/workflows/attendance.yml']
+  pull_request:
+    paths: ['attendance/**', '.github/workflows/attendance.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: attendance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - name: Unit tests and debug APK
+        run: ./gradlew test assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: attendance-debug-apk
+          path: attendance/app/build/outputs/apk/debug/*.apk

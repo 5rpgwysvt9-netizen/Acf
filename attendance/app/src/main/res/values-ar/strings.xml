@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الحضور</string>
+    <string name="tab_scan">مسح</string>
+    <string name="tab_history">السجل</string>
+    <string name="tab_settings">الإعدادات</string>
+
+    <string name="tap_card">المس البطاقة</string>
+    <string name="tap_card_sub">ضع بطاقة الطالب على القارئ</string>
+    <string name="signed_in">تم تسجيل الدخول</string>
+    <string name="signed_out">تم تسجيل الخروج</string>
+    <string name="signed_out_no_in">تم تسجيل الخروج (بلا دخول اليوم)</string>
+    <string name="already_in">تم تسجيل الدخول مسبقًا</string>
+    <string name="already_out">تم تسجيل الخروج مسبقًا</string>
+    <string name="too_soon">تم المسح للتو، يرجى الانتظار</string>
+    <string name="unknown_card">البطاقة غير معروفة</string>
+    <string name="unknown_card_sub">اطلب من المكتب ربط هذه البطاقة.</string>
+
+    <string name="role_in">دخول فقط</string>
+    <string name="role_out">خروج فقط</string>
+    <string name="role_both">دخول وخروج</string>
+    <string name="device_role">هذا الجهاز</string>
+
+    <string name="history_empty">لا توجد عمليات مسح بعد</string>
+    <string name="history_title">آخر عمليات المسح</string>
+    <string name="not_sent">بانتظار الإرسال</string>
+    <string name="sent">تم الإرسال</string>
+
+    <string name="reader_title">قارئ البطاقات</string>
+    <string name="reader_help">المس بطاقة على القارئ. يظهر أدناه ما كتبه القارئ لتختار الصيغة المناسبة.</string>
+    <string name="reader_last">آخر ما كتبه القارئ</string>
+    <string name="reader_none">لم يصل شيء بعد</string>
+    <string name="reader_format">عرض الرقم</string>
+    <string name="format_hex">سداسي عشري (أحرف وأرقام)</string>
+    <string name="format_decimal">عشري (أرقام فقط)</string>
+    <string name="reader_reversed">البايتات بترتيب معكوس</string>
+    <string name="reader_bytes">طول رقم البطاقة (بايت، للعشري فقط)</string>
+    <string name="reader_bytes_auto">تلقائي</string>
+
+    <string name="demo_title">تجريبي</string>
+    <string name="demo_help">طلاب وبطاقات وهمية لتجربة التطبيق دون قارئ.</string>
+    <string name="demo_load">تحميل طلاب تجريبيين</string>
+    <string name="demo_loaded">تم تحميل %1$d طلاب تجريبيين</string>
+    <string name="demo_tap">مسح تجريبي</string>
+</resources>
