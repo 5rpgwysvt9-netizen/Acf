@@ -77,4 +77,16 @@
     <string name="pin_enter">Enter the admin PIN</string>
     <string name="pin_wrong">That PIN does not work.</string>
     <string name="pin_continue">Continue</string>
+    <string name="server_title">School server</string>
+    <string name="server_waiting">Waiting to send: %1$d</string>
+    <string name="server_ok">Last sync worked. Sent %1$s.</string>
+    <string name="server_help">Pair this device with the school server. Ask the admin for the pairing code (Muedu, Attendance devices). Works offline until then.</string>
+    <string name="server_url">Server address (https)</string>
+    <string name="server_device_name">Device name (e.g. Main gate)</string>
+    <string name="server_code">Pairing code</string>
+    <string name="server_pair">Pair device</string>
+    <string name="server_pairing">Pairing…</string>
+    <string name="server_sync_now">Sync now</string>
+    <string name="server_syncing">Syncing…</string>
+    <string name="server_unpair">Unpair this device</string>
 </resources>

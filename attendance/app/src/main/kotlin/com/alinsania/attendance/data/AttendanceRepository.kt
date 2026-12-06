@@ -42,12 +42,24 @@ class AttendanceRepository(
     private val engine: ScanEngine = ScanEngine(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: ZoneId = ZoneId.systemDefault(),
+    private val inTransaction: suspend (suspend () -> Unit) -> Unit = { it() },
 ) {
     // Two reads of the same card a moment apart must not both pass the checks.
     private val lock = Mutex()
 
     fun recent(limit: Int = 100): Flow<List<ScanRow>> = dao.recent(limit)
     fun students(): Flow<List<StudentEntity>> = dao.students()
+
+    suspend fun unsynced(limit: Int) = dao.unsynced(limit)
+    suspend fun markSynced(uuids: List<String>) { if (uuids.isNotEmpty()) dao.markSynced(uuids) }
+    fun unsyncedCount(): Flow<Int> = dao.unsyncedCount()
+
+    /** Replaces the card list with the server's and updates students; one transaction so a crash never leaves no cards. */
+    suspend fun applyRoster(roster: com.alinsania.attendance.sync.Roster) = inTransaction {
+        dao.clearCards()
+        dao.upsertStudents(roster.students)
+        dao.upsertCards(roster.cards)
+    }
 
     suspend fun lookup(uid: String): StudentEntity? = dao.studentForCard(uid)
 

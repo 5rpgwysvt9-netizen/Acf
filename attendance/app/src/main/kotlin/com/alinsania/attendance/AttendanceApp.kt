@@ -9,5 +9,6 @@ class AttendanceApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        com.alinsania.attendance.sync.SyncWorker.schedule(this)
     }
 }

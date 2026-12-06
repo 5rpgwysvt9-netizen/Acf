@@ -149,6 +149,8 @@ private fun SettingsContent(vm: AppViewModel) {
             }
         }
 
+        ServerCard(vm)
+
         SoftCard {
             Text(stringResource(R.string.reader_title), fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text(stringResource(R.string.reader_help), color = Palette.Subtle, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
@@ -208,5 +210,50 @@ private fun EnrollScreen(vm: AppViewModel, enroll: EnrollUi) {
             }
         }
         GradientButton(stringResource(R.string.enroll_close), onClick = vm::cancelEnroll)
+    }
+}
+
+@Composable
+private fun ServerCard(vm: AppViewModel) {
+    val config by vm.syncConfig.collectAsStateWithLifecycle()
+    val status by vm.syncStatus.collectAsStateWithLifecycle()
+    val busy by vm.syncBusy.collectAsStateWithLifecycle()
+    val waiting by vm.waiting.collectAsStateWithLifecycle()
+    var url by remember { mutableStateOf("https://") }
+    var code by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    SoftCard {
+        Text(stringResource(R.string.server_title), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text(stringResource(R.string.server_waiting, waiting), color = Palette.Subtle, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
+        val s = status
+        if (s != null) {
+            val ok = s.startsWith("ok:")
+            Text(
+                if (ok) stringResource(R.string.server_ok, s.removePrefix("ok:")) else s.removePrefix("error:"),
+                color = if (ok) Palette.EmeraldDeep else Palette.Red,
+                fontSize = 14.sp,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        if (config == null) {
+            Text(stringResource(R.string.server_help), color = Palette.Subtle, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
+            OutlinedTextField(url, { url = it.trim() }, label = { Text(stringResource(R.string.server_url)) }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.server_device_name)) }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            OutlinedTextField(code, { code = it.trim() }, label = { Text(stringResource(R.string.server_code)) }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            Spacer(Modifier.height(12.dp))
+            GradientButton(stringResource(if (busy) R.string.server_pairing else R.string.server_pair), onClick = {
+                if (!busy && url.length > 8 && code.isNotBlank() && name.isNotBlank()) vm.pair(url, code, name)
+            })
+        } else {
+            Text(config!!.baseUrl, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
+            Text(config!!.deviceName, color = Palette.Subtle, fontSize = 13.sp)
+            Spacer(Modifier.height(12.dp))
+            GradientButton(stringResource(if (busy) R.string.server_syncing else R.string.server_sync_now), onClick = { if (!busy) vm.syncNow() })
+            Spacer(Modifier.height(8.dp))
+            Choice(stringResource(R.string.server_unpair), false) { vm.unpair() }
+        }
     }
 }

@@ -77,4 +77,16 @@
     <string name="pin_enter">أدخل رمز المشرف</string>
     <string name="pin_wrong">الرمز غير صحيح.</string>
     <string name="pin_continue">متابعة</string>
+    <string name="server_title">خادم المدرسة</string>
+    <string name="server_waiting">بانتظار الإرسال: %1$d</string>
+    <string name="server_ok">نجحت آخر مزامنة. أُرسل %1$s.</string>
+    <string name="server_help">اربط هذا الجهاز بخادم المدرسة. اطلب رمز الربط من المسؤول (Muedu، أجهزة الحضور). يعمل دون إنترنت حتى ذلك الحين.</string>
+    <string name="server_url">عنوان الخادم (https)</string>
+    <string name="server_device_name">اسم الجهاز (مثال: البوابة الرئيسية)</string>
+    <string name="server_code">رمز الربط</string>
+    <string name="server_pair">ربط الجهاز</string>
+    <string name="server_pairing">جارٍ الربط…</string>
+    <string name="server_sync_now">زامن الآن</string>
+    <string name="server_syncing">جارٍ المزامنة…</string>
+    <string name="server_unpair">إلغاء ربط الجهاز</string>
 </resources>

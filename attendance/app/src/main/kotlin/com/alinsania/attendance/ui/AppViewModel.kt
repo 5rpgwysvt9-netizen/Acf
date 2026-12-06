@@ -17,7 +17,9 @@ import com.alinsania.attendance.data.StudentEntity
 import com.alinsania.attendance.face.FaceCheck
 import com.alinsania.attendance.face.FaceProgress
 import com.alinsania.attendance.reader.ReaderSettings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -104,6 +106,7 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun show(result: ScanResult) {
         _scan.value = ScanUi.Shown(result)
+        if (result is ScanResult.Recorded || result is ScanResult.FaceRejected) com.alinsania.attendance.sync.SyncWorker.kick(appContext)
         resetJob?.cancel()
         resetJob = viewModelScope.launch {
             delay(4_000)
@@ -149,6 +152,39 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun removeFace(student: StudentEntity) {
         viewModelScope.launch { container.faceStore.remove(student.id) }
     }
+
+    val syncConfig = container.syncStore.config
+    val syncStatus = container.syncStore.status
+    val waiting: StateFlow<Int> = container.repository.unsyncedCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+    private val _syncBusy = MutableStateFlow(false)
+    val syncBusy: StateFlow<Boolean> = _syncBusy.asStateFlow()
+    private val appContext = container.appContext
+
+    fun pair(url: String, code: String, name: String) {
+        viewModelScope.launch {
+            _syncBusy.value = true
+            container.syncStore.setStatus(null)
+            try {
+                val cfg = withContext(Dispatchers.IO) {
+                    com.alinsania.attendance.sync.SyncClient().pair(url, code.trim(), name.trim(), settings.value.role.name)
+                }
+                container.syncStore.save(cfg)
+                container.syncer.syncNow()
+            } catch (e: com.alinsania.attendance.sync.SyncException) {
+                container.syncStore.setStatus("error:${e.message}")
+            } finally { _syncBusy.value = false }
+        }
+    }
+
+    fun syncNow() {
+        viewModelScope.launch {
+            _syncBusy.value = true
+            try { container.syncer.syncNow() } finally { _syncBusy.value = false }
+        }
+    }
+
+    fun unpair() = container.syncStore.clear()
 
     fun loadDemo() {
         viewModelScope.launch { _demoMessage.value = container.repository.loadDemoRoster().size }
