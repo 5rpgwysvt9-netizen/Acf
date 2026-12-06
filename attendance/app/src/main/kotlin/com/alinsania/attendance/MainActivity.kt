@@ -13,6 +13,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
+import com.alinsania.attendance.core.FaceMode
 import com.alinsania.attendance.ui.AppViewModel
 import com.alinsania.attendance.ui.AttendanceTheme
 import com.alinsania.attendance.ui.HistoryScreen
@@ -43,7 +46,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             AttendanceTheme {
                 val vm: AppViewModel = viewModel(factory = factory)
-                var tab by rememberSaveable { mutableIntStateOf(0) }
+                // Debug builds only: lets the CI emulator open a screen in a known state for screenshots.
+                val scene = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                var tab by rememberSaveable { mutableIntStateOf(if (scene) intent.getIntExtra("tab", 0) else 0) }
+                LaunchedEffect(Unit) { if (scene) runScene(vm) }
                 val labels = listOf(R.string.tab_scan, R.string.tab_history, R.string.tab_settings)
                 val glyphs = listOf("▭", "☰", "⚙")
                 Scaffold(
@@ -74,6 +80,13 @@ class MainActivity : ComponentActivity() {
     }
 
     // A keyboard-style USB reader types the card number: take it before the screen does.
+    private suspend fun runScene(vm: AppViewModel) {
+        intent.getStringExtra("pin")?.let { if (vm.hasPin) vm.unlock(it) else vm.createPin(it) }
+        intent.getStringExtra("facemode")?.let { vm.setFaceMode(FaceMode.valueOf(it)) }
+        if (intent.getBooleanExtra("demo", false)) { vm.loadDemo(); delay(800) }
+        intent.getStringExtra("taps")?.split(",")?.forEach { vm.demoTap(it); delay(900) }
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         container.hidReader.onKeyEvent(event) || super.dispatchKeyEvent(event)
 }
