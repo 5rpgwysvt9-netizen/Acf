@@ -109,7 +109,9 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         if (result is ScanResult.Recorded || result is ScanResult.FaceRejected) com.alinsania.attendance.sync.SyncWorker.kick(appContext)
         resetJob?.cancel()
         resetJob = viewModelScope.launch {
-            delay(4_000)
+            // Debug builds keep the result up so a screenshot can catch it.
+            val debuggable = (appContext.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+            delay(if (debuggable) 60_000 else 4_000)
             _scan.value = ScanUi.Idle
         }
     }
