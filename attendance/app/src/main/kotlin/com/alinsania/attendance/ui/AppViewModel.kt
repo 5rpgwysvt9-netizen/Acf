@@ -6,7 +6,6 @@ import com.alinsania.attendance.AppContainer
 import com.alinsania.attendance.core.CardUid
 import com.alinsania.attendance.core.Decision
 import com.alinsania.attendance.core.DeviceRole
-import com.alinsania.attendance.core.Direction
 import com.alinsania.attendance.core.FaceMatcher
 import com.alinsania.attendance.core.FaceMode
 import com.alinsania.attendance.data.DemoRoster
@@ -159,5 +158,4 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     val demoCards: List<Pair<String, String>> get() = DemoRoster.students.map { it.name to it.cardUid }
 
-    @Suppress("unused")
 }
