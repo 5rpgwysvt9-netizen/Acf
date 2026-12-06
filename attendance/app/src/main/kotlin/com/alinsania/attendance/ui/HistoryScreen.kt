@@ -41,6 +41,7 @@ fun HistoryScreen(vm: AppViewModel) {
             ) {
                 items(rows, key = { it.uuid }) { row ->
                     val isIn = row.direction == Direction.IN.name
+                    val rejected = row.outcome == "REJECTED"
                     SoftCard {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -49,9 +50,9 @@ fun HistoryScreen(vm: AppViewModel) {
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Pill(
-                                    text = stringResource(if (isIn) R.string.signed_in else R.string.signed_out),
-                                    background = if (isIn) Palette.EmeraldSoft else Palette.AmberSoft,
-                                    color = if (isIn) Palette.EmeraldDeep else Palette.Amber,
+                                    text = stringResource(if (rejected) R.string.face_not_confirmed else if (isIn) R.string.signed_in else R.string.signed_out),
+                                    background = if (rejected) Palette.RedSoft else if (isIn) Palette.EmeraldSoft else Palette.AmberSoft,
+                                    color = if (rejected) Palette.Red else if (isIn) Palette.EmeraldDeep else Palette.Amber,
                                 )
                                 Text(formatTime(row.scannedAtMs), fontSize = 13.sp, color = Palette.Subtle, modifier = Modifier.padding(top = 4.dp))
                                 Text(

@@ -32,7 +32,12 @@ import com.alinsania.attendance.R
 import com.alinsania.attendance.core.DeviceRole
 import com.alinsania.attendance.core.Direction
 import com.alinsania.attendance.core.IgnoreReason
+import com.alinsania.attendance.data.FaceReject
 import com.alinsania.attendance.data.ScanResult
+import com.alinsania.attendance.face.FaceCameraView
+import com.alinsania.attendance.face.FaceCheck
+import com.alinsania.attendance.face.FaceProgress
+import androidx.compose.foundation.shape.RoundedCornerShape
 
 @Composable
 fun roleLabel(role: DeviceRole): String = stringResource(
@@ -65,6 +70,7 @@ fun ScanScreen(vm: AppViewModel) {
             when (val shown = ui) {
                 ScanUi.Idle -> IdleCard()
                 is ScanUi.Shown -> ResultCard(shown.result)
+                is ScanUi.Checking -> CheckingCard(shown.student.name, shown.check)
             }
         }
     }
@@ -112,6 +118,28 @@ private fun ResultCard(result: ScanResult) {
     }
 }
 
+@Composable
+fun CheckingCard(name: String, check: FaceCheck) {
+    val progress by check.progress.collectAsStateWithLifecycle()
+    SoftCard(Modifier.widthIn(max = 520.dp)) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Palette.Ink, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            Box(Modifier.size(300.dp).clip(RoundedCornerShape(24.dp)).background(Palette.HeroTop)) {
+                FaceCameraView(check)
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                stringResource(if (progress == FaceProgress.Searching) R.string.face_look else R.string.face_blink),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Palette.EmeraldDeep,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
 private data class Look(
     val title: String,
     val name: String?,
@@ -154,6 +182,23 @@ private fun resultLook(result: ScanResult): Look = when (result) {
         glyph = "!",
         accent = Palette.Amber,
         tint = Palette.AmberSoft,
+    )
+
+    is ScanResult.FaceRejected -> Look(
+        title = stringResource(R.string.face_not_confirmed),
+        name = result.student.name,
+        detail = stringResource(
+            when (result.reason) {
+                FaceReject.NO_TEMPLATE -> R.string.face_no_template
+                FaceReject.MISMATCH -> R.string.face_mismatch
+                FaceReject.LIVENESS -> R.string.face_no_blink
+                FaceReject.NO_FACE -> R.string.face_none_seen
+                FaceReject.MODEL_MISSING -> R.string.face_model_missing
+            },
+        ),
+        glyph = "✕",
+        accent = Palette.Red,
+        tint = Palette.RedSoft,
     )
 
     is ScanResult.UnknownCard -> Look(

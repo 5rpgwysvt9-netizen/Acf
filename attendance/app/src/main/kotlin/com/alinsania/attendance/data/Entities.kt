@@ -27,6 +27,20 @@ data class ScanEntity(
     val scannedAtMs: Long,
     val withoutSignIn: Boolean,
     val synced: Boolean = false,
+    /** RECORDED (attendance) or REJECTED (card read but the face check failed; kept as a reason only, no image). */
+    val outcome: String = "RECORDED",
+    val reason: String? = null,
+    val faceScore: Float? = null,
+    val faceConfirmed: Boolean? = null,
+)
+
+/** One face template, sealed (encrypted) with a Keystore key. Never leaves the device except to other attendance devices. */
+@Entity(tableName = "face_templates", indices = [Index("studentId")])
+class FaceTemplateEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val studentId: Long,
+    val sealed: ByteArray,
+    val createdAtMs: Long,
 )
 
 /** A scan joined with the student, for the history list. */
@@ -37,6 +51,8 @@ data class ScanRow(
     val scannedAtMs: Long,
     val withoutSignIn: Boolean,
     val synced: Boolean,
+    val outcome: String,
+    val reason: String?,
     val studentName: String,
     val className: String,
 )

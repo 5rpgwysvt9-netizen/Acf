@@ -3,6 +3,9 @@ package com.alinsania.attendance.core
 /** What one scan means. */
 enum class Direction { IN, OUT }
 
+/** How strictly the face is checked after the card is read. */
+enum class FaceMode { OFF, OPTIONAL, REQUIRED }
+
 /** What a device is set up for. BOTH alternates IN and OUT per child. */
 enum class DeviceRole { IN, OUT, BOTH }
 

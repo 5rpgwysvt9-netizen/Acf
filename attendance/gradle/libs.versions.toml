@@ -10,6 +10,10 @@ lifecycle = "2.8.7"
 sqlcipher = "4.6.1"
 androidxSqlite = "2.4.0"
 coreKtx = "1.15.0"
+camerax = "1.4.1"
+mlkitFace = "16.1.7"
+tflite = "2.16.1"
+workManager = "2.10.0"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -29,6 +33,13 @@ androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidxSq
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+mlkit-face = { module = "com.google.mlkit:face-detection", version.ref = "mlkitFace" }
+tflite = { module = "org.tensorflow:tensorflow-lite", version.ref = "tflite" }
+work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "workManager" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

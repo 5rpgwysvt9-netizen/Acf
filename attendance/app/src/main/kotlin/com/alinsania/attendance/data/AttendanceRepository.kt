@@ -9,8 +9,15 @@ import com.alinsania.attendance.core.ScanEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Instant
 import java.time.ZoneId
 import java.util.UUID
+
+/** Why a face check did not pass. */
+enum class FaceReject { NO_TEMPLATE, MISMATCH, LIVENESS, NO_FACE, MODEL_MISSING }
+
+/** What the face check found, when one was done. */
+data class FaceInfo(val score: Float?, val confirmed: Boolean)
 
 /** What a card tap led to. */
 sealed interface ScanResult {
@@ -19,11 +26,15 @@ sealed interface ScanResult {
         val direction: Direction,
         val atMs: Long,
         val withoutSignIn: Boolean,
+        val faceConfirmed: Boolean?,
     ) : ScanResult
 
     data class Ignored(val student: StudentEntity, val reason: IgnoreReason) : ScanResult
 
     data class UnknownCard(val uid: String) : ScanResult
+
+    /** The card was read but the person was not confirmed. Nothing is recorded as attendance. */
+    data class FaceRejected(val student: StudentEntity, val reason: FaceReject, val score: Float?) : ScanResult
 }
 
 class AttendanceRepository(
@@ -36,19 +47,18 @@ class AttendanceRepository(
     private val lock = Mutex()
 
     fun recent(limit: Int = 100): Flow<List<ScanRow>> = dao.recent(limit)
+    fun students(): Flow<List<StudentEntity>> = dao.students()
 
-    suspend fun onCard(uid: String, role: DeviceRole): ScanResult = lock.withLock {
-        val student = dao.studentForCard(uid)
-        if (student == null) {
-            ScanResult.UnknownCard(uid)
-        } else {
+    suspend fun lookup(uid: String): StudentEntity? = dao.studentForCard(uid)
+
+    /** What would happen if this student scanned now. Records nothing. */
+    suspend fun evaluate(student: StudentEntity, role: DeviceRole): Decision =
+        engine.decide(role, lastToday(student.id, clock()), clock())
+
+    /** Records the scan if the rules still allow it (checked again here, under the lock). */
+    suspend fun commit(student: StudentEntity, role: DeviceRole, face: FaceInfo?): ScanResult = lock.withLock {
         val now = clock()
-        val startOfDay = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-            .atStartOfDay(zone).toInstant().toEpochMilli()
-        val last = dao.lastScanSince(student.id, startOfDay)?.let {
-            LastScan(Direction.valueOf(it.direction), it.scannedAtMs)
-        }
-        when (val decision = engine.decide(role, last, now)) {
+        when (val decision = engine.decide(role, lastToday(student.id, now), now)) {
             is Decision.Ignore -> ScanResult.Ignored(student, decision.reason)
             is Decision.Record -> {
                 dao.insertScan(
@@ -58,12 +68,43 @@ class AttendanceRepository(
                         direction = decision.direction.name,
                         scannedAtMs = now,
                         withoutSignIn = decision.withoutSignIn,
+                        faceScore = face?.score,
+                        faceConfirmed = face?.confirmed,
                     ),
                 )
-                ScanResult.Recorded(student, decision.direction, now, decision.withoutSignIn)
+                ScanResult.Recorded(student, decision.direction, now, decision.withoutSignIn, face?.confirmed)
             }
         }
+    }
+
+    /** Keeps a failed check as a reason and a score only. No image is ever stored. */
+    suspend fun reject(student: StudentEntity, direction: Direction, reason: FaceReject, score: Float?): ScanResult =
+        lock.withLock {
+            dao.insertScan(
+                ScanEntity(
+                    uuid = UUID.randomUUID().toString(),
+                    studentId = student.id,
+                    direction = direction.name,
+                    scannedAtMs = clock(),
+                    withoutSignIn = false,
+                    outcome = "REJECTED",
+                    reason = reason.name,
+                    faceScore = score,
+                    faceConfirmed = false,
+                ),
+            )
+            ScanResult.FaceRejected(student, reason, score)
         }
+
+    /** Card-only attendance (face check off). */
+    suspend fun onCard(uid: String, role: DeviceRole): ScanResult {
+        val student = lookup(uid) ?: return ScanResult.UnknownCard(uid)
+        return commit(student, role, null)
+    }
+
+    private suspend fun lastToday(studentId: Long, now: Long): LastScan? {
+        val startOfDay = Instant.ofEpochMilli(now).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+        return dao.lastScanSince(studentId, startOfDay)?.let { LastScan(Direction.valueOf(it.direction), it.scannedAtMs) }
     }
 
     /** Fictional students and cards, for trying the app without a reader or a server. */

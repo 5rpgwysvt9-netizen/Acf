@@ -27,6 +27,11 @@ class KeystoreVault(context: Context) {
         return fresh
     }
 
+    /** Encrypts [plain] (a face template, a token) so only this device's Keystore key can read it. */
+    fun seal(plain: ByteArray): ByteArray = encrypt(plain)
+
+    fun unseal(blob: ByteArray): ByteArray = decrypt(blob)
+
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
         (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }

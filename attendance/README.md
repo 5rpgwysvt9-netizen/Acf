@@ -42,3 +42,9 @@ Open Settings, tap a card on the reader, and read "Last typed by the reader".
 - Letters and digits like `04A1B2C3`: choose Hex.
 - Digits only like `0012345678`: choose Decimal, then compare with the number printed on the card; switch "reverse order" if they differ.
 - Nothing appears: the reader is probably not keyboard-style (smart-card/CCID). Tell the developers the reader model.
+
+## Face model (Phase 2)
+
+Face matching needs a MobileFaceNet-style TFLite model (112x112 RGB input, 128 or 192 float output).
+It is not bundled. Put it at `app/src/main/assets/mobilefacenet.tflite` and rebuild.
+Until it is installed, Settings shows "Face model not installed" and face mode must stay Off or Optional.

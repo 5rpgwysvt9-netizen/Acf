@@ -3,6 +3,9 @@ package com.alinsania.attendance
 import android.content.Context
 import com.alinsania.attendance.data.AppDatabase
 import com.alinsania.attendance.data.AttendanceRepository
+import com.alinsania.attendance.data.FaceStore
+import com.alinsania.attendance.face.FaceEmbedder
+import com.alinsania.attendance.face.TfliteFaceEmbedder
 import com.alinsania.attendance.data.KeystoreVault
 import com.alinsania.attendance.data.SettingsStore
 import com.alinsania.attendance.reader.HidKeyboardReader
@@ -17,6 +20,8 @@ class AppContainer(context: Context) {
     private val db: AppDatabase by lazy { AppDatabase.open(context, vault.databasePassphrase()) }
 
     val repository: AttendanceRepository by lazy { AttendanceRepository(db.dao()) }
+    val faceStore: FaceStore by lazy { FaceStore(db.dao(), vault) }
+    val embedder: FaceEmbedder by lazy { TfliteFaceEmbedder(context) }
     val hidReader = HidKeyboardReader { settings.state.value }
     val demoReader = MockRfidReader()
 

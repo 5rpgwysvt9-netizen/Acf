@@ -4,10 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alinsania.attendance.AppContainer
 import com.alinsania.attendance.core.CardUid
+import com.alinsania.attendance.core.Decision
 import com.alinsania.attendance.core.DeviceRole
+import com.alinsania.attendance.core.Direction
+import com.alinsania.attendance.core.FaceMatcher
+import com.alinsania.attendance.core.FaceMode
 import com.alinsania.attendance.data.DemoRoster
+import com.alinsania.attendance.data.FaceInfo
+import com.alinsania.attendance.data.FaceReject
 import com.alinsania.attendance.data.ScanResult
 import com.alinsania.attendance.data.ScanRow
+import com.alinsania.attendance.data.StudentEntity
+import com.alinsania.attendance.face.FaceCheck
+import com.alinsania.attendance.face.FaceProgress
 import com.alinsania.attendance.reader.ReaderSettings
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -15,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -22,11 +32,18 @@ import kotlinx.coroutines.launch
 sealed interface ScanUi {
     data object Idle : ScanUi
     data class Shown(val result: ScanResult) : ScanUi
+
+    /** The card was read; the camera is checking the face. */
+    data class Checking(val student: StudentEntity, val check: FaceCheck) : ScanUi
 }
+
+/** A face enrolment in progress (started by an admin in Settings). */
+data class EnrollUi(val student: StudentEntity, val check: FaceCheck, val saved: Boolean = false)
 
 class AppViewModel(private val container: AppContainer) : ViewModel() {
     val settings: StateFlow<ReaderSettings> = container.settings.state
     val lastRaw: StateFlow<String?> = container.hidReader.lastRaw
+    val modelAvailable: Boolean get() = container.embedder.available
 
     private val _scan = MutableStateFlow<ScanUi>(ScanUi.Idle)
     val scan: StateFlow<ScanUi> = _scan.asStateFlow()
@@ -36,12 +53,53 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
 
     val history: StateFlow<List<ScanRow>> = container.repository.recent()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val students: StateFlow<List<StudentEntity>> = container.repository.students()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val enrolledIds: StateFlow<Set<Long>> = container.faceStore.enrolledIds
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    private val _enroll = MutableStateFlow<EnrollUi?>(null)
+    val enroll: StateFlow<EnrollUi?> = _enroll.asStateFlow()
+
+    private val _unlocked = MutableStateFlow(false)
+    val unlocked: StateFlow<Boolean> = _unlocked.asStateFlow()
+    val hasPin: Boolean get() = container.settings.hasPin()
 
     private var resetJob: Job? = null
 
     init {
+        viewModelScope.launch { container.cards.collect { uid -> handleCard(uid) } }
+    }
+
+    private suspend fun handleCard(uid: String) {
+        if (_scan.value is ScanUi.Checking || _enroll.value != null) return
+        val repo = container.repository
+        val student = repo.lookup(uid) ?: return show(ScanResult.UnknownCard(uid))
+        val s = settings.value
+        val decision = repo.evaluate(student, s.role)
+        if (decision is Decision.Ignore) return show(ScanResult.Ignored(student, decision.reason))
+        val direction = (decision as Decision.Record).direction
+
+        if (s.faceMode == FaceMode.OFF) return show(repo.commit(student, s.role, null))
+        if (!container.embedder.available) {
+            return show(if (s.faceMode == FaceMode.OPTIONAL) repo.commit(student, s.role, null) else repo.reject(student, direction, FaceReject.MODEL_MISSING, null))
+        }
+        val templates = container.faceStore.load(student.id)
+        if (templates.isEmpty()) {
+            return show(if (s.faceMode == FaceMode.OPTIONAL) repo.commit(student, s.role, null) else repo.reject(student, direction, FaceReject.NO_TEMPLATE, null))
+        }
+        val check = FaceCheck(container.embedder, FaceMatcher(s.faceThreshold), enrolled = templates)
+        resetJob?.cancel()
+        _scan.value = ScanUi.Checking(student, check)
         viewModelScope.launch {
-            container.cards.collect { uid -> show(container.repository.onCard(uid, settings.value.role)) }
+            val timeout = launch { delay(15_000); check.timeout() }
+            val done = check.progress.first { it is FaceProgress.Verified || it is FaceProgress.Rejected }
+            timeout.cancel()
+            when (done) {
+                is FaceProgress.Verified -> show(repo.commit(student, s.role, FaceInfo(done.score, true)))
+                is FaceProgress.Rejected -> show(repo.reject(student, direction, done.reason, done.score))
+                else -> Unit
+            }
         }
     }
 
@@ -54,10 +112,44 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    // Settings
     fun setRole(role: DeviceRole) = container.settings.update { it.copy(role = role) }
     fun setFormat(format: CardUid.Format) = container.settings.update { it.copy(format = format) }
     fun setReversed(reversed: Boolean) = container.settings.update { it.copy(reversed = reversed) }
     fun setByteLength(bytes: Int?) = container.settings.update { it.copy(byteLength = bytes) }
+    fun setFaceMode(mode: FaceMode) = container.settings.update { it.copy(faceMode = mode) }
+    fun setThreshold(value: Float) = container.settings.update { it.copy(faceThreshold = value) }
+
+    // Admin PIN
+    fun unlock(pin: String): Boolean = container.settings.checkPin(pin).also { if (it) _unlocked.value = true }
+    fun createPin(pin: String): Boolean = container.settings.setPin(pin).also { if (it) _unlocked.value = true }
+    fun lock() {
+        _unlocked.value = false
+        cancelEnroll()
+    }
+
+    // Face enrolment
+    fun startEnroll(student: StudentEntity) {
+        val check = FaceCheck(container.embedder, FaceMatcher(settings.value.faceThreshold), enrollCount = 3)
+        _enroll.value = EnrollUi(student, check)
+        viewModelScope.launch {
+            val timeout = launch { delay(20_000); check.timeout() }
+            val done = check.progress.first { it is FaceProgress.Enrolled || it is FaceProgress.Rejected }
+            timeout.cancel()
+            if (done is FaceProgress.Enrolled) {
+                container.faceStore.replace(student.id, done.vectors)
+                _enroll.value = _enroll.value?.copy(saved = true)
+            }
+        }
+    }
+
+    fun cancelEnroll() {
+        _enroll.value = null
+    }
+
+    fun removeFace(student: StudentEntity) {
+        viewModelScope.launch { container.faceStore.remove(student.id) }
+    }
 
     fun loadDemo() {
         viewModelScope.launch { _demoMessage.value = container.repository.loadDemoRoster().size }
@@ -66,4 +158,6 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     fun demoTap(uid: String) = container.demoReader.tap(uid)
 
     val demoCards: List<Pair<String, String>> get() = DemoRoster.students.map { it.name to it.cardUid }
+
+    @Suppress("unused")
 }

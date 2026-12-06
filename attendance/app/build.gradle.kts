@@ -29,6 +29,10 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    androidResources {
+        // The face model is already compressed; keep it uncompressed so it can be memory-mapped.
+        noCompress += "tflite"
+    }
     buildFeatures {
         compose = true
     }
@@ -55,4 +59,12 @@ dependencies {
     implementation(libs.androidx.sqlite)
 
     implementation(libs.coroutines.android)
+
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.mlkit.face)
+    implementation(libs.tflite)
+    implementation(libs.work.runtime)
 }

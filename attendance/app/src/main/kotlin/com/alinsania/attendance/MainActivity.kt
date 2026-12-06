@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
                             labels.forEachIndexed { i, label ->
                                 NavigationBarItem(
                                     selected = tab == i,
-                                    onClick = { tab = i },
+                                    onClick = { if (tab == 2 && i != 2) vm.lock(); tab = i },
                                     icon = { Text(glyphs[i]) },
                                     label = { Text(stringResource(label)) },
                                 )

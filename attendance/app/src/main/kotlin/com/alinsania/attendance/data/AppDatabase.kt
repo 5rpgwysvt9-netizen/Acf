@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 @Database(
-    entities = [StudentEntity::class, CardEntity::class, ScanEntity::class],
+    entities = [StudentEntity::class, CardEntity::class, ScanEntity::class, FaceTemplateEntity::class],
     version = 1,
     exportSchema = false,
 )
@@ -20,6 +20,8 @@ abstract class AppDatabase : RoomDatabase() {
             System.loadLibrary("sqlcipher")
             return Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "attendance.db")
                 .openHelperFactory(SupportOpenHelperFactory(passphrase))
+                // Before the pilot there is no data worth migrating; real migrations start with the first release.
+                .fallbackToDestructiveMigration()
                 .build()
         }
     }
