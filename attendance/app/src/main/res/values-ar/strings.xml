@@ -80,13 +80,15 @@
     <string name="server_title">خادم المدرسة</string>
     <string name="server_waiting">بانتظار الإرسال: %1$d</string>
     <string name="server_ok">نجحت آخر مزامنة. أُرسل %1$s.</string>
-    <string name="server_help">اربط هذا الجهاز بخادم المدرسة. اطلب رمز الربط من المسؤول (Muedu، أجهزة الحضور). يعمل دون إنترنت حتى ذلك الحين.</string>
+    <string name="server_help">سجّل الدخول بحساب بوابة من مدرسة Muedu. تُستخدم كلمة المرور مرة واحدة ولا تُحفظ. يعمل دون إنترنت حتى ذلك الحين.</string>
     <string name="server_url">عنوان الخادم (https)</string>
     <string name="server_device_name">اسم الجهاز (مثال: البوابة الرئيسية)</string>
     <string name="server_code">رمز الربط</string>
-    <string name="server_pair">ربط الجهاز</string>
-    <string name="server_pairing">جارٍ الربط…</string>
+    <string name="server_pair">تسجيل الدخول والاتصال</string>
+    <string name="server_pairing">جارٍ تسجيل الدخول…</string>
     <string name="server_sync_now">زامن الآن</string>
     <string name="server_syncing">جارٍ المزامنة…</string>
-    <string name="server_unpair">إلغاء ربط الجهاز</string>
+    <string name="server_unpair">تسجيل خروج الجهاز</string>
+    <string name="server_login">البريد أو اسم المستخدم أو الرقم</string>
+    <string name="server_password">كلمة المرور</string>
 </resources>

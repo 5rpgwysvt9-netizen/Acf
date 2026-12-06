@@ -3,59 +3,66 @@ package com.alinsania.attendance.sync
 import com.alinsania.attendance.data.CardEntity
 import com.alinsania.attendance.data.ScanEntity
 import com.alinsania.attendance.data.StudentEntity
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
-class SyncException(message: String, val retryable: Boolean) : Exception(message)
+class SyncException(message: String, val retryable: Boolean, val code: Int = 0) : Exception(message)
 
 data class Roster(val students: List<StudentEntity>, val cards: List<CardEntity>)
 
-/** Talks to the Muedu server over HTTPS. See server-changes/API.md for the contract. */
-class SyncClient {
-    fun pair(baseUrl: String, code: String, deviceName: String, role: String): SyncConfig {
-        val body = JSONObject().put("code", code).put("device_name", deviceName).put("role", role)
-        val json = request(baseUrl, "api/attendance/pair", "POST", null, body)
+/**
+ * Talks to the existing Muedu gate API over HTTPS (see server-changes/API.md):
+ * /api/login, /api/admin_gate_students, /api/admin_gate_attendance_scan and
+ * /api/admin_gate_rejected_scan. Muedu itself texts and messages the parent when a scan is stored.
+ */
+class SyncClient(private val zone: ZoneId = ZoneId.systemDefault()) {
+    /** Signs in once; only the returned token is kept, never the password. */
+    fun signIn(baseUrl: String, login: String, password: String, deviceName: String): SyncConfig {
+        val body = JSONObject().put("email", login).put("password", password).put("device_name", "Attendance: $deviceName")
+        val json = request(baseUrl, "api/login", "POST", null, body)
+        if (json.optBoolean("requires_two_factor")) throw SyncException("This account uses two-factor sign-in. Use a gate account without it.", false)
         return SyncConfig(normalise(baseUrl), json.getString("token"), deviceName)
     }
 
     fun roster(config: SyncConfig): Roster {
-        val json = request(config.baseUrl, "api/attendance/roster", "GET", config.token, null)
+        val json = request(config.baseUrl, "api/admin_gate_students", "POST", config.token, JSONObject())
         val students = ArrayList<StudentEntity>()
         val cards = ArrayList<CardEntity>()
         val arr = json.getJSONArray("students")
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
-            val id = o.getLong("id")
-            students += StudentEntity(id, o.getString("name"), o.optString("class", ""))
-            val uids = o.optJSONArray("cards") ?: JSONArray()
-            for (j in 0 until uids.length()) cards += CardEntity(uids.getString(j).uppercase(), id)
+            val id = o.getLong("student_id")
+            students += StudentEntity(id, o.getString("name"), o.optString("section_name", "").takeIf { it != "null" }.orEmpty(), o.optString("code", ""))
+            val uid = o.optString("rfid_uid", "")
+            if (uid.isNotBlank() && uid != "null") cards += CardEntity(uid.trim().uppercase(), id)
         }
         return Roster(students, cards)
     }
 
-    /** Sends scans; returns the uuids the server now has (new or already known), safe to mark as sent. */
-    fun upload(config: SyncConfig, scans: List<ScanEntity>): List<String> {
-        val events = JSONArray()
-        for (s in scans) {
-            events.put(
-                JSONObject()
-                    .put("device_event_id", s.uuid)
-                    .put("student_id", s.studentId)
-                    .put("direction", s.direction)
-                    .put("scanned_at", Instant.ofEpochMilli(s.scannedAtMs).toString())
-                    .put("outcome", s.outcome)
-                    .put("reason", s.reason ?: JSONObject.NULL)
-                    .put("face_score", s.faceScore?.toDouble() ?: JSONObject.NULL)
-                    .put("face_confirmed", s.faceConfirmed ?: JSONObject.NULL)
-                    .put("without_sign_in", s.withoutSignIn),
-            )
+    /** Sends one scan. Safe to repeat: the server recognises the scan's uuid and answers "already recorded". */
+    fun send(config: SyncConfig, scan: ScanEntity, code: String, cardUid: String?) {
+        val at = Instant.ofEpochMilli(scan.scannedAtMs).atZone(zone)
+        val body = JSONObject()
+            .put("code", code)
+            .put("direction", scan.direction.lowercase())
+            .put("date", at.format(DateTimeFormatter.ISO_LOCAL_DATE))
+            .put("time", at.format(DateTimeFormatter.ofPattern("HH:mm")))
+            .put("device_event_id", scan.uuid)
+        if (cardUid != null) body.put("rfid_uid", cardUid)
+        scan.faceScore?.let { body.put("face_score", it.toDouble()) }
+        val path = if (scan.outcome == "REJECTED") {
+            body.put("reason", scan.reason ?: "Face not confirmed")
+            "api/admin_gate_rejected_scan"
+        } else {
+            body.put("rfid_verified", true)
+            scan.faceConfirmed?.let { body.put("face_confirmed", it) }
+            "api/admin_gate_attendance_scan"
         }
-        val json = request(config.baseUrl, "api/attendance/events", "POST", config.token, JSONObject().put("events", events))
-        val done = json.getJSONArray("stored_ids")
-        return List(done.length()) { done.getString(it) }
+        request(config.baseUrl, path, "POST", config.token, body)
     }
 
     private fun normalise(baseUrl: String): String = baseUrl.trim().trimEnd('/')
@@ -77,10 +84,9 @@ class SyncClient {
             }
             val code = conn.responseCode
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code in 200..299) return JSONObject(text)
+            if (code in 200..299) return if (text.isBlank()) JSONObject() else JSONObject(text)
             val msg = runCatching { JSONObject(text).optString("message") }.getOrNull().orEmpty().ifBlank { "Server said $code" }
-            // 4xx other than timeouts/rate limits will not fix themselves; 401 means the device was revoked.
-            throw SyncException(msg, retryable = code >= 500 || code == 408 || code == 429)
+            throw SyncException(msg, retryable = code >= 500 || code == 408 || code == 429, code = code)
         } catch (e: SyncException) {
             throw e
         } catch (e: java.io.IOException) {

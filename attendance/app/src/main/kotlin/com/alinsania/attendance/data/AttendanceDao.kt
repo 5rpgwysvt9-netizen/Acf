@@ -33,6 +33,12 @@ interface AttendanceDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCards(cards: List<CardEntity>)
 
+    @Query("SELECT * FROM students WHERE id = :id")
+    suspend fun student(id: Long): StudentEntity?
+
+    @Query("SELECT uid FROM cards WHERE studentId = :studentId LIMIT 1")
+    suspend fun cardOf(studentId: Long): String?
+
     @Query("SELECT * FROM students ORDER BY name")
     fun students(): Flow<List<StudentEntity>>
 

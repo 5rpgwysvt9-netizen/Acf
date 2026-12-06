@@ -51,6 +51,8 @@ class AttendanceRepository(
     fun students(): Flow<List<StudentEntity>> = dao.students()
 
     suspend fun unsynced(limit: Int) = dao.unsynced(limit)
+    suspend fun studentOf(id: Long) = dao.student(id)
+    suspend fun cardOf(studentId: Long) = dao.cardOf(studentId)
     suspend fun markSynced(uuids: List<String>) { if (uuids.isNotEmpty()) dao.markSynced(uuids) }
     fun unsyncedCount(): Flow<Int> = dao.unsyncedCount()
 
@@ -122,7 +124,7 @@ class AttendanceRepository(
     /** Fictional students and cards, for trying the app without a reader or a server. */
     suspend fun loadDemoRoster(): List<DemoStudent> {
         val demo = DemoRoster.students
-        dao.upsertStudents(demo.map { StudentEntity(it.id, it.name, it.className) })
+        dao.upsertStudents(demo.map { StudentEntity(it.id, it.name, it.className, "DEMO-" + it.id) })
         dao.upsertCards(demo.map { CardEntity(it.cardUid, it.id) })
         return demo
     }

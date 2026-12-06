@@ -161,13 +161,13 @@ class AppViewModel(private val container: AppContainer) : ViewModel() {
     val syncBusy: StateFlow<Boolean> = _syncBusy.asStateFlow()
     private val appContext = container.appContext
 
-    fun pair(url: String, code: String, name: String) {
+    fun pair(url: String, login: String, password: String, name: String) {
         viewModelScope.launch {
             _syncBusy.value = true
             container.syncStore.setStatus(null)
             try {
                 val cfg = withContext(Dispatchers.IO) {
-                    com.alinsania.attendance.sync.SyncClient().pair(url, code.trim(), name.trim(), settings.value.role.name)
+                    com.alinsania.attendance.sync.SyncClient().signIn(url, login.trim(), password, name.trim())
                 }
                 container.syncStore.save(cfg)
                 container.syncer.syncNow()

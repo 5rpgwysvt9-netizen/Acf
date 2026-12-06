@@ -9,6 +9,8 @@ data class StudentEntity(
     @PrimaryKey val id: Long,
     val name: String,
     val className: String,
+    /** The student's school code. The server identifies students by this when scans are uploaded. */
+    val code: String = "",
 )
 
 /** One card number (canonical hex, see CardUid) assigned to one student. */

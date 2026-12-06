@@ -220,7 +220,8 @@ private fun ServerCard(vm: AppViewModel) {
     val busy by vm.syncBusy.collectAsStateWithLifecycle()
     val waiting by vm.waiting.collectAsStateWithLifecycle()
     var url by remember { mutableStateOf("https://") }
-    var code by remember { mutableStateOf("") }
+    var login by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     SoftCard {
         Text(stringResource(R.string.server_title), fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -241,11 +242,15 @@ private fun ServerCard(vm: AppViewModel) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
             OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.server_device_name)) }, singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-            OutlinedTextField(code, { code = it.trim() }, label = { Text(stringResource(R.string.server_code)) }, singleLine = true,
+            OutlinedTextField(login, { login = it.trim() }, label = { Text(stringResource(R.string.server_login)) }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.server_password)) }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
             Spacer(Modifier.height(12.dp))
             GradientButton(stringResource(if (busy) R.string.server_pairing else R.string.server_pair), onClick = {
-                if (!busy && url.length > 8 && code.isNotBlank() && name.isNotBlank()) vm.pair(url, code, name)
+                if (!busy && url.length > 8 && login.isNotBlank() && password.isNotBlank() && name.isNotBlank()) { vm.pair(url, login, password, name); password = "" }
             })
         } else {
             Text(config!!.baseUrl, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp))
