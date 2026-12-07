@@ -118,14 +118,14 @@ fun AdminPinScreen(
     }
 
     val title = when {
-        !state.isCreating -> "Enter the access code"
-        firstEntry == null -> "Create a ${AdminPinManager.NEW_PIN_LENGTH}-digit access code"
-        else -> "Confirm the access code"
+        !state.isCreating -> "Enter PIN"
+        firstEntry == null -> "Create PIN"
+        else -> "Confirm PIN"
     }
     val subtitle = when {
-        !state.isCreating -> "Admin screens are locked on this device."
-        firstEntry == null -> "Needed for card & face registration, the gate schedule and sync. Gate scanning stays open to everyone."
-        else -> "Enter the same ${AdminPinManager.NEW_PIN_LENGTH} digits again."
+        !state.isCreating -> ""
+        firstEntry == null -> "${AdminPinManager.NEW_PIN_LENGTH} digits"
+        else -> "Same digits again"
     }
     val canType = !state.isBusy
 

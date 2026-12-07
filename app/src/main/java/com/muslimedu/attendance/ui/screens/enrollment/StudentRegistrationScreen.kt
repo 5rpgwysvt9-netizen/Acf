@@ -356,9 +356,9 @@ private fun StudentPicker(
         }
     }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Text("Who are you registering?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Student", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "Tap a student. The next steps - card, face and parent's number - move on by themselves.",
+            "",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp),
@@ -452,8 +452,8 @@ private fun TapCardStep(state: RegistrationUiState.TapCard, readerStatus: Reader
     val student = state.student
     StepHero(Icons.Filled.CreditCard, BrandPrimary, pulsing = true)
     StepTitle(
-        "Tap the card on the reader",
-        "Hold ${student.name}'s RFID card to the reader - it moves on to the face by itself.",
+        "Tap card",
+        student.name,
     )
     ReaderLine(readerStatus, modifier = Modifier.padding(top = 16.dp))
     state.error?.let {
@@ -469,7 +469,7 @@ private fun TapCardStep(state: RegistrationUiState.TapCard, readerStatus: Reader
         ) {
             Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "Already has card $current. Tap a new card to replace it.",
+                    "Card $current",
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )

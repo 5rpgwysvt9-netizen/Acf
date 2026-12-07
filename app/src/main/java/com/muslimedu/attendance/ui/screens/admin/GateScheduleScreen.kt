@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -139,32 +141,27 @@ fun GateScheduleScreen(onSaved: () -> Unit, viewModel: GateScheduleViewModel = h
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("How many times does each student pass the gate per day?", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                if (saved == null) "The RFID gate can be used once this is set." else "Currently ${saved?.perDay} Coming In and ${saved?.perDay} Going Out per day.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Text("Scans per day", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
             ScheduleOption(
                 title = "Morning only",
-                detail = "1 Coming In, 1 Going Out - e.g. a morning class that ends before lunch",
+                detail = "1 in · 1 out",
                 selected = perDay == MORNING_ONLY,
                 onClick = { choose(MORNING_ONLY) },
             )
             ScheduleOption(
                 title = "Whole day",
-                detail = "2 Coming In, 2 Going Out - e.g. out and back in for lunch",
+                detail = "2 in · 2 out",
                 selected = perDay == WHOLE_DAY,
                 onClick = { choose(WHOLE_DAY) },
             )
             ScheduleOption(
                 title = "Custom",
-                detail = "$perDay Coming In, $perDay Going Out",
+                detail = "$perDay in · $perDay out",
                 selected = perDay > WHOLE_DAY,
                 onClick = { if (perDay <= WHOLE_DAY) choose(WHOLE_DAY + 1) },
             ) {
@@ -186,12 +183,6 @@ fun GateScheduleScreen(onSaved: () -> Unit, viewModel: GateScheduleViewModel = h
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 8.dp),
-            )
-            Text(
-                "Each scan opens at its time: before it, that button stays locked on the gate and appears by itself when " +
-                    "the time comes. Tap a time to change it.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -222,19 +213,6 @@ fun GateScheduleScreen(onSaved: () -> Unit, viewModel: GateScheduleViewModel = h
                 }
             }
 
-            Text(
-                "Late after: a Coming In scanned after this time is recorded as Late - the gate, the history, the web " +
-                    "and the parent's text say so. Switch it off for a Coming In that is never late.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                "At the gate, scans take turns: Coming In, then Going Out. A student who scans the same way twice, " +
-                    "or more than $perDay time(s) each way in a day, is not recorded again. Going Out still works if they " +
-                    "forgot to scan in.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             AbsenceCard(
                 state = absence,
                 enabled = absEnabled,
@@ -267,7 +245,7 @@ fun GateScheduleScreen(onSaved: () -> Unit, viewModel: GateScheduleViewModel = h
                     // The alert is checked against the new schedule before anything is saved.
                     val alertProblem = alert?.takeIf { it.enabled }?.let { a ->
                         a.cutoff?.let { GateSchedule.absenceCutoffProblem(it, config.inTimes, config.outTimes, config.lateAfter) }
-                            ?: if (a.schoolDays.isEmpty()) "Choose at least one school day for the not-arrived alert." else null
+                            ?: if (a.schoolDays.isEmpty()) "Pick a school day." else null
                     }
                     val problem = alertProblem ?: viewModel.save(perDay, config.inTimes, config.outTimes, config.lateAfter)
                     when {
@@ -283,12 +261,13 @@ fun GateScheduleScreen(onSaved: () -> Unit, viewModel: GateScheduleViewModel = h
                     }
                 },
                 enabled = !saving,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                shape = RoundedCornerShape(percent = 50),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp),
             ) {
                 if (saving) {
                     CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 } else {
-                    Text(if (saved == null) "Save and open the gate" else "Save")
+                    Text("Save", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
@@ -337,13 +316,13 @@ private fun AbsenceCard(
     onToggleDay: (Int) -> Unit,
     onRetry: () -> Unit,
 ) {
-    Text("Not arrived alert", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    Text("Not arrived", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             when (state) {
                 AbsenceSettingsState.Loading -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                    Text("Loading from the school server...", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+                    Text("Loading", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
                 }
                 is AbsenceSettingsState.Unavailable -> {
                     Text(state.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -369,11 +348,6 @@ private fun AbsenceCard(
                             Icon(Icons.Filled.Sms, contentDescription = null, tint = if (textParents) BrandPrimary else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
                             Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                                 Text("Text parents", style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    "One text per student that day, e.g. \"...ay hindi pa pumapasok...\" (wording in Parent SMS).",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
                             }
                             Switch(checked = textParents, onCheckedChange = onTextParents, modifier = Modifier.padding(start = 4.dp))
                         }
@@ -408,13 +382,6 @@ private fun AbsenceCard(
             }
         }
     }
-    Text(
-        "After this time, students with a card who haven't scanned are listed on the web (Gate Students > Not arrived). " +
-            "Texts go out only once every gate phone is online and has uploaded its scans, never on holidays or class " +
-            "suspensions in the school calendar, and at most once per student a day.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 /** "Late after 7:30 AM" under a Coming In, with a switch; off = that Coming In is never late. */

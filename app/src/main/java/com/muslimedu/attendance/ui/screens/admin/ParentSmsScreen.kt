@@ -95,11 +95,6 @@ fun ParentSmsScreen(viewModel: ParentSmsViewModel = hiltViewModel()) {
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
-            Text(
-                "Parents get a text each time their child scans Coming In or Going Out at the gate.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             NumbersCard(state)
             when {
                 state.loading -> Row(
@@ -200,16 +195,15 @@ private fun NumbersCard(state: ParentSmsUiState) {
             Icon(Icons.Filled.People, contentDescription = null, tint = BrandPrimary)
             Column(modifier = Modifier.padding(start = 12.dp)) {
                 Text(
-                    "${stats.withNumber} of ${stats.total} students have a parent number",
+                    "${stats.withNumber} of ${stats.total} parents have a number",
                     fontWeight = FontWeight.SemiBold,
                 )
                 val missing = stats.total - stats.withNumber
                 Text(
                     buildString {
-                        append(if (missing > 0) "$missing get no texts yet. " else "Every student's parent can get texts. ")
-                        if (stats.notSent > 0) append("${stats.notSent} waiting to upload. ")
-                        if (stats.refused > 0) append("${stats.refused} refused by the server - see Students. ")
-                        append("Add numbers in Register (step 4) or Students > Parent no.")
+                        if (missing > 0) append("$missing without a number. ")
+                        if (stats.notSent > 0) append("${stats.notSent} waiting. ")
+                        if (stats.refused > 0) append("${stats.refused} refused. ")
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (stats.refused > 0) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -235,9 +229,9 @@ private fun SmsSwitchCard(enabled: Boolean?) {
             )
             Text(
                 if (on) {
-                    "Texts are on - the server sends one per Coming In and Going Out."
+                    "Texts on"
                 } else {
-                    "Texts are switched off on the server. A superadmin turns them on in SMS Gateway settings on the web - until then no text goes out."
+                    "Texts off on the server"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (on) BrandPrimary else AccentGold,
@@ -290,7 +284,7 @@ private fun MessageEditor(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, contentDescription = null, tint = color)
                 Text(
-                    "Text sent when a student scans $title",
+                    title,
                     style = MaterialTheme.typography.labelLarge,
                     color = color,
                     modifier = Modifier.padding(start = 8.dp).weight(1f),
@@ -323,10 +317,8 @@ private fun MessageEditor(
                 isError = text.isNotBlank() && !text.contains("{student}"),
             )
             Text(
-                "Tap to insert:",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
+                "",
+                modifier = Modifier.padding(top = 0.dp),
             )
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -351,7 +343,7 @@ private fun MessageEditor(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 12.dp),
             )
-            SmsBubble(preview.ifBlank { "(empty - the default message is used)" })
+            SmsBubble(preview.ifBlank { "Default message" })
         }
     }
 }

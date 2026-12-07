@@ -234,13 +234,6 @@ fun SyncScreen(
                         }
                     }
                     downloadMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
-                    Text(
-                        "Cards and faces already set up on this device are kept. " +
-                            "Missing someone? Add them in Admin > Students with their real school code.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
                 }
             }
         }
@@ -297,7 +290,7 @@ private fun DeviceHealthCard(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "Name it on the web: admin dashboard > Gate Devices",
+                "",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -377,12 +370,6 @@ private fun DeviceHealthCard(
 private fun BackupCard(busy: Boolean, message: String?, onExport: () -> Unit, onRestore: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                "Save every student's card, face and parent number to one file, protected by a password. If this phone " +
-                    "is lost or broken, restore the file on the new phone (same school) - no registering everyone again.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onExport, enabled = !busy) {
                     if (busy) {
@@ -419,9 +406,9 @@ private fun BackupPasswordDialog(title: String, confirmTwice: Boolean, onConfirm
             Column {
                 Text(
                     if (confirmTwice) {
-                        "Choose a password for the file. You need it to restore - it can't be recovered, so write it down somewhere safe."
+                        "Choose a password. It can't be recovered."
                     } else {
-                        "The password chosen when the backup was made."
+                        "Backup password"
                     },
                     style = MaterialTheme.typography.bodySmall,
                 )

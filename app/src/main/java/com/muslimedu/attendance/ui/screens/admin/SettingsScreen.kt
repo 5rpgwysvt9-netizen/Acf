@@ -51,13 +51,8 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                     }
 
                     Text(
-                        text = "Minimum match score: %.2f".format(minMatchScore),
+                        text = "Match: %.0f%%".format(minMatchScore * 100),
                         modifier = Modifier.padding(top = 16.dp),
-                    )
-                    Text(
-                        "How closely a live scan must match the enrolled template to be accepted as a positive identification. Higher is stricter.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Slider(
                         value = minMatchScore,
@@ -67,13 +62,8 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                     )
 
                     Text(
-                        text = "Liveness threshold: %.2f".format(livenessThreshold),
+                        text = "Liveness: %.2f".format(livenessThreshold),
                         modifier = Modifier.padding(top = 16.dp),
-                    )
-                    Text(
-                        "Minimum liveness score required to accept a face enrollment capture. Higher is stricter, but more likely to reject valid captures in poor lighting.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Slider(
                         value = livenessThreshold,
@@ -90,7 +80,7 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Share, contentDescription = null, tint = AccentSuccess)
                         Text(
-                            "Share faces with the school's other gate phones",
+                            "Share faces",
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.padding(start = 8.dp).weight(1f),
                         )
