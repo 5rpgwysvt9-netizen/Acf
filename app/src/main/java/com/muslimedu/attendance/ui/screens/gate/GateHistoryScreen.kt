@@ -13,6 +13,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,10 +72,10 @@ fun GateHistoryScreen(viewModel: GateHistoryViewModel = hiltViewModel()) {
                         label = {
                             when (option) {
                                 GateHistoryFilter.All -> Text("All")
-                                GateHistoryFilter.In -> Icon(androidx.compose.material.icons.Icons.Filled.Login, option.label, modifier = Modifier.size(18.dp))
-                                GateHistoryFilter.Out -> Icon(androidx.compose.material.icons.Icons.Filled.Logout, option.label, modifier = Modifier.size(18.dp))
-                                GateHistoryFilter.Late -> Icon(androidx.compose.material.icons.Icons.Filled.Schedule, option.label, modifier = Modifier.size(18.dp))
-                                GateHistoryFilter.Failed -> Icon(androidx.compose.material.icons.Icons.Filled.Close, option.label, modifier = Modifier.size(18.dp))
+                                GateHistoryFilter.In -> Icon(Icons.Filled.Login, option.label, modifier = Modifier.size(18.dp))
+                                GateHistoryFilter.Out -> Icon(Icons.Filled.Logout, option.label, modifier = Modifier.size(18.dp))
+                                GateHistoryFilter.Late -> Icon(Icons.Filled.Schedule, option.label, modifier = Modifier.size(18.dp))
+                                GateHistoryFilter.Failed -> Icon(Icons.Filled.Close, option.label, modifier = Modifier.size(18.dp))
                             }
                         },
                     )
@@ -76,7 +83,7 @@ fun GateHistoryScreen(viewModel: GateHistoryViewModel = hiltViewModel()) {
             }
             if (records.isEmpty()) {
                 Icon(
-                    androidx.compose.material.icons.Icons.Filled.History,
+                    Icons.Filled.History,
                     contentDescription = "Nothing here",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.fillMaxWidth().padding(top = 48.dp).size(48.dp),

@@ -38,6 +38,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Login
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -443,7 +445,7 @@ private fun SuccessCard(
             modifier = Modifier.padding(top = 18.dp),
         )
         Icon(
-            if (scan.direction == "out") androidx.compose.material.icons.Icons.Filled.Logout else androidx.compose.material.icons.Icons.Filled.Login,
+            if (scan.direction == "out") Icons.Filled.Logout else Icons.Filled.Login,
             contentDescription = directionLabel(scan.direction),
             tint = Color.White.copy(alpha = 0.92f),
             modifier = Modifier.padding(top = 8.dp).size(24.dp),
