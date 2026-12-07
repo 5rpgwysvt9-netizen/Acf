@@ -1,5 +1,7 @@
 package com.muslimedu.attendance.ui.components
 
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -316,7 +318,7 @@ fun KitCheck(
     val props = com.airbnb.lottie.compose.rememberLottieDynamicProperties(
         com.airbnb.lottie.compose.rememberLottieDynamicProperty(
             property = com.airbnb.lottie.LottieProperty.STROKE_COLOR,
-            value = androidx.compose.ui.graphics.toArgb(color),
+            value = color.toArgb(),
             keyPath = arrayOf("**"),
         ),
     )
