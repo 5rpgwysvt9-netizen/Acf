@@ -61,12 +61,24 @@ type_into(r"^Password", "demo-password")
 shot("02-sign-in-filled", 1)
 tap(r"^Sign in$", 4)
 shot("03-after-sign-in", 5)
-for label in (r"^(Continue|Skip|Done|Retry)", ):
-    tap(label, 3)
+tap(r"Open the gate", 5)
 shot("04-gate-dashboard", 4)
-steps = [("View all", "05-history"), ("Scan", "06-scan"), ("Sync", "07-sync"), ("Students", "08-students"), ("Settings", "09-settings"), ("Profile", "10-profile")]
-for pat, name in steps:
-    if tap(pat, 3):
-        shot(name, 2)
+# Walk every visible bottom-bar / button label once, shooting each screen.
+seen = set()
+def labels():
+    root, _ = dump()
+    out = []
+    if root is None: return out
+    for n, c in nodes(root):
+        t = (n.get("text") or n.get("content-desc") or "").strip()
+        if t and n.get("clickable") == "true" and t not in seen and len(t) < 30:
+            out.append(t)
+    return out
+i = 5
+for t in labels()[:8]:
+    seen.add(t)
+    if tap("^" + re.escape(t) + "$", 3):
+        shot(f"{i:02d}-" + re.sub(r"\W+", "-", t.lower()).strip("-"), 2)
+        i += 1
         adb("shell", "input", "keyevent", "4")
-        time.sleep(1.5)
+        time.sleep(2)
