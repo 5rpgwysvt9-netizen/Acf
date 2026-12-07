@@ -55,6 +55,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.Brush
+import com.muslimedu.attendance.ui.components.GreenBrush
+import com.muslimedu.attendance.ui.components.HeroPill
+import com.muslimedu.attendance.ui.theme.BrandTeal
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -147,17 +153,16 @@ fun GateScanScreen(
                         NoticeCard(
                             title = title,
                             message = message,
-                            color = if (current.check is GateScanCheck.SameAsLast) directionColor(current.direction.apiValue) else AccentGold,
+                            color = if (current.check is GateScanCheck.SameAsLast) BrandPrimary else AccentSlateBlue,
                             icon = if (current.check is GateScanCheck.SameAsLast) Icons.Filled.CheckCircle else Icons.Filled.Schedule,
                             onTap = viewModel::dismissResult,
                             modifier = content,
                         )
                     }
                     is GateScanState.FaceFailed -> {
-                        StudentCard(current.student, viewModel::loadPhoto, content, faceFailed = true)
                         NoticeCard(
-                            title = "Face Confirmation Failed",
-                            message = "Attendance was not recorded.\n${current.reason}",
+                            title = "Not matched",
+                            message = current.student.name,
                             color = AccentRed,
                             icon = Icons.Filled.FaceRetouchingOff,
                             onTap = viewModel::dismissResult,
@@ -165,11 +170,9 @@ fun GateScanScreen(
                         )
                     }
                     is GateScanState.NoFaceEnrolled -> {
-                        StudentCard(current.student, viewModel::loadPhoto, content, faceFailed = true)
                         NoticeCard(
-                            title = "Face Confirmation Failed",
-                            message = "Attendance was not recorded.\n${current.student.name} has no face enrolled on this device. " +
-                                "An admin can enroll it in Admin > Register Card, Face & Number.",
+                            title = "No face on file",
+                            message = current.student.name,
                             color = AccentRed,
                             icon = Icons.Filled.FaceRetouchingOff,
                             onTap = viewModel::dismissResult,
@@ -177,9 +180,8 @@ fun GateScanScreen(
                         )
                     }
                     is GateScanState.UnknownCard -> NoticeCard(
-                        title = "Card not registered",
-                        message = "Attendance was not recorded.\nCard ${current.uid} isn't registered to any student on this device. " +
-                            "An admin can register it in Admin > Register Card, Face & Number.",
+                        title = "Card unknown",
+                        message = "Ask an admin",
                         color = AccentRed,
                         icon = Icons.Filled.CreditCard,
                         onTap = viewModel::dismissResult,
@@ -209,78 +211,60 @@ private fun Header(
     scansPerDay: Int?,
     onBack: () -> Unit,
 ) {
-    Surface(color = accent, modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-                Column(modifier = Modifier.weight(1f)) {
+    HeroPill(
+        title = direction.label,
+        subtitle = if (readerStatus.connected) "Reader ready" else "No reader",
+        subtitleDot = if (readerStatus.connected) BrandTeal else AccentRed,
+        onBack = onBack,
+        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+        trailing = {
+            if (isSyncing || unsynced > 0) {
+                Row(
+                    modifier = Modifier.padding(end = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Sync, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Text(
-                        "RFID ${direction.label}",
+                        if (isSyncing) "Syncing" else "$unsynced",
                         color = Color.White,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(start = 4.dp),
                     )
-                    Text(
-                        listOfNotNull(displayDate(LocalDate.now().toString()), scansPerDay?.let { "$it In · $it Out per day" })
-                            .joinToString("  ·  "),
-                        color = Color.White.copy(alpha = 0.85f),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-                if (isSyncing || unsynced > 0) {
-                    Surface(color = Color.White.copy(alpha = 0.18f), shape = MaterialTheme.shapes.small) {
-                        Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Sync, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            Text(
-                                if (isSyncing) "Synchronizing" else "$unsynced pending sync",
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelMedium,
-                                modifier = Modifier.padding(start = 6.dp),
-                            )
-                        }
-                    }
                 }
             }
-            ReaderLine(readerStatus, onDark = true, modifier = Modifier.padding(start = 16.dp, top = 4.dp))
-        }
-    }
+        },
+    )
 }
 
 @Composable
 private fun ReadyCard(direction: GateDirection, accent: Color, modifier: Modifier) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    Column(
+        modifier = modifier.padding(vertical = 56.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier.size(150.dp).background(BrandTeal.copy(alpha = 0.10f), CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
             Box(
-                modifier = Modifier.size(132.dp).background(accent.copy(alpha = 0.10f), CircleShape),
+                modifier = Modifier.size(104.dp).background(BrandTeal.copy(alpha = 0.16f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    modifier = Modifier.size(92.dp).background(accent.copy(alpha = 0.18f), CircleShape),
+                    modifier = Modifier.size(78.dp).background(GreenBrush, RoundedCornerShape(26.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Filled.Nfc, contentDescription = null, tint = accent, modifier = Modifier.size(52.dp))
+                    Icon(Icons.Filled.Nfc, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
                 }
             }
-            Text(
-                "Tap your RFID card/tag on the reader.",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 20.dp),
-            )
-            Text(
-                "Then look at the camera to confirm your face. ${direction.label} is recorded only after both checks pass.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp),
-            )
         }
+        Text(
+            "Tap card",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 26.dp),
+        )
     }
 }
 
@@ -421,65 +405,80 @@ private fun SuccessCard(
     val scan = recorded.scan
     val student = recorded.student
     val photo by produceState<Bitmap?>(initialValue = null, student.id) { value = loadPhoto(student) }
-    Card(
-        onClick = onTap,
-        modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = BrandPrimary, modifier = Modifier.size(56.dp))
-            Text(
-                "Attendance Recorded",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = BrandPrimary,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Text(
-                "RFID card and face confirmed",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    val late = lateLabel(scan)
+    val brush = if (late != null) Brush.linearGradient(listOf(Color(0xFFD9962A), Color(0xFFA16207))) else Brush.linearGradient(listOf(Color(0xFF1FAE64), Color(0xFF0F7A3D)))
+    ResultPanel(brush = brush, onTap = onTap, modifier = modifier) {
+        Box(contentAlignment = Alignment.BottomEnd) {
             val cached = photo
             if (cached != null) {
                 Image(
                     bitmap = cached.asImageBitmap(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.padding(top = 18.dp).size(96.dp).clip(CircleShape),
+                    modifier = Modifier.size(116.dp).clip(CircleShape),
                 )
             } else {
-                InitialsAvatar(student.name, accent, modifier = Modifier.padding(top = 18.dp), size = 96.dp)
+                Box(
+                    modifier = Modifier.size(116.dp).background(Color.White.copy(alpha = 0.2f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        student.name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() },
+                        color = Color.White,
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
             }
-            Text(
-                student.name,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = accent,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp),
-            )
-            SmallChip("${directionLabel(scan.direction)} · ${recorded.number} of ${recorded.perDay} today", accent, Modifier.padding(top = 8.dp))
-            lateLabel(scan)?.let { label ->
-                SmallChip(
-                    label + (scan.lateAfter?.let { " · after ${displayTime(it)}" } ?: ""),
-                    AccentGold,
-                    Modifier.padding(top = 6.dp),
-                )
+            Box(modifier = Modifier.size(40.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(if (late != null) Icons.Filled.Schedule else Icons.Filled.CheckCircle, contentDescription = null, tint = if (late != null) AccentGold else BrandPrimary, modifier = Modifier.size(24.dp))
             }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            Row(modifier = Modifier.fillMaxWidth()) {
-                InfoCell("Student ID", scan.studentCode, accent, Modifier.weight(1f))
-                InfoCell("Coming In", recorded.timeIn?.let(::displayTime) ?: "—", accent, Modifier.weight(1f), alignEnd = true)
-            }
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
-                InfoCell("Section", scan.sectionName ?: "—", accent, Modifier.weight(1f))
-                InfoCell("Going Out", recorded.timeOut?.let(::displayTime) ?: "—", accent, Modifier.weight(1f), alignEnd = true)
-            }
-            AutoCloseBar(accent, Modifier.padding(top = 20.dp))
         }
+        Text(
+            student.name,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 18.dp),
+        )
+        Text(
+            "${directionLabel(scan.direction)} · ${recorded.number} of ${recorded.perDay}",
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White.copy(alpha = 0.92f),
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        GlassChip(displayTime(scan.scanTime), Modifier.padding(top = 14.dp))
+        late?.let { GlassChip(it, Modifier.padding(top = 8.dp)) }
+    }
+}
+
+/** A full-colour result: gradient fill, centred content, the closing bar at the bottom. */
+@Composable
+private fun ResultPanel(brush: Brush, onTap: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 520.dp)
+            .clip(RoundedCornerShape(32.dp))
+            .background(brush)
+            .clickable(onClick = onTap)
+            .padding(24.dp),
+    ) {
+        Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) { content() }
+        AutoCloseBar(Color.White, Modifier.align(Alignment.BottomCenter).padding(horizontal = 12.dp, vertical = 6.dp))
+    }
+}
+
+@Composable
+private fun GlassChip(label: String, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, color = Color.White.copy(alpha = 0.22f), shape = RoundedCornerShape(percent = 50)) {
+        Text(
+            label,
+            color = Color.White,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+        )
     }
 }
 
@@ -506,23 +505,16 @@ private fun AutoCloseBar(color: Color, modifier: Modifier = Modifier) {
     )
 }
 
-/** Title and message for a scan the gate schedule refused. */
+/** Title and one short line for a scan the gate schedule refused. */
+private val AccentSlateBlue = Color(0xFF2F63C8)
+
 private fun notAllowedText(s: GateScanState.NotAllowed): Pair<String, String> {
-    val name = s.student.name
     val dir = s.direction.label
     return when (val check = s.check) {
-        is GateScanCheck.SameAsLast -> "Already $dir" to
-            "Attendance was not recorded again.\n$name was recorded $dir at ${displayTime(check.last.scanTime)}. " +
-            "Their next scan is ${s.direction.opposite.label}."
-        is GateScanCheck.NotOpenYet -> "$dir ${check.number} not open yet" to
-            "Attendance was not recorded.\n$dir ${check.number} opens at ${displayTime(check.opensAt.toString())}. " +
-            "$name can scan from then."
-        is GateScanCheck.LimitReached -> "No more $dir today" to
-            "Attendance was not recorded.\n$name already has all ${check.perDay} $dir scan(s) for today " +
-            "(last at ${displayTime(check.last.scanTime)}). This gate is set to ${check.perDay} In and ${check.perDay} Out per day."
-        GateScanCheck.NotSetUp -> "Gate not set up" to
-            "Attendance was not recorded.\nAn admin must first set how many Coming In and Going Out scans each student " +
-            "makes per day (Admin > Gate Schedule)."
+        is GateScanCheck.SameAsLast -> "Already $dir" to "Next: ${s.direction.opposite.label}"
+        is GateScanCheck.NotOpenYet -> "Opens ${displayTime(check.opensAt.toString())}" to "$dir ${check.number}"
+        is GateScanCheck.LimitReached -> "No more $dir" to "${check.perDay} a day"
+        GateScanCheck.NotSetUp -> "Not set up" to "Ask an admin"
         is GateScanCheck.Allowed -> "" to ""
     }
 }
@@ -535,13 +527,27 @@ private fun NoticeCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     onTap: () -> Unit,
     modifier: Modifier,
+    solid: Boolean = true,
 ) {
-    Card(onClick = onTap, modifier = modifier, colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.10f))) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(48.dp))
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
-            Text(message, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-            AutoCloseBar(color, Modifier.padding(top = 18.dp))
+    if (solid) {
+        val brush = if (color == AccentRed) Brush.linearGradient(listOf(Color(0xFFEF4444), Color(0xFFB91C1C))) else Brush.linearGradient(listOf(color, color.copy(alpha = 0.8f)))
+        ResultPanel(brush = brush, onTap = onTap, modifier = modifier) {
+            Box(modifier = Modifier.size(116.dp).background(Color.White.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(56.dp))
+            }
+            Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 20.dp))
+            if (message.isNotBlank()) {
+                Text(message, style = MaterialTheme.typography.titleMedium, color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            }
+        }
+    } else {
+        Card(onClick = onTap, modifier = modifier, colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.10f))) {
+            Column(modifier = Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(48.dp))
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
+                Text(message, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                AutoCloseBar(color, Modifier.padding(top = 18.dp))
+            }
         }
     }
 }

@@ -42,10 +42,10 @@ private val LightColorScheme = lightColorScheme(
     // unset they fall back to the baseline lavender-grey, off-brand here.
     surfaceTint = BrandPrimary,
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFF7FBFA),
-    surfaceContainer = Color(0xFFF2F8F6),
-    surfaceContainerHigh = Color(0xFFECF5F2),
-    surfaceContainerHighest = Color(0xFFE5F1ED),
+    surfaceContainerLow = Color(0xFFF8FAF9),
+    surfaceContainer = Color(0xFFF3F6F5),
+    surfaceContainerHigh = Color(0xFFEEF2F0),
+    surfaceContainerHighest = Color(0xFFE8EDEB),
 )
 
 /** A deliberate dark palette from the same teal - previously the stock Compose template purple. */
@@ -69,11 +69,11 @@ private val DarkColorScheme = darkColorScheme(
     outline = OutlineDark,
     outlineVariant = OutlineDark,
     surfaceTint = BrandPrimaryOnDark,
-    surfaceContainerLowest = Color(0xFF0B1614),
-    surfaceContainerLow = Color(0xFF13201D),
-    surfaceContainer = Color(0xFF172522),
-    surfaceContainerHigh = Color(0xFF1C2B28),
-    surfaceContainerHighest = Color(0xFF22332F),
+    surfaceContainerLowest = Color(0xFF080C0B),
+    surfaceContainerLow = Color(0xFF111716),
+    surfaceContainer = Color(0xFF151B1A),
+    surfaceContainerHigh = Color(0xFF1B2221),
+    surfaceContainerHighest = Color(0xFF212928),
 )
 
 /**

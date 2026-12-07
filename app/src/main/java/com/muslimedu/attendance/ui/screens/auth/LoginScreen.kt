@@ -1,6 +1,10 @@
 package com.muslimedu.attendance.ui.screens.auth
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.muslimedu.attendance.ui.components.HeroBrush
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,7 +64,7 @@ import com.muslimedu.attendance.viewmodel.AuthViewModel
  */
 @Composable
 fun LoginScreen(
-    subtitle: String = "Sign in with your school admin account to set up this gate",
+    subtitle: String = "Admin sign in",
     syncAfterLogin: Boolean = true,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
@@ -83,20 +87,25 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            BrandLogo(size = 88.dp)
+            Box(
+                modifier = Modifier
+                    .size(88.dp)
+                    .background(HeroBrush, RoundedCornerShape(26.dp)),
+                contentAlignment = Alignment.Center,
+            ) { BrandLogo(size = 60.dp) }
             Text(
-                text = "Gate Attendance",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                text = "Gate",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.padding(top = 20.dp),
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp, bottom = 28.dp),
+                modifier = Modifier.padding(top = 2.dp, bottom = 24.dp),
             )
 
             Card(
@@ -112,7 +121,7 @@ fun LoginScreen(
                             email = it
                             viewModel.clearLoginError()
                         },
-                        label = { Text("Admin email") },
+                        label = { Text("Email") },
                         leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
@@ -146,6 +155,7 @@ fun LoginScreen(
                     Button(
                         onClick = { submit() },
                         enabled = canSubmit,
+                        shape = RoundedCornerShape(percent = 50),
                         modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(52.dp),
                     ) {
                         if (isLoggingIn) {
@@ -161,23 +171,6 @@ fun LoginScreen(
                 }
             }
 
-            Row(
-                modifier = Modifier.padding(top = 20.dp).widthIn(max = 480.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    Icons.Filled.AdminPanelSettings,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    "Admin accounts only. Teachers and students use the web app.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
         }
     }
 }

@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.muslimedu.attendance.data.remote.dto.UserDto
 import com.muslimedu.attendance.ui.components.BrandBackdrop
 import com.muslimedu.attendance.ui.components.BrandLogo
+import com.muslimedu.attendance.ui.components.OrbitLoader
 import com.muslimedu.attendance.ui.theme.AccentGold
 import com.muslimedu.attendance.ui.theme.AccentRed
 import com.muslimedu.attendance.ui.theme.BrandPrimary
@@ -70,33 +71,30 @@ fun InitialSyncScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            BrandLogo(size = 64.dp)
-            Text(
-                if (state.allDone) "This gate is ready" else "Getting this gate ready",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(top = 16.dp),
-            )
-            Text(
-                "Signed in as ${user.name}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 24.dp),
-            )
-
-            Card(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            ) {
-                Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                    StepRow(1, "Admin verified", SyncStepState(SyncStepStatus.Done, user.email))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    StepRow(2, "Upload scans saved on this device", state.upload)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    StepRow(3, "Download the student list", state.download)
+            if (state.isRunning) {
+                OrbitLoader(label = "Syncing")
+            } else {
+                BrandLogo(size = 64.dp)
+                Text(
+                    if (state.allDone) "Ready" else "Sync failed",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
+                )
+                Card(
+                    modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                ) {
+                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                        StepRow(1, "Admin", SyncStepState(SyncStepStatus.Done, user.email))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        StepRow(2, "Upload scans", state.upload)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        StepRow(3, "Student list", state.download)
+                    }
                 }
             }
 
@@ -105,11 +103,7 @@ fun InitialSyncScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 when {
-                    state.isRunning -> Button(
-                        onClick = {},
-                        enabled = false,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                    ) { Text("Syncing...") }
+                    state.isRunning -> Unit
                     state.allDone -> Button(
                         onClick = viewModel::finish,
                         modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -120,14 +114,8 @@ fun InitialSyncScreen(
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                         ) { Text("Try again", style = MaterialTheme.typography.titleMedium) }
                         TextButton(onClick = viewModel::finish, modifier = Modifier.padding(top = 4.dp)) {
-                            Text("Continue without syncing")
+                            Text("Skip")
                         }
-                        Text(
-                            "Scans are still saved on this device. Sync any time from Admin > Sync & Account.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
                     }
                 }
             }

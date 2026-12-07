@@ -29,6 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.muslimedu.attendance.data.remote.dto.UserDto
 import com.muslimedu.attendance.ui.screens.SplashScreen
+import com.muslimedu.attendance.ui.components.HeroPill
+import com.muslimedu.attendance.ui.components.RoundGlassButton
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.graphics.Color
 import com.muslimedu.attendance.ui.screens.admin.AdminPinScreen
 import com.muslimedu.attendance.ui.screens.admin.AuditLogScreen
 import com.muslimedu.attendance.ui.screens.admin.GateAdminScreen
@@ -82,20 +87,20 @@ fun AppRoot(authViewModel: AuthViewModel = hiltViewModel()) {
  * enrollment and sync, while the gate itself stays open to them.
  */
 private enum class Screen(val title: String, val requiresUnlock: Boolean) {
-    Gate("Gate Attendance", false),
-    GateIn("RFID Coming In", false),
-    GateOut("RFID Going Out", false),
-    GateHistory("RFID Scan History", false),
+    Gate("Gate", false),
+    GateIn("Coming In", false),
+    GateOut("Going Out", false),
+    GateHistory("History", false),
     AdminPin("Admin", false),
     AdminHome("Admin", true),
     Students("Students", true),
-    Register("Register Student", true),
-    ParentSms("Parent SMS", true),
-    GateSchedule("Gate Schedule", true),
-    FaceSettings("Face Verification Settings", true),
-    AuditLog("Audit Log", true),
+    Register("Register", true),
+    ParentSms("Messages", true),
+    GateSchedule("Schedule", true),
+    FaceSettings("Faces", true),
+    AuditLog("Audit", true),
     ChangePin("Change PIN", true),
-    Sync("Sync & Account", true),
+    Sync("Sync", true),
     ResetPinLogin("Reset PIN", false),
 }
 
@@ -176,21 +181,14 @@ private fun GateApp(user: UserDto, authViewModel: AuthViewModel) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            if (!ownsChrome) TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                ),
-                title = { Text(shown.title, fontWeight = FontWeight.SemiBold) },
-                navigationIcon = {
-                    IconButton(onClick = { navigate(parentOf(shown)) }) {
-                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
+            if (!ownsChrome) HeroPill(
+                title = shown.title,
+                onBack = { navigate(parentOf(shown)) },
+                modifier = Modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
+                trailing = {
                     if (shown == Screen.AdminHome) {
-                        IconButton(onClick = { navigate(Screen.Gate) }) {
-                            Icon(Icons.Filled.Lock, contentDescription = "Lock admin")
+                        RoundGlassButton(onClick = { navigate(Screen.Gate) }) {
+                            Icon(Icons.Filled.Lock, contentDescription = "Lock admin", tint = Color.White, modifier = Modifier.size(19.dp))
                         }
                     }
                 },
@@ -266,7 +264,7 @@ private fun GateApp(user: UserDto, authViewModel: AuthViewModel) {
                 Screen.ParentSms -> ParentSmsScreen()
                 Screen.Sync -> SyncScreen(user = user, onLogout = authViewModel::logout)
                 Screen.ResetPinLogin -> LoginScreen(
-                    subtitle = "Sign in again with a school admin account to reset this device's PIN",
+                    subtitle = "Sign in to reset the PIN",
                     syncAfterLogin = false,
                     viewModel = authViewModel,
                 )

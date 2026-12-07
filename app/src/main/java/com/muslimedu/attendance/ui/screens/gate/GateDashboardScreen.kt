@@ -2,7 +2,22 @@ package com.muslimedu.attendance.ui.screens.gate
 
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Nfc
+import com.muslimedu.attendance.ui.components.GreenBrush
+import com.muslimedu.attendance.ui.components.HeroBrush
+import com.muslimedu.attendance.ui.components.HeroPill
+import com.muslimedu.attendance.ui.components.RoundGlassButton
+import com.muslimedu.attendance.ui.components.SoftChip
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -74,14 +89,9 @@ import java.util.Date
 private val CardShape = RoundedCornerShape(24.dp)
 
 /**
- * The gate's home. Scanning doesn't start here: the attendant first picks
- * Coming In or Going Out, which opens that direction's own RFID screen
- * ([GateScanScreen]). Below: whether records have reached the web admin, and
- * the most recent records with their RFID/face/sync status.
- *
- * Draws its own header (large title + the admin button) instead of the app
- * bar. Colors are the brand accents laid over the surface color, so the soft
- * tinted cards work in dark mode too.
+ * The gate's home. Muedu look, little text: a dark pill with the gate's
+ * state, one big number card, Coming In / Going Out tiles, one sync line and
+ * the latest scans. A floating bar at the bottom reaches History and Admin.
  */
 @Composable
 fun GateDashboardScreen(
@@ -100,118 +110,127 @@ fun GateDashboardScreen(
     val isSyncing by viewModel.isSyncing.collectAsState()
     val isOnline by viewModel.isOnline.collectAsState()
     val readerStatus by viewModel.readerStatus.collectAsState()
-    val syncMessage by viewModel.syncMessage.collectAsState()
     val schedule by viewModel.schedule.collectAsState()
     val now by viewModel.now.collectAsState()
     val clockWarning by viewModel.clockWarning.collectAsState()
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        item { Header(adminName, onAdmin) }
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item {
+                val (sub, dot) = when {
+                    !isOnline -> "Offline" to Color(0xFF8E8E93)
+                    unsynced > 0 -> "$unsynced waiting" to AccentGold
+                    else -> "Online" to BrandTeal
+                }
+                HeroPill(
+                    title = adminName.ifBlank { "Gate" },
+                    subtitle = sub,
+                    subtitleDot = dot,
+                    trailing = {
+                        RoundGlassButton(onClick = onAdmin) {
+                            Icon(Icons.Filled.Lock, contentDescription = "Admin", tint = Color.White, modifier = Modifier.size(19.dp))
+                        }
+                    },
+                )
+            }
 
-        item { SummaryCard(today, unsynced) }
+            item { SummaryCard(today) }
 
-        clockWarning?.let { warning -> item { ClockWarningCard(warning) } }
+            clockWarning?.let { warning -> item { AlertRow(warning, AccentRed, Icons.Filled.Schedule, openClock = true) } }
+            if (!readerStatus.connected) item { AlertRow("No reader", AccentRed, Icons.Filled.Nfc) }
+            if (failedUploads > 0) item { AlertRow("$failedUploads refused", AccentRed, Icons.Filled.CloudOff) }
+            if (schedule == null) item { AlertRow("Set the schedule", AccentGold, Icons.Filled.Schedule, onClick = onSetUpSchedule) }
 
-        // The gate can't be used until an admin sets how many scans a day each student makes.
-        if (schedule == null) item { ScheduleSetupCard(onSetUpSchedule) }
-
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                GateDirection.entries.forEach { direction ->
-                    // Locked until the schedule's first opening for that direction;
-                    // it unlocks by itself at that time (the view model's clock ticks).
-                    val opensAt = schedule?.firstOpening(direction.apiValue)?.takeIf { now < it }
-                    if (opensAt != null) {
-                        LockedDirectionCard(direction, opensAt, Modifier.weight(1f))
-                    } else {
-                        DirectionCard(direction, Modifier.weight(1f)) {
-                            if (schedule == null) onSetUpSchedule() else onOpen(direction)
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    GateDirection.entries.forEach { direction ->
+                        // Locked until the schedule's first opening for that direction;
+                        // it unlocks by itself at that time (the view model's clock ticks).
+                        val opensAt = schedule?.firstOpening(direction.apiValue)?.takeIf { now < it }
+                        val sub = schedule?.let { "${it.perDay} a day" } ?: "Set up first"
+                        if (opensAt != null) {
+                            DirectionTile(direction, "Opens ${displayTime(opensAt.toString())}", locked = true, modifier = Modifier.weight(1f)) {}
+                        } else {
+                            DirectionTile(direction, sub, locked = schedule == null, modifier = Modifier.weight(1f)) {
+                                if (schedule == null) onSetUpSchedule() else onOpen(direction)
+                            }
                         }
                     }
                 }
             }
-            schedule?.let {
-                Text(
-                    "Each student: ${it.perDay} Coming In · ${it.perDay} Going Out per day",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 10.dp, start = 4.dp),
+
+            item {
+                SyncLine(
+                    unsynced = unsynced,
+                    lastSyncedAt = lastSyncedAt,
+                    isSyncing = isSyncing,
+                    isOnline = isOnline,
+                    onSyncNow = viewModel::syncNow,
                 )
             }
-            // Only speaks up when there's a problem - a working reader needs no label.
-            if (!readerStatus.connected) ReaderWarning(readerStatus, Modifier.padding(top = 10.dp, start = 4.dp))
-        }
 
-        item {
-            SyncStatusCard(
-                unsynced = unsynced,
-                failedUploads = failedUploads,
-                lastSyncedAt = lastSyncedAt,
-                isSyncing = isSyncing,
-                isOnline = isOnline,
-                message = syncMessage,
-                onSyncNow = viewModel::syncNow,
-            )
-        }
-
-        item {
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("RFID scan history", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            item {
+                Row(modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Most recent records at this gate",
-                        style = MaterialTheme.typography.bodyMedium,
+                        "RECENT",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "View all",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = BrandPrimary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onHistory).padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
-                Surface(onClick = onHistory, color = Color.Transparent, shape = RoundedCornerShape(12.dp)) {
-                    Row(modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("View all", style = MaterialTheme.typography.titleMedium, color = BrandPrimary, fontWeight = FontWeight.SemiBold)
-                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = BrandPrimary, modifier = Modifier.size(20.dp))
-                    }
-                }
+                if (recent.isEmpty()) EmptyHistory()
             }
-            if (recent.isEmpty()) EmptyHistory()
+
+            items(recent.take(6), key = { it.id }) { scan -> GateRecordRow(scan, isSyncing, showDate = false) }
         }
 
-        items(recent, key = { it.id }) { scan -> GateRecordRow(scan, isSyncing, showDate = true) }
+        FloatingBar(
+            onHistory = onHistory,
+            onAdmin = onAdmin,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        )
+    }
+}
+
+/** Floating pill: Gate (here) / History / Admin. */
+@Composable
+private fun FloatingBar(onHistory: () -> Unit, onAdmin: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(percent = 50)),
+        shape = RoundedCornerShape(percent = 50),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(modifier = Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            BarItem("Gate", Icons.Filled.Nfc, selected = true, onClick = {}, modifier = Modifier.weight(1f))
+            BarItem("History", Icons.Filled.History, selected = false, onClick = onHistory, modifier = Modifier.weight(1f))
+            BarItem("Admin", Icons.Filled.Lock, selected = false, onClick = onAdmin, modifier = Modifier.weight(1f))
+        }
     }
 }
 
 @Composable
-private fun Header(adminName: String, onAdmin: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .background(tint(BrandTeal, 0.14f), RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            BrandLogo(size = 36.dp)
-        }
-        Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-            Text("Gate Attendance", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(adminName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Surface(
-            onClick = onAdmin,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.size(52.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    Icons.Filled.Person,
-                    contentDescription = "Admin",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
-        }
+private fun BarItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val bg = if (selected) BrandPrimary.copy(alpha = 0.12f) else Color.Transparent
+    val fg = if (selected) BrandPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(
+        modifier = modifier.clip(RoundedCornerShape(percent = 50)).background(bg).clickable(onClick = onClick).padding(vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = fg)
     }
 }
 
@@ -219,139 +238,75 @@ private fun Header(adminName: String, onAdmin: () -> Unit) {
 @Composable
 private fun tint(color: Color, alpha: Float): Color = color.copy(alpha = alpha).compositeOver(MaterialTheme.colorScheme.surface)
 
+/** One card: the big on-campus number, with Out and Late beside it. */
 @Composable
-private fun SummaryCard(today: GateTodayStats, unsynced: Int) {
-    val date = remember { LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM")) }
-    val top = tint(BrandTeal, 0.08f)
-    val bottom = tint(BrandTeal, 0.18f)
-    val ring = BrandTeal.copy(alpha = 0.10f)
+private fun SummaryCard(today: GateTodayStats) {
     Card(
         shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(1.dp, tint(BrandTeal, 0.16f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawWithCache {
-                    val fill = Brush.linearGradient(listOf(top, bottom), start = Offset.Zero, end = Offset(size.width, size.height))
-                    onDrawBehind {
-                        drawRect(fill)
-                        // Two soft arcs in the top-right corner, echoing the mockup's glass rings.
-                        val center = Offset(size.width * 1.02f, size.height * 0.95f)
-                        drawCircle(ring, radius = size.height * 0.95f, center = center, style = Stroke(width = size.height * 0.10f))
-                        drawCircle(ring, radius = size.height * 0.62f, center = center)
-                    }
-                },
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp)) {
-                Text(date, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 18.dp).height(IntrinsicSize.Min),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Stat(today.onCampus, "On campus", BrandPrimary, Modifier.weight(1f))
-                    StatDivider()
-                    Stat(today.left, "Left", AccentBlue, Modifier.weight(1f))
-                    StatDivider()
-                    Stat(unsynced, "Pending sync", AccentGold, Modifier.weight(1f))
-                }
-                if (today.late > 0) {
-                    Row(modifier = Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.AlarmOn, contentDescription = null, tint = AccentGold, modifier = Modifier.size(16.dp))
-                        Text(
-                            "${today.late} late arrival(s) today",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AccentGold,
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
-                    }
-                }
-                if (today.failed > 0) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.Bottom) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("${today.onCampus}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.ExtraBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.size(7.dp).background(BrandTeal, CircleShape))
                     Text(
-                        "${today.failed} failed face check(s) today - not recorded",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AccentRed,
-                        modifier = Modifier.padding(top = 14.dp),
+                        "On campus",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 6.dp),
                     )
                 }
             }
+            SmallStat(today.left, "Out")
+            Spacer(Modifier.width(22.dp))
+            SmallStat(today.late, "Late")
         }
     }
 }
 
 @Composable
-private fun Stat(value: Int, label: String, dot: Color, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("$value", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-        Row(modifier = Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(8.dp).background(dot, CircleShape))
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 6.dp),
-            )
-        }
+private fun SmallStat(value: Int, label: String) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text("$value", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
+/** Coming In is Muedu's green gradient, Going Out its dark hero. A locked one is a quiet dashed tile. */
 @Composable
-private fun StatDivider() {
-    Box(
-        modifier = Modifier
-            .width(1.dp)
-            .fillMaxHeight()
-            .padding(vertical = 6.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant),
-    )
-}
-
-/** Soft tinted card per direction - the only way into scanning. */
-@Composable
-private fun DirectionCard(direction: GateDirection, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val color = direction.color()
-    val top = tint(color, 0.05f)
-    val bottom = tint(color, 0.13f)
-    Card(
-        onClick = onClick,
-        shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(1.dp, tint(color, 0.14f)),
-        modifier = modifier,
+private fun DirectionTile(direction: GateDirection, sub: String, locked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val isIn = direction == GateDirection.IN
+    val shape = RoundedCornerShape(24.dp)
+    val fg = if (locked) MaterialTheme.colorScheme.onSurfaceVariant else Color.White
+    val base = modifier.heightIn(min = 132.dp).clip(shape)
+    val styled = when {
+        locked -> base.background(MaterialTheme.colorScheme.surfaceVariant).border(1.dp, MaterialTheme.colorScheme.outline, shape)
+        isIn -> base.background(GreenBrush)
+        else -> base.background(HeroBrush)
+    }
+    Column(
+        modifier = styled.clickable(enabled = !locked, onClick = onClick).padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .drawWithCache {
-                    val fill = Brush.verticalGradient(listOf(top, bottom))
-                    onDrawBehind { drawRect(fill) }
-                }
-                .padding(18.dp),
+                .size(40.dp)
+                .background(if (locked) MaterialTheme.colorScheme.surface else Color.White.copy(alpha = 0.2f), RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier.size(60.dp).background(color.copy(alpha = 0.14f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(directionIcon(direction.apiValue), contentDescription = null, tint = color, modifier = Modifier.size(30.dp))
-            }
-            Row(modifier = Modifier.padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    direction.label,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(
-                "RFID + face check",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
+            Icon(
+                if (locked) Icons.Filled.Schedule else directionIcon(direction.apiValue),
+                contentDescription = null,
+                tint = fg,
+                modifier = Modifier.size(22.dp),
             )
+        }
+        Column(modifier = Modifier.padding(top = 26.dp)) {
+            Text(direction.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = fg)
+            Text(sub, style = MaterialTheme.typography.labelLarge, color = fg.copy(alpha = 0.82f))
         }
     }
 }
@@ -359,9 +314,9 @@ private fun DirectionCard(direction: GateDirection, modifier: Modifier = Modifie
 @Composable
 internal fun ReaderLine(status: ReaderStatus, modifier: Modifier = Modifier, onDark: Boolean = false) {
     val (color, label) = if (status.connected) {
-        BrandPrimary to (status.deviceName?.let { "RFID reader ready - $it" } ?: "RFID reader ready")
+        BrandPrimary to (status.deviceName?.let { "Reader ready - $it" } ?: "Reader ready")
     } else {
-        AccentRed to "No RFID reader detected - plug in the USB reader"
+        AccentRed to "No reader"
     }
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         Box(modifier = Modifier.size(8.dp).background(if (onDark && status.connected) Color.White else color, CircleShape))
@@ -374,116 +329,43 @@ internal fun ReaderLine(status: ReaderStatus, modifier: Modifier = Modifier, onD
     }
 }
 
-/** A direction before its first opening time today: not tappable, says when it opens. */
+/** One line of trouble: an icon and a few words. Tapping opens what fixes it. */
 @Composable
-private fun LockedDirectionCard(direction: GateDirection, opensAt: LocalTime, modifier: Modifier = Modifier) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    Card(
-        shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
-            Box(
-                modifier = Modifier.size(60.dp).background(color.copy(alpha = 0.10f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.Schedule, contentDescription = null, tint = color, modifier = Modifier.size(30.dp))
-            }
-            Text(
-                direction.label,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = color,
-                modifier = Modifier.padding(top = 18.dp),
-            )
-            Text(
-                "Opens at ${displayTime(opensAt.toString())}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = color,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-    }
-}
-
-/**
- * The server found this phone's clock off. Every scan is stamped with it,
- * so time in/out, Late and the parent texts would all be wrong - the card
- * opens the phone's date & time settings.
- */
-@Composable
-private fun ClockWarningCard(warning: String) {
+private fun AlertRow(text: String, color: Color, icon: androidx.compose.ui.graphics.vector.ImageVector, openClock: Boolean = false, onClick: (() -> Unit)? = null) {
     val context = LocalContext.current
-    Card(
-        onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_DATE_SETTINGS)) } },
-        shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = tint(AccentRed, 0.10f)),
-        border = BorderStroke(1.dp, tint(AccentRed, 0.3f)),
-        modifier = Modifier.fillMaxWidth(),
+    val action: (() -> Unit)? = when {
+        openClock -> ({ runCatching { context.startActivity(Intent(Settings.ACTION_DATE_SETTINGS)) }; Unit })
+        else -> onClick
+    }
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(tint(color, 0.12f))
+            .let { if (action != null) it.clickable(onClick = action) else it }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(48.dp).background(AccentRed.copy(alpha = 0.14f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.Schedule, contentDescription = null, tint = AccentRed, modifier = Modifier.size(26.dp))
-            }
-            Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-                Text(warning, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    "Scan times, Late and parent texts will be wrong. Tap to turn on automatic date & time.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = AccentRed)
-        }
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+        Text(
+            text,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = color,
+            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+        )
+        if (action != null) Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
     }
 }
 
-/** Shown until the admin sets the gate schedule; Coming In / Going Out lead here too. */
+/** "Synced - 2:14 PM", or "3 waiting" with a Sync button. */
 @Composable
-private fun ScheduleSetupCard(onSetUp: () -> Unit) {
-    Card(
-        onClick = onSetUp,
-        shape = CardShape,
-        colors = CardDefaults.cardColors(containerColor = tint(AccentGold, 0.12f)),
-        border = BorderStroke(1.dp, tint(AccentGold, 0.3f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(48.dp).background(AccentGold.copy(alpha = 0.16f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.Schedule, contentDescription = null, tint = AccentGold, modifier = Modifier.size(26.dp))
-            }
-            Column(modifier = Modifier.weight(1f).padding(start = 14.dp)) {
-                Text("Set up the gate first", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    "An admin chooses how many Coming In and Going Out scans each student makes per day.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = AccentGold)
-        }
-    }
-}
-
-@Composable
-private fun ReaderWarning(status: ReaderStatus, modifier: Modifier = Modifier) = ReaderLine(status, modifier)
-
-@Composable
-private fun SyncStatusCard(
+private fun SyncLine(
     unsynced: Int,
-    failedUploads: Int,
     lastSyncedAt: Long?,
     isSyncing: Boolean,
     isOnline: Boolean,
-    message: String?,
     onSyncNow: () -> Unit,
 ) {
     val allSynced = unsynced == 0 && !isSyncing
@@ -493,77 +375,40 @@ private fun SyncStatusCard(
         else -> AccentGold
     }
     val title = when {
-        isSyncing -> "Synchronizing..."
-        allSynced -> "All attendance synced"
-        !isOnline -> "Offline - $unsynced pending"
-        else -> "$unsynced record(s) pending sync"
+        isSyncing -> "Syncing"
+        allSynced -> "Synced"
+        !isOnline -> "Saved here"
+        else -> "$unsynced waiting"
     }
-    val subtitle = when {
-        !isOnline && unsynced > 0 -> "Saved on this device. They sync automatically when the connection returns."
-        lastSyncedAt != null && allSynced -> "Last synced ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(lastSyncedAt))}"
-        else -> "Records sync with the web admin automatically."
-    }
-
     Card(
         shape = CardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(56.dp).background(color.copy(alpha = 0.12f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(modifier = Modifier.size(32.dp).background(color, CircleShape), contentAlignment = Alignment.Center) {
-                        when {
-                            isSyncing -> CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                            allSynced -> Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                            !isOnline -> Icon(Icons.Filled.CloudOff, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                            else -> Icon(Icons.Filled.CloudUpload, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                        }
+        Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (isSyncing) {
+                CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
+            } else {
+                Icon(if (isOnline) Icons.Outlined.Cloud else Icons.Filled.CloudOff, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
+            }
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).padding(start = 12.dp))
+            if (allSynced) {
+                lastSyncedAt?.let {
+                    Text(
+                        DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(it)),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else if (isOnline && !isSyncing) {
+                Surface(onClick = onSyncNow, shape = RoundedCornerShape(percent = 50), color = Color.Transparent) {
+                    Box(modifier = Modifier.background(GreenBrush, RoundedCornerShape(percent = 50)).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text("Sync", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
                     }
                 }
-                Column(modifier = Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
-                    Text("Sync status", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                // "Synced" when there's nothing to send; otherwise the pill is the Sync now button.
-                Surface(
-                    onClick = onSyncNow,
-                    enabled = !isSyncing,
-                    shape = RoundedCornerShape(percent = 50),
-                    color = color.copy(alpha = 0.12f),
-                ) {
-                    Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Cloud, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-                        Text(
-                            if (allSynced) "Synced" else "Sync now",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = color,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
-                    }
-                }
-            }
-            if (failedUploads > 0) {
-                Text(
-                    "$failedUploads record(s) refused by the server - see Admin > Sync & Account",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AccentRed,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-            message?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
+            } else if (!isOnline) {
+                SoftChip("$unsynced to send", AccentGold)
             }
         }
     }
@@ -572,26 +417,20 @@ private fun SyncStatusCard(
 @Composable
 private fun EmptyHistory() {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier.size(84.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
+            modifier = Modifier.size(72.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Outlined.Description,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(32.dp),
             )
         }
-        Text("No scans yet.", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
-        Text(
-            "Choose Coming In or Going Out to start.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
+        Text("No scans yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
     }
 }

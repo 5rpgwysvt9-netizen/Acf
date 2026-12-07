@@ -1,6 +1,10 @@
 package com.muslimedu.attendance.ui.screens.admin
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.HowToReg
@@ -39,9 +44,9 @@ import com.muslimedu.attendance.ui.theme.AccentRed
 import com.muslimedu.attendance.ui.theme.AccentSlate
 import com.muslimedu.attendance.ui.theme.BrandPrimary
 
-private data class AdminAction(val icon: ImageVector, val label: String, val color: Color, val onClick: () -> Unit)
+private data class AdminAction(val icon: ImageVector, val label: String, val hint: String, val warn: Boolean, val onClick: () -> Unit)
 
-/** Admin home for the gate app - only reachable through the device PIN (see AdminPinScreen). */
+/** Admin home for the gate app - only reachable through the device PIN (see AdminPinScreen). One quiet tile per tool. */
 @Composable
 fun GateAdminScreen(
     user: UserDto,
@@ -54,66 +59,59 @@ fun GateAdminScreen(
     onAuditLog: () -> Unit,
     onChangePin: () -> Unit,
 ) {
+    val actions = listOf(
+        AdminAction(Icons.Filled.HowToReg, "Register", "Card · face · no.", false, onRegister),
+        AdminAction(Icons.Filled.People, "Students", "List", false, onStudents),
+        AdminAction(Icons.Filled.Schedule, "Schedule", "Times", false, onGateSchedule),
+        AdminAction(Icons.Filled.Sms, "Messages", "Parent SMS", false, onParentSms),
+        AdminAction(Icons.Filled.Tune, "Faces", "Match", false, onSettings),
+        AdminAction(Icons.Filled.CloudSync, "Sync", "Device", false, onSync),
+        AdminAction(Icons.Filled.History, "Audit", "Log", false, onAuditLog),
+        AdminAction(Icons.Filled.Lock, "PIN", "Change", false, onChangePin),
+    )
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 4.dp),
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        ) {
-            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                InitialsAvatar(user.name, BrandPrimary, size = 48.dp)
-                Column(modifier = Modifier.padding(start = 14.dp)) {
-                    Text(user.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        "School admin · locks again when you return to the gate",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+        Text(
+            user.name,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 6.dp, bottom = 10.dp),
+        )
+        actions.chunked(2).forEach { pair ->
+            Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { FolderTile(it, Modifier.weight(1f)) }
+                if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
             }
         }
-
-        SectionHeader("Students & parents", modifier = Modifier.padding(top = 24.dp))
-        ActionGrid(
-            listOf(
-                AdminAction(Icons.Filled.HowToReg, "Register Card, Face & Number", AccentGold, onRegister),
-                AdminAction(Icons.Filled.People, "Students", BrandPrimary, onStudents),
-                AdminAction(Icons.Filled.Sms, "Parent SMS", AccentBlue, onParentSms),
-            ),
-        )
-
-        SectionHeader("Device", modifier = Modifier.padding(top = 16.dp))
-        ActionGrid(
-            listOf(
-                AdminAction(Icons.Filled.Schedule, "Gate Schedule", BrandPrimary, onGateSchedule),
-                AdminAction(Icons.Filled.CloudSync, "Sync & Account", BrandPrimary, onSync),
-                AdminAction(Icons.Filled.Tune, "Face Settings", AccentSlate, onSettings),
-                AdminAction(Icons.Filled.History, "Audit Log", AccentGold, onAuditLog),
-                AdminAction(Icons.Filled.Lock, "Change PIN", AccentRed, onChangePin),
-            ),
-        )
     }
 }
 
-/** Fixed 2-column grid (not a wrapping FlowRow) so this stays clear of experimental layout APIs. */
+/** Icon and chevron on top, a bold title and one small line below - the same tile Insania's folders use, in Muedu colours. */
 @Composable
-private fun ActionGrid(actions: List<AdminAction>) {
-    actions.chunked(2).forEach { pair ->
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            pair.forEach { action ->
-                QuickActionCard(
-                    icon = action.icon,
-                    label = action.label,
-                    color = action.color,
-                    onClick = action.onClick,
-                    modifier = Modifier.weight(1f),
-                )
+private fun FolderTile(action: AdminAction, modifier: Modifier = Modifier) {
+    Card(
+        onClick = action.onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(40.dp).background(BrandPrimary.copy(alpha = 0.12f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(action.icon, contentDescription = null, tint = BrandPrimary, modifier = Modifier.size(22.dp))
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
             }
-            if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
+            Column {
+                Text(action.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+                Text(action.hint, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
