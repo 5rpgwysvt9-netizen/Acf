@@ -14,6 +14,8 @@ import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Card
+import com.muslimedu.attendance.ui.components.KitBadge
+import com.muslimedu.attendance.ui.components.Tone
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -131,25 +133,11 @@ internal fun GateRecordRow(scan: GateScanEntity, isSyncing: Boolean, showDate: B
                     Text(displayDate(scan.scanDate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Surface(shape = RoundedCornerShape(50), color = chipColor.copy(alpha = 0.14f)) {
-                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    when {
-                        !recorded -> Icon(Icons.Filled.Cancel, contentDescription = "Not recorded", tint = chipColor, modifier = Modifier.size(15.dp))
-                        late -> {
-                            Icon(Icons.Filled.Schedule, contentDescription = "Late", tint = chipColor, modifier = Modifier.size(14.dp))
-                            Text(" ${scan.minutesLate ?: ""}", color = chipColor, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                        }
-                        else -> {
-                            if (isOut) Icon(Icons.Filled.Logout, contentDescription = "Out", tint = chipColor, modifier = Modifier.size(14.dp).padding(end = 0.dp))
-                            Text(
-                                (if (isOut) " " else "") + displayTime(scan.scanTime),
-                                color = chipColor,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
-                }
+            val tone = when { !recorded -> Tone.Red; late -> Tone.Amber; isOut -> Tone.Blue; else -> Tone.Green }
+            when {
+                !recorded -> KitBadge(icon = Icons.Filled.Cancel, tone = tone)
+                late -> KitBadge(text = "${scan.minutesLate ?: ""}", icon = Icons.Filled.Schedule, tone = tone)
+                else -> KitBadge(text = displayTime(scan.scanTime), icon = if (isOut) Icons.Filled.Logout else null, tone = tone)
             }
         }
     }

@@ -13,6 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import com.muslimedu.attendance.ui.components.KitFilter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Logout
@@ -54,11 +55,7 @@ fun GateHistoryScreen(viewModel: GateHistoryViewModel = hiltViewModel()) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 dates.forEach { day ->
-                    FilterChip(
-                        selected = day == date,
-                        onClick = { viewModel.selectDate(day) },
-                        label = { Text(if (day == LocalDate.now().toString()) "Today" else displayDate(day)) },
-                    )
+                    KitFilter(selected = day == date, onClick = { viewModel.selectDate(day) }, text = if (day == LocalDate.now().toString()) "Today" else displayDate(day))
                 }
             }
             Row(
@@ -66,17 +63,16 @@ fun GateHistoryScreen(viewModel: GateHistoryViewModel = hiltViewModel()) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 GateHistoryFilter.entries.forEach { option ->
-                    FilterChip(
+                    KitFilter(
                         selected = option == filter,
                         onClick = { viewModel.selectFilter(option) },
-                        label = {
-                            when (option) {
-                                GateHistoryFilter.All -> Text("All")
-                                GateHistoryFilter.In -> Icon(Icons.Filled.Login, option.label, modifier = Modifier.size(18.dp))
-                                GateHistoryFilter.Out -> Icon(Icons.Filled.Logout, option.label, modifier = Modifier.size(18.dp))
-                                GateHistoryFilter.Late -> Icon(Icons.Filled.Schedule, option.label, modifier = Modifier.size(18.dp))
-                                GateHistoryFilter.Failed -> Icon(Icons.Filled.Close, option.label, modifier = Modifier.size(18.dp))
-                            }
+                        text = if (option == GateHistoryFilter.All) "All" else null,
+                        icon = when (option) {
+                            GateHistoryFilter.In -> Icons.Filled.Login
+                            GateHistoryFilter.Out -> Icons.Filled.Logout
+                            GateHistoryFilter.Late -> Icons.Filled.Schedule
+                            GateHistoryFilter.Failed -> Icons.Filled.Close
+                            else -> null
                         },
                     )
                 }
