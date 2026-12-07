@@ -128,14 +128,7 @@ fun HeroPill(
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(20.dp))
             }
         } else {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(1.5.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.08f)),
-                contentAlignment = Alignment.Center,
-            ) { BrandLogo(size = 26.dp) }
+            BrandLogo(size = 38.dp, modifier = Modifier.border(1.5.dp, Color.White.copy(alpha = 0.4f), RoundedCornerShape(10.dp)))
         }
         Column(modifier = Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(

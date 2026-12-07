@@ -86,15 +86,6 @@ fun SettingsScreen(viewModel: SettingsViewModel = hiltViewModel()) {
                         )
                         Switch(checked = shareFaces, onCheckedChange = viewModel::setShareFaces)
                     }
-                    Text(
-                        "A face registered on any gate phone works on all of them, and a replacement phone gets every face " +
-                            "back when it syncs. Faces are sent to the school server as numbers, not photos, stored " +
-                            "encrypted, and only given to the school's admins. Faces are personal data - parents should " +
-                            "know and agree. Off: faces stay on this phone only.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
                 }
             }
 

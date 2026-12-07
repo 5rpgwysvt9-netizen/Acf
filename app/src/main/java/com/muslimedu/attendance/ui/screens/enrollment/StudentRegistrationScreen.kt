@@ -20,6 +20,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -213,26 +214,29 @@ fun StudentRegistrationScreen(
     }
 }
 
-/** Back, the title with "Step 2 of 5", and the step circles. */
+/** Floating pill header with the step name, and a slim row of step dots. */
 @Composable
 private fun WizardHeader(step: Int, onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Row(modifier = Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
-            Column {
-                Text("Register Student", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(
-                    "Step $step of ${REGISTRATION_STEPS.size} · ${REGISTRATION_STEPS[step - 1]}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Column(modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        com.muslimedu.attendance.ui.components.HeroPill(
+            title = "Register",
+            subtitle = "${step} / ${REGISTRATION_STEPS.size} · ${REGISTRATION_STEPS[step - 1]}",
+            onBack = onBack,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp, start = 8.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            REGISTRATION_STEPS.forEachIndexed { i, _ ->
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(5.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (i < step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                 )
             }
         }
-        StepIndicator(
-            steps = REGISTRATION_STEPS,
-            currentStep = step,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-        )
     }
 }
 

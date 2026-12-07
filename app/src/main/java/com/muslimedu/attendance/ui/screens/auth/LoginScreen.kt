@@ -87,12 +87,7 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(88.dp)
-                    .background(HeroBrush, RoundedCornerShape(26.dp)),
-                contentAlignment = Alignment.Center,
-            ) { BrandLogo(size = 60.dp) }
+            BrandLogo(size = 88.dp)
             Text(
                 text = "Gate",
                 style = MaterialTheme.typography.headlineMedium,

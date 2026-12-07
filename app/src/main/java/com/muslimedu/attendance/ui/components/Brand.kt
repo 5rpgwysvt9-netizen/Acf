@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,7 +34,7 @@ fun BrandLogo(size: Dp, modifier: Modifier = Modifier, tint: Color? = null) {
         painter = painterResource(R.drawable.brand_logo),
         contentDescription = null,
         colorFilter = tint?.let { ColorFilter.tint(it) },
-        modifier = modifier.size(size),
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.26f)),
     )
 }
 
