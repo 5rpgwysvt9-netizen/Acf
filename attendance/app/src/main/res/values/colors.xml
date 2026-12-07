@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <!-- Mirrors ui/theme/Color.kt (BrandPrimary / BrandTeal / BackgroundLight) so
+         the native window drawn before Compose takes over matches the app. -->
+    <color name="brand_primary">#FF267A70</color>
+    <color name="brand_primary_dark">#FF1B5A53</color>
+    <color name="brand_teal">#FF369A8E</color>
+    <color name="brand_background">#FFEEF6F4</color>
+</resources>

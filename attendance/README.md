@@ -1,50 +1,161 @@
-# Attendance (Kotlin, Android)
+# MuslimEdu RFID Attendance System
 
-Offline-first attendance device for school gates: a 13.56 MHz USB card reader
-identifies the student, then (Phase 2) a face check on the device confirms the
-person. Scans are saved locally and sent to the Muedu server when the internet is
-available; parents are notified by SMS and Messenger from the server.
+A native Android Kotlin application for recording student attendance using RFID card scanning and face verification. Built with offline-first architecture to work without internet connectivity.
 
-Pure Kotlin, native Android (Jetpack Compose, Room + SQLCipher, Android Keystore).
-The look follows the Muedu web app (emerald, dark rounded header, white cards).
+## Features
 
-## Layout
+- **RFID Card Scanning**: Read 13.56 MHz RFID cards via USB OTG adapter
+- **Face Verification**: ML Kit-based face recognition for identity verification
+- **Offline-First**: Works completely offline with automatic sync when online
+- **Attendance Recording**: Local database with sync queue for reliable data synchronization
+- **Encrypted Storage**: AES-256 encryption for sensitive biometric data
+- **Teacher Interface**: Jetpack Compose UI for attendance marking
 
-- `core/`: plain Kotlin, no Android. Scan rules, card-number formats, keyboard-reader parsing. Tested anywhere.
-- `app/`: the Android app.
+## Tech Stack
 
-## Build and test
+- **Language**: Kotlin
+- **UI Framework**: Jetpack Compose
+- **Database**: Room + SQLite
+- **Networking**: Retrofit + OkHttp
+- **Dependency Injection**: Hilt
+- **Face Recognition**: ML Kit + TensorFlow Lite
+- **Background Jobs**: WorkManager
+- **Security**: Android Keystore + Tink
 
-- Android SDK machine / CI: `./gradlew test assembleDebug` (APK in `app/build/outputs/apk/debug/`).
-- No Android SDK: `./gradlew -PcoreOnly :core:test`.
-- GitHub Actions builds every push touching `attendance/` and uploads the debug APK.
+## Project Structure
 
-## Decisions
+```
+├── .github/workflows/          # GitHub Actions CI/CD
+├── .devcontainer/              # GitHub Codespace configuration
+├── app/
+│   ├── src/main/
+│   │   ├── AndroidManifest.xml
+│   │   ├── java/
+│   │   │   └── com/muslimedu/attendance/
+│   │   │       ├── MainActivity.kt
+│   │   │       ├── App.kt
+│   │   │       ├── rfid/
+│   │   │       ├── face/
+│   │   │       ├── ui/
+│   │   │       └── ...
+│   │   └── res/
+│   │       ├── layout/
+│   │       ├── values/
+│   │       └── drawable/
+│   ├── build.gradle.kts        # App dependencies
+│   └── proguard-rules.pro
+├── build.gradle.kts            # Root Gradle config
+├── settings.gradle.kts         # Project settings
+└── gradle/libs.versions.toml   # Dependency versions
+```
 
-- Face data is stored only on the attendance devices (encrypted with a Keystore key). It is never sent to the server.
-- Several devices will share faces over the school's local Wi-Fi (Phase 4), not through the server.
-- Each device is set to sign-in only, sign-out only, or both, in Settings.
-- SMS (SMS Gate phone) and Messenger (the school's Facebook page) are sent by the Muedu server. No SMS or Messenger secrets are ever in the app.
-- No real personal data, photos, keys or `.env` files in this repo. Demo students are fictional.
+## Getting Started
 
-## Phases
+### Prerequisites
 
-1. App core (this): screens, demo reader, keyboard-style USB reader, scan rules, encrypted local database. **Done.**
-2. Face verification (camera, on-device match, liveness).
-3. Sync to Muedu (queue, retries, no duplicates), device pairing.
-4. Face sharing between devices over local Wi-Fi.
-5. Parent notices (server side) and admin page.
-6. Pilot at one gate.
+- Android SDK 26+ (API Level 26)
+- Java 17 or higher
+- Gradle 8.2+
+- Git
 
-## Finding out how your reader works
+### Local Development
 
-Open Settings, tap a card on the reader, and read "Last typed by the reader".
-- Letters and digits like `04A1B2C3`: choose Hex.
-- Digits only like `0012345678`: choose Decimal, then compare with the number printed on the card; switch "reverse order" if they differ.
-- Nothing appears: the reader is probably not keyboard-style (smart-card/CCID). Tell the developers the reader model.
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/manhajed/Attendance.git
+   cd Attendance
+   ```
 
-## Face model (Phase 2)
+2. **Open in Android Studio or VS Code**:
+   - Android Studio: File → Open → Select project directory
+   - VS Code: `code .`
 
-Face matching needs a MobileFaceNet-style TFLite model (112x112 RGB input, 128 or 192 float output).
-It is not bundled. Put it at `app/src/main/assets/mobilefacenet.tflite` and rebuild.
-Until it is installed, Settings shows "Face model not installed" and face mode must stay Off or Optional.
+3. **Build the project**:
+   ```bash
+   ./gradlew build
+   ```
+
+4. **Run on emulator or device**:
+   ```bash
+   ./gradlew installDebug
+   ```
+
+### GitHub Codespace Development
+
+The project is configured for GitHub Codespace with pre-installed:
+- Java 17
+- Android SDK tools
+- Gradle
+- Git
+
+Simply open in Codespace and:
+```bash
+./gradlew build
+```
+
+## GitHub Actions
+
+Automated CI/CD pipeline runs on every push:
+- **Build**: Compiles APK in debug and release modes
+- **Test**: Runs unit and instrumentation tests
+- **Lint**: Static analysis and code quality checks
+- **Artifacts**: Generated APKs available for download
+
+View build status: https://github.com/manhajed/Attendance/actions
+
+## API Integration
+
+Connects to Laravel backend at `https://manhaje.com/apps/api`:
+- Authentication (JWT bearer tokens)
+- Student roster sync
+- Attendance submission
+- Status configuration
+
+Token stored securely in Android Keystore.
+
+## Database Schema
+
+### Core Tables
+- `students` - Student records with RFID mappings
+- `attendance` - Local attendance records
+- `face_templates` - Encrypted face embeddings
+- `sync_queue` - Offline-first sync queue
+- `audit_logs` - Complete audit trail
+
+See [CLAUDE.md](./CLAUDE.md) for implementation roadmap.
+
+## Security
+
+- **Authentication**: Bearer token in Android Keystore
+- **Encryption**: AES-256 GCM for face templates and RFID UIDs
+- **Privacy**: No photo storage, only encrypted embeddings
+- **Network**: HTTPS only with certificate validation
+- **Obfuscation**: ProGuard R8 on release builds
+
+## Contributing
+
+1. Create a feature branch: `git checkout -b feature/your-feature`
+2. Commit changes: `git commit -am 'Add feature'`
+3. Push to branch: `git push origin feature/your-feature`
+4. Open a Pull Request
+
+## License
+
+Proprietary - MuslimEdu Platform
+
+## Support
+
+For issues or questions:
+- GitHub Issues: https://github.com/manhajed/Attendance/issues
+- Email: support@manhaje.com
+
+## Implementation Phases
+
+- **Phase 1**: Foundation (Database, API, Auth)
+- **Phase 2**: RFID Reader Integration
+- **Phase 3**: Face Verification
+- **Phase 4**: Attendance Recording & Sync
+- **Phase 5**: Admin Features & Polish
+- **Phase 6**: Hardware Integration & Testing
+
+See [CLAUDE.md](./CLAUDE.md) for detailed specification and implementation guide.

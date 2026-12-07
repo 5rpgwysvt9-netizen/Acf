@@ -1,8 +1,0 @@
---- a/app/Jobs/SendSmsNotification.php
-+++ b/app/Jobs/SendSmsNotification.php
-@@
--    public $tries = 1;
-+    // Three tries, a minute apart: a gateway phone that is briefly offline recovers.
-+    // (Semaphore is billed per send; only the Android gateway should retry.)
-+    public $tries = 3;
-+    public $backoff = [60, 300];

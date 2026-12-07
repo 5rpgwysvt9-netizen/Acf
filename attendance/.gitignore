@@ -1,20 +1,61 @@
-# Android / Gradle
+# Gradle files
 .gradle/
 build/
-local.properties
-captures/
+gradle-app.setting
+
+# Android Studio
 .idea/
 *.iml
+*.iws
+*.ipr
+local.properties
+.DS_Store
+/captures
+.externalNativeBuild
+.cxx/
+
+# IntelliJ
+out/
+*.apk
+*.ap_
+*.dex
+*.class
+
+# Generated files
+bin/
+gen/
+
+# Local configuration files (should not be in version control)
+local.properties
+
+# Kotlin
+kotlin-js-store/
+.kotlin/
+
+# Misc
+*.swp
+*.swo
+*~
+.#*
+
+# Build output
 *.apk
 *.aab
+app/release/
 
-# Signing and service files: never in git
+# IDE
+.vscode/
+*.code-workspace
+
+# Logs
+logs/
+*.log
+
+# NPM (if used for any tooling)
+node_modules/
+npm-debug.log
+
+# Signing keys - never commit (this repo is public). CI gets the gate key from secrets.
 *.jks
 *.keystore
-google-services.json
-keystore.properties
-.env
-
-# Test material with people's faces never goes in git
-test-faces/
-face-samples/
+*.p12
