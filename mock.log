@@ -1,0 +1,6 @@
+POST /login
+POST /admin_student_faces
+POST /admin_gate_students
+POST /admin_student_faces
+POST /admin_gate_absence_settings
+POST /admin_gate_sms_templates
