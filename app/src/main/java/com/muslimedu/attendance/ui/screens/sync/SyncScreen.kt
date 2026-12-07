@@ -27,6 +27,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import com.muslimedu.attendance.ui.components.KitCard
+import com.muslimedu.attendance.ui.components.KitButton
+import com.muslimedu.attendance.ui.components.KitSoftButton
+import com.muslimedu.attendance.ui.components.KitSoftText
+import com.muslimedu.attendance.ui.components.KitDivider
+import com.muslimedu.attendance.ui.components.DotRing
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
@@ -163,8 +170,8 @@ fun SyncScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Surface(shape = cardShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(18.dp)) {
+            KitCard {
+                Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("$pending", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold)
@@ -173,9 +180,8 @@ fun SyncScreen(
                                     .background(if (pending == 0) BrandPrimary else AccentGold, androidx.compose.foundation.shape.CircleShape),
                             )
                         }
-                        Button(onClick = viewModel::uploadNow, enabled = !isUploading, shape = pill) {
-                            if (isUploading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            else Text("Sync now", fontWeight = FontWeight.Bold)
+                        KitButton(onClick = viewModel::uploadNow, loading = isUploading) {
+                            Icon(Icons.Filled.CloudUpload, contentDescription = "Sync now", tint = Color.White)
                         }
                     }
                     if (failed.isNotEmpty()) {
@@ -202,14 +208,14 @@ fun SyncScreen(
         }
 
         item {
-            Surface(shape = cardShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            KitCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("$studentCount", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
                         Icon(Icons.Filled.Person, contentDescription = "Students", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
-                    FilledTonalButton(onClick = viewModel::downloadStudents, enabled = !isDownloading, shape = pill) {
-                        if (isDownloading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    KitSoftButton(onClick = viewModel::downloadStudents, enabled = !isDownloading) {
+                        if (isDownloading) DotRing(size = 26.dp, color = BrandPrimary, durationMillis = 1200)
                         else Icon(Icons.Filled.CloudDownload, contentDescription = "Download students")
                     }
                 }
@@ -218,26 +224,17 @@ fun SyncScreen(
         }
 
         item {
-            Button(
-                onClick = { confirmSignOut = true },
-                shape = pill,
-                colors = ButtonDefaults.buttonColors(containerColor = AccentRedContainer, contentColor = AccentRed),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(54.dp),
-            ) { Text("Sign out", fontWeight = FontWeight.Bold) }
+            KitSoftButton(onClick = { confirmSignOut = true }, danger = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(54.dp)) {
+                KitSoftText("Sign out", danger = true)
+            }
         }
     }
 }
 
 @Composable
 private fun SoftAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    FilledTonalButton(
-        onClick = onClick,
-        enabled = enabled,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-        modifier = modifier.height(48.dp),
-    ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-        Text(label, modifier = Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
+    KitSoftButton(onClick = onClick, enabled = enabled, modifier = modifier) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -283,20 +280,16 @@ private fun DeviceHealthCard(
     onReport: () -> Unit,
 ) {
     val clock = DeviceHealth.clockWarning(report?.clockSkewSeconds)
-    Surface(
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+    KitCard(padding = 6) {
+        Column(modifier = Modifier.padding(horizontal = 10.dp)) {
             InfoRow("Battery", now?.batteryLevel?.let { "$it%" + if (now?.charging == true) " ⚡" else "" } ?: "-")
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            KitDivider()
             InfoRow(
                 "Reader",
                 if (now?.readerConnected == true) "On" else "Off",
                 if (now?.readerConnected == true) BrandPrimary else AccentRed,
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            KitDivider()
             InfoRow("Version", now?.appVersion ?: "-")
             if (clock != null) Text(clock, style = MaterialTheme.typography.bodySmall, color = AccentRed, modifier = Modifier.padding(bottom = 8.dp))
             if (report != null && !report.ok) {

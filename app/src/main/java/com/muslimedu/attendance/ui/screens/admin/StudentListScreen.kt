@@ -22,6 +22,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import com.muslimedu.attendance.ui.components.KitField
+import com.muslimedu.attendance.ui.components.KitFilter
+import com.muslimedu.attendance.ui.components.KitList
+import com.muslimedu.attendance.ui.components.KitBadge
+import com.muslimedu.attendance.ui.components.Tone
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.height
@@ -121,38 +127,20 @@ fun StudentListScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            androidx.compose.material3.OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text("Search") },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                singleLine = true,
-                shape = RoundedCornerShape(18.dp),
-                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                    unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-                    focusedBorderColor = MaterialTheme.colorScheme.primary,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            LazyRow(modifier = Modifier.padding(top = 10.dp)) {
+            KitField(value = query, onValueChange = { query = it }, placeholder = "Search", icon = Icons.Filled.Search)
+            LazyRow(modifier = Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(StudentFilter.entries) { option ->
-                    val on = filter == option
-                    Surface(
+                    KitFilter(
+                        selected = filter == option,
                         onClick = { filter = option },
-                        shape = RoundedCornerShape(50),
-                        color = if (on) androidx.compose.ui.graphics.Color(0xFF111111) else MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.padding(end = 8.dp),
-                    ) {
-                        Text(
-                            option.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (on) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                        )
-                    }
+                        icon = when (option) {
+                            StudentFilter.Rfid -> Icons.Filled.CreditCard
+                            StudentFilter.Face -> Icons.Filled.Face
+                            StudentFilter.NoParentPhone -> Icons.Filled.Sms
+                            else -> null
+                        },
+                        text = if (option == StudentFilter.All || option == StudentFilter.Local) option.label else null,
+                    )
                 }
             }
 
@@ -172,24 +160,16 @@ fun StudentListScreen(
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
                     item {
-                        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                            Column {
-                                filteredRows.forEachIndexed { i, row ->
-                                    if (i > 0) androidx.compose.material3.HorizontalDivider(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    )
-                                    StudentListRow(
-                                        row,
-                                        onRegisterFace = { onRegisterFace(row.student) },
-                                        onParentPhone = { onParentPhone(row.student) },
-                                        onAssignCard = {
-                                            if (row.student.rfidCardNumber != null) cardActionsFor = row.student else onAssignCard(row.student)
-                                        },
-                                        loadPhoto = { viewModel.loadPhoto(row.student) },
-                                    )
-                                }
-                            }
+                        KitList(filteredRows) { row ->
+                            StudentListRow(
+                                row,
+                                onRegisterFace = { onRegisterFace(row.student) },
+                                onParentPhone = { onParentPhone(row.student) },
+                                onAssignCard = {
+                                    if (row.student.rfidCardNumber != null) cardActionsFor = row.student else onAssignCard(row.student)
+                                },
+                                loadPhoto = { viewModel.loadPhoto(row.student) },
+                            )
                         }
                         Spacer(Modifier.height(88.dp))
                     }
@@ -286,15 +266,17 @@ private fun StudentListRow(
                 maxLines = 1,
             )
         }
-        Surface(onClick = next.third, shape = RoundedCornerShape(50), color = next.second.copy(alpha = 0.14f), modifier = Modifier.padding(end = 8.dp)) {
-            Text(
-                next.first,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = next.second,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-            )
-        }
+        KitBadge(
+            icon = when (next.first) {
+                "Card" -> Icons.Filled.CreditCard
+                "Face" -> Icons.Filled.Face
+                "Parent" -> Icons.Filled.Sms
+                else -> Icons.Filled.Check
+            },
+            tone = when (next.first) { "Card" -> Tone.Red; "Ready" -> Tone.Green; else -> Tone.Amber },
+            onClick = next.third,
+            modifier = Modifier.padding(end = 8.dp),
+        )
     }
 }
 

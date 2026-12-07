@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import com.muslimedu.attendance.ui.components.KitTile
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,30 +83,6 @@ fun GateAdminScreen(
     }
 }
 
-/** Icon and chevron on top, a bold title and one small line below - the same tile Insania's folders use, in Muedu colours. */
 @Composable
-private fun FolderTile(action: AdminAction, modifier: Modifier = Modifier) {
-    Card(
-        onClick = action.onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier.size(40.dp).background(BrandPrimary.copy(alpha = 0.12f), RoundedCornerShape(14.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(action.icon, contentDescription = null, tint = BrandPrimary, modifier = Modifier.size(22.dp))
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-            }
-            Column {
-                Text(action.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-            }
-        }
-    }
-}
+private fun FolderTile(action: AdminAction, modifier: Modifier = Modifier) =
+    KitTile(action.icon, action.label, modifier = modifier, warn = action.warn, onClick = action.onClick)

@@ -1,6 +1,14 @@
 package com.muslimedu.attendance.ui.screens.sync
 
 import androidx.compose.foundation.background
+import com.muslimedu.attendance.ui.components.KitCard
+import com.muslimedu.attendance.ui.components.KitDivider
+import com.muslimedu.attendance.ui.components.KitButton
+import com.muslimedu.attendance.ui.components.KitButtonText
+import com.muslimedu.attendance.ui.components.KitSoftButton
+import com.muslimedu.attendance.ui.components.KitSoftText
+import com.muslimedu.attendance.ui.components.KitIcon
+import com.muslimedu.attendance.ui.components.Tone
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -102,12 +110,12 @@ fun InitialSyncScreen(
         Column(
             modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp).align(Alignment.CenterHorizontally).padding(horizontal = 16.dp, vertical = 28.dp),
         ) {
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+            KitCard(padding = 8) {
+                Column(modifier = Modifier.padding(horizontal = 10.dp)) {
                     StepRow("Admin verified", SyncStepState(SyncStepStatus.Done, user.email), false)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    KitDivider()
                     StepRow(if (state.upload.status == SyncStepStatus.Done) "Scans on this phone sent" else "Sending scans", state.upload, false)
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    KitDivider()
                     StepRow(if (state.download.status == SyncStepStatus.Done) "Students downloaded" else "Downloading students", state.download, true)
                 }
             }
@@ -126,20 +134,12 @@ fun InitialSyncScreen(
 }
 
 @Composable
-private fun GradientPillButton(text: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(50)).background(GreenBrush).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-}
+private fun GradientPillButton(text: String, onClick: () -> Unit) =
+    KitButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { KitButtonText(text) }
 
 @Composable
-private fun SoftPillButton(text: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
-}
+private fun SoftPillButton(text: String, onClick: () -> Unit) =
+    KitSoftButton(onClick = onClick, modifier = Modifier.fillMaxWidth().height(54.dp)) { KitSoftText(text) }
 
 @Composable
 private fun StepRow(title: String, step: SyncStepState, showBar: Boolean) {
@@ -175,19 +175,11 @@ private fun StepRow(title: String, step: SyncStepState, showBar: Boolean) {
 
 @Composable
 private fun StepIndicatorDot(status: SyncStepStatus) {
-    val (fill, content) = when (status) {
-        SyncStepStatus.Done -> MaterialTheme.colorScheme.primaryContainer to BrandPrimary
-        SyncStepStatus.Failed -> AccentRed.copy(alpha = 0.14f) to AccentRed
-        SyncStepStatus.Skipped, SyncStepStatus.Running -> AccentGold.copy(alpha = 0.18f) to AccentGold
-        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Box(modifier = Modifier.size(42.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
-        when (status) {
-            SyncStepStatus.Done -> Icon(Icons.Filled.Check, contentDescription = "Done", tint = content, modifier = Modifier.size(20.dp))
-            SyncStepStatus.Failed -> Icon(Icons.Filled.PriorityHigh, contentDescription = "Failed", tint = content, modifier = Modifier.size(20.dp))
-            SyncStepStatus.Skipped -> Icon(Icons.Filled.Info, contentDescription = "Not available yet", tint = content, modifier = Modifier.size(20.dp))
-            SyncStepStatus.Running -> Icon(Icons.Filled.Sync, contentDescription = "Working", tint = content, modifier = Modifier.size(20.dp))
-            SyncStepStatus.Waiting -> Box(modifier = Modifier.size(8.dp).background(content.copy(alpha = 0.5f), CircleShape))
-        }
+    when (status) {
+        SyncStepStatus.Done -> KitIcon(Icons.Filled.Check, size = 42, description = "Done")
+        SyncStepStatus.Failed -> KitIcon(Icons.Filled.PriorityHigh, tone = Tone.Red, size = 42, description = "Failed")
+        SyncStepStatus.Skipped -> KitIcon(Icons.Filled.Info, tone = Tone.Amber, size = 42, description = "Not available yet")
+        SyncStepStatus.Running -> KitIcon(Icons.Filled.Sync, tone = Tone.Amber, size = 42, description = "Working")
+        SyncStepStatus.Waiting -> KitIcon(Icons.Filled.Info, tone = Tone.Grey, size = 42, description = "Waiting")
     }
 }

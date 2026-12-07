@@ -51,6 +51,8 @@ import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import com.muslimedu.attendance.ui.components.KitField
+import com.muslimedu.attendance.ui.components.KitList
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -361,21 +363,7 @@ private fun StudentPicker(
         }
     }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            placeholder = { Text("Search") },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-            singleLine = true,
-            shape = RoundedCornerShape(18.dp),
-            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
-                unfocusedBorderColor = Color.Transparent,
-                focusedBorderColor = MaterialTheme.colorScheme.primary,
-            ),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        )
+        KitField(value = query, onValueChange = { query = it }, placeholder = "Search", icon = Icons.Filled.Search, modifier = Modifier.padding(top = 8.dp))
         when {
             candidates.isEmpty() -> EmptyState(
                 icon = Icons.Filled.Search,
@@ -390,23 +378,15 @@ private fun StudentPicker(
             )
             else -> LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
                 item {
-                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                        Column {
-                            shown.forEachIndexed { i, candidate ->
-                                if (i > 0) androidx.compose.material3.HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                )
-                                PickerRow(
-                                    candidate,
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        onSelect(candidate.student)
-                                    },
-                                    loadPhoto = { loadPhoto(candidate.student) },
-                                )
-                            }
-                        }
+                    KitList(shown) { candidate ->
+                        PickerRow(
+                            candidate,
+                            onClick = {
+                                focusManager.clearFocus()
+                                onSelect(candidate.student)
+                            },
+                            loadPhoto = { loadPhoto(candidate.student) },
+                        )
                     }
                 }
             }

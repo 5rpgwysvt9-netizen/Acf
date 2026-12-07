@@ -1,6 +1,10 @@
 package com.muslimedu.attendance.ui.screens.auth
 
 import androidx.compose.foundation.background
+import com.muslimedu.attendance.ui.components.KitCard
+import com.muslimedu.attendance.ui.components.KitField
+import com.muslimedu.attendance.ui.components.KitButton
+import com.muslimedu.attendance.ui.components.KitButtonText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -132,72 +136,45 @@ fun LoginScreen(
         Column(
             modifier = Modifier.padding(horizontal = 16.dp).offset(y = (-48).dp).widthIn(max = 520.dp).align(Alignment.CenterHorizontally),
         ) {
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    val fieldColors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surface,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                    )
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = {
-                            email = it
-                            viewModel.clearLoginError()
-                        },
-                        placeholder = { Text("Email") },
-                        leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(18.dp),
-                        colors = fieldColors,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = {
-                            password = it
-                            viewModel.clearLoginError()
-                        },
-                        placeholder = { Text("Password") },
-                        leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
-                        trailingIcon = {
-                            IconButton(onClick = { showPassword = !showPassword }) {
-                                Icon(
-                                    if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                    contentDescription = if (showPassword) "Hide password" else "Show password",
-                                )
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(18.dp),
-                        colors = fieldColors,
-                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { submit() }),
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    )
-
-                    loginError?.let { ErrorBanner(it, modifier = Modifier.padding(top = 12.dp)) }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 14.dp)
-                            .height(54.dp)
-                            .clip(RoundedCornerShape(percent = 50))
-                            .background(if (canSubmit) GreenBrush else Brush.linearGradient(listOf(Color(0xFFCFD8D4), Color(0xFFCFD8D4))))
-                            .clickable(enabled = canSubmit) { submit() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (isLoggingIn) {
-                            DotRing(size = 30.dp, color = Color.White, durationMillis = 1200)
-                        } else {
-                            Text("Sign in", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            KitCard {
+                KitField(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        viewModel.clearLoginError()
+                    },
+                    placeholder = "Email",
+                    icon = Icons.Filled.Person,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                )
+                KitField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        viewModel.clearLoginError()
+                    },
+                    placeholder = "Password",
+                    icon = Icons.Filled.Lock,
+                    trailing = {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = if (showPassword) "Hide password" else "Show password",
+                            )
                         }
-                    }
-                }
+                    },
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+                loginError?.let { ErrorBanner(it, modifier = Modifier.padding(top = 12.dp)) }
+                KitButton(
+                    onClick = { submit() },
+                    enabled = canSubmit,
+                    loading = isLoggingIn,
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                ) { KitButtonText("Sign in") }
             }
             Row(
                 modifier = Modifier

@@ -1,6 +1,12 @@
 package com.muslimedu.attendance.ui.screens.admin
 
 import androidx.compose.foundation.layout.Column
+import com.muslimedu.attendance.ui.components.KitList
+import com.muslimedu.attendance.ui.components.KitRow
+import com.muslimedu.attendance.ui.components.KitIcon
+import com.muslimedu.attendance.ui.components.KitBadge
+import com.muslimedu.attendance.ui.components.Tone
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
@@ -73,19 +79,7 @@ fun AuditLogScreen(viewModel: AuditLogViewModel = hiltViewModel()) {
             )
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-                item {
-                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-                        Column {
-                            entries.forEachIndexed { i, entry ->
-                                if (i > 0) androidx.compose.material3.HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 16.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                )
-                                AuditLogRow(entry)
-                            }
-                        }
-                    }
-                }
+                item { KitList(entries) { entry -> AuditLogRow(entry) } }
             }
         }
     }
@@ -93,44 +87,14 @@ fun AuditLogScreen(viewModel: AuditLogViewModel = hiltViewModel()) {
 
 @Composable
 private fun AuditLogRow(entry: AuditLogEntity) {
-    val (icon, color) = actionIcon(entry.action)
+    val (icon, _) = actionIcon(entry.action)
     val isFailure = entry.status == AuditLogEntity.STATUS_FAILURE
-
-    Column {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.foundation.layout.Box(
-                modifier = Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
-            Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(actionLabel(entry.action), fontWeight = FontWeight.SemiBold)
-                    if (isFailure) {
-                        Surface(
-                            color = AccentRed.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(percent = 50),
-                            modifier = Modifier.padding(start = 8.dp),
-                        ) {
-                            Text(
-                                "FAILED",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AccentRed,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
-                }
-                Text(
-                    text = (entry.userId ?: "system") + " · " + formatTimestamp(entry.createdAt),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                entry.errorMessage?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = AccentRed)
-                }
-            }
-        }
-    }
+    KitRow(
+        title = actionLabel(entry.action),
+        sub = (entry.userId ?: "system") + " · " + formatTimestamp(entry.createdAt),
+        leading = { KitIcon(icon, tone = if (isFailure) Tone.Red else Tone.Green) },
+        trailing = { if (isFailure) KitBadge(icon = androidx.compose.material.icons.Icons.Filled.Close, tone = Tone.Red) },
+    )
 }
 
 private fun actionIcon(action: String): Pair<ImageVector, Color> = when (action) {
