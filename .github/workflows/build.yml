@@ -1,10 +1,10 @@
-name: attendance
+name: Build APK
 
 on:
   push:
-    paths: ['attendance/**', '.github/workflows/attendance.yml']
+    branches: [ main, develop, "claude/**" ]
   pull_request:
-    paths: ['attendance/**', '.github/workflows/attendance.yml']
+    branches: [ main, develop ]
 
 # The gate signing key's certificate (public - only its fingerprint, not the
 # key). Every APK must be signed with this key to install over the one on the
@@ -17,9 +17,6 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: attendance
 
     steps:
       - uses: actions/checkout@v4
@@ -32,9 +29,6 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
-          cache-dependency-path: |
-            attendance/**/*.gradle*
-            attendance/gradle/wrapper/gradle-wrapper.properties
 
       # ubuntu-latest runners already ship a preinstalled, license-accepted
       # Android SDK under $ANDROID_HOME/$ANDROID_SDK_ROOT - android-actions/
@@ -95,7 +89,7 @@ jobs:
         if: always()
         with:
           name: ${{ env.GATE_KEYSTORE_FILE != '' && 'apk-debug' || 'apk-debug-NOT-FOR-GATE-PHONES' }}
-          path: attendance/app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
 
       # The one to install on the gate phone: not debuggable, so it runs
@@ -106,7 +100,7 @@ jobs:
         if: always()
         with:
           name: ${{ env.GATE_KEYSTORE_FILE != '' && 'apk-release-install-this' || 'apk-release-NOT-FOR-GATE-PHONES' }}
-          path: attendance/app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/*.apk
           retention-days: 30
 
       - name: Upload Test Results
@@ -115,15 +109,12 @@ jobs:
         with:
           name: test-results
           path: |
-            attendance/app/build/test-results/
-            attendance/app/build/reports/
+            app/build/test-results/
+            app/build/reports/
           retention-days: 30
 
   lint:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: attendance
     steps:
       - uses: actions/checkout@v4
 
@@ -133,9 +124,6 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
-          cache-dependency-path: |
-            attendance/**/*.gradle*
-            attendance/gradle/wrapper/gradle-wrapper.properties
 
       # See the build job's comment above - no separate SDK setup step is
       # needed, ubuntu-latest already has one preinstalled and configured.
@@ -158,5 +146,5 @@ jobs:
         if: always()
         with:
           name: lint-results
-          path: attendance/app/build/reports/lint-results*.html
+          path: app/build/reports/lint-results*.html
           retention-days: 30
