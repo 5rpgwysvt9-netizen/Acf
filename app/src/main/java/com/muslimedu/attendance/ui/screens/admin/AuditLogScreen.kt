@@ -64,7 +64,7 @@ fun AuditLogScreen(viewModel: AuditLogViewModel = hiltViewModel()) {
 
     LaunchedEffect(Unit) { viewModel.refresh() }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Surface(modifier = Modifier.fillMaxSize(), color = androidx.compose.ui.graphics.Color.Transparent) {
         if (entries.isEmpty()) {
             EmptyState(
                 icon = Icons.Filled.History,

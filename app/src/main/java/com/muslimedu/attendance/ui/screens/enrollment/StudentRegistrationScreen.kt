@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -360,21 +361,20 @@ private fun StudentPicker(
         }
     }
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Text("Student", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(
-            "",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("Search name or Student ID") },
+            placeholder = { Text("Search") },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedBorderColor = Color.Transparent,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+            ),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
         )
         when {
             candidates.isEmpty() -> EmptyState(
@@ -389,15 +389,25 @@ private fun StudentPicker(
                 modifier = Modifier.padding(top = 32.dp),
             )
             else -> LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
-                items(shown, key = { it.student.id }) { candidate ->
-                    PickerRow(
-                        candidate,
-                        onClick = {
-                            focusManager.clearFocus()
-                            onSelect(candidate.student)
-                        },
-                        loadPhoto = { loadPhoto(candidate.student) },
-                    )
+                item {
+                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                        Column {
+                            shown.forEachIndexed { i, candidate ->
+                                if (i > 0) androidx.compose.material3.HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                )
+                                PickerRow(
+                                    candidate,
+                                    onClick = {
+                                        focusManager.clearFocus()
+                                        onSelect(candidate.student)
+                                    },
+                                    loadPhoto = { loadPhoto(candidate.student) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -408,29 +418,24 @@ private fun StudentPicker(
 private fun PickerRow(candidate: RegistrationCandidate, onClick: () -> Unit, loadPhoto: suspend () -> Bitmap?) {
     val student = candidate.student
     val photo by produceState<Bitmap?>(initialValue = null, student.id) { value = loadPhoto() }
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            StudentAvatar(student.name, photo)
-            Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
-                Text(student.name, fontWeight = FontWeight.Medium)
-                Text(
-                    listOfNotNull("ID ${student.code}", student.sectionName).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                // Same labels either way - the tick or cross says which, and keeps three fitting on a phone.
-                Row(modifier = Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CheckMark("Card", student.rfidCardNumber != null)
-                    CheckMark("Face", candidate.hasFace)
-                    CheckMark("Parent no.", student.parentPhone != null)
-                }
-            }
+        StudentAvatar(student.name, photo, size = 40.dp)
+        Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
+            Text(student.name, fontWeight = FontWeight.SemiBold)
+            Text(
+                student.sectionName ?: student.code,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+        val on = BrandPrimary
+        val off = MaterialTheme.colorScheme.outline
+        Icon(Icons.Filled.CreditCard, null, tint = if (student.rfidCardNumber != null) on else off, modifier = Modifier.size(20.dp))
+        Icon(Icons.Filled.Face, null, tint = if (candidate.hasFace) on else off, modifier = Modifier.padding(horizontal = 10.dp).size(20.dp))
+        Icon(Icons.Filled.Sms, null, tint = if (student.parentPhone != null) on else off, modifier = Modifier.size(20.dp))
     }
 }
 
