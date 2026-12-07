@@ -1,6 +1,8 @@
 package com.muslimedu.attendance.ui.screens.gate
 
 import android.content.Intent
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 import android.provider.Settings
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Logout
@@ -115,9 +117,10 @@ fun GateDashboardScreen(
     val now by viewModel.now.collectAsState()
     val clockWarning by viewModel.clockWarning.collectAsState()
 
+    val hazeState = remember { dev.chrisbanes.haze.HazeState() }
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().haze(hazeState),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 104.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -190,6 +193,7 @@ fun GateDashboardScreen(
         }
 
         FloatingBar(
+            hazeState = hazeState,
             onHistory = onHistory,
             onAdmin = onAdmin,
             modifier = Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
@@ -199,11 +203,11 @@ fun GateDashboardScreen(
 
 /** Floating pill: Gate (here) / History / Admin. */
 @Composable
-private fun FloatingBar(onHistory: () -> Unit, onAdmin: () -> Unit, modifier: Modifier = Modifier) {
+private fun FloatingBar(hazeState: dev.chrisbanes.haze.HazeState, onHistory: () -> Unit, onAdmin: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
-        modifier = modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(percent = 50)),
+        modifier = modifier.fillMaxWidth().shadow(14.dp, RoundedCornerShape(percent = 50)).clip(RoundedCornerShape(percent = 50)).hazeChild(hazeState),
         shape = RoundedCornerShape(percent = 50),
-        color = MaterialTheme.colorScheme.surface,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(modifier = Modifier.padding(6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
