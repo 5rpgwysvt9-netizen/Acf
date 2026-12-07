@@ -63,22 +63,10 @@ tap(r"^Sign in$", 4)
 shot("03-after-sign-in", 5)
 tap(r"Open the gate", 5)
 shot("04-gate-dashboard", 4)
-# Walk every visible bottom-bar / button label once, shooting each screen.
-seen = set()
-def labels():
-    root, _ = dump()
-    out = []
-    if root is None: return out
-    for n, c in nodes(root):
-        t = (n.get("text") or n.get("content-desc") or "").strip()
-        if t and n.get("clickable") == "true" and t not in seen and len(t) < 30:
-            out.append(t)
-    return out
-i = 5
-for t in labels()[:8]:
-    seen.add(t)
-    if tap("^" + re.escape(t) + "$", 3):
-        shot(f"{i:02d}-" + re.sub(r"\W+", "-", t.lower()).strip("-"), 2)
-        i += 1
+steps = [("Coming In", "05-coming-in"), ("Going Out", "06-going-out"), ("Set up the gate first", "07-gate-setup"),
+         ("View all", "08-scan-history"), ("^Admin$", "09-profile")]
+for pat, name in steps:
+    if tap(pat, 4):
+        shot(name, 3)
         adb("shell", "input", "keyevent", "4")
-        time.sleep(2)
+        time.sleep(2.5)
