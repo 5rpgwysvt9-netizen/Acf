@@ -1,5 +1,17 @@
 package com.muslimedu.attendance.ui.screens.admin
 
+import com.muslimedu.attendance.ui.components.KitSegments
+import com.muslimedu.attendance.ui.components.KitCard
+import com.muslimedu.attendance.ui.components.KitBadge
+import com.muslimedu.attendance.ui.components.KitFilter
+import com.muslimedu.attendance.ui.components.KitButton
+import com.muslimedu.attendance.ui.components.Tone
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,7 +116,18 @@ fun ParentSmsScreen(viewModel: ParentSmsViewModel = hiltViewModel()) {
                 state.loadError != null -> LoadError(state.loadError!!, onRetry = viewModel::load)
                 else -> {
                     SmsSwitchCard(state.smsEnabled)
-                    MessageEditor(
+                    val available = listOf(0, 1) + listOfNotNull(2.takeIf { state.lateTemplate != null }, 3.takeIf { state.absentTemplate != null })
+                    var tab by rememberSaveable { mutableStateOf(0) }
+                    val shown = available.getOrElse(tab) { 0 }
+                    KitSegments(count = available.size, selected = tab, onSelect = { tab = it }, modifier = Modifier.padding(top = 12.dp)) { i, fg ->
+                        Icon(
+                            when (available[i]) { 0 -> Icons.Filled.Login; 1 -> Icons.Filled.Logout; 2 -> Icons.Filled.AlarmOn; else -> Icons.Filled.Schedule },
+                            contentDescription = null,
+                            tint = fg,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    if (shown == 0) MessageEditor(
                         title = "Coming In",
                         icon = Icons.Filled.Login,
                         color = BrandPrimary,
@@ -115,7 +138,7 @@ fun ParentSmsScreen(viewModel: ParentSmsViewModel = hiltViewModel()) {
                         onChange = viewModel::onInChange,
                         onReset = viewModel::resetIn,
                     )
-                    MessageEditor(
+                    if (shown == 1) MessageEditor(
                         title = "Going Out",
                         icon = Icons.Filled.Logout,
                         color = AccentBlue,
@@ -127,7 +150,7 @@ fun ParentSmsScreen(viewModel: ParentSmsViewModel = hiltViewModel()) {
                         onReset = viewModel::resetOut,
                     )
                     state.lateTemplate?.let { lateText ->
-                        MessageEditor(
+                        if (shown == 2) MessageEditor(
                             title = "Late Coming In",
                             icon = Icons.Filled.AlarmOn,
                             color = AccentGold,
@@ -142,7 +165,7 @@ fun ParentSmsScreen(viewModel: ParentSmsViewModel = hiltViewModel()) {
                         )
                     }
                     state.absentTemplate?.let { absentText ->
-                        MessageEditor(
+                        if (shown == 3) MessageEditor(
                             title = "Not arrived",
                             icon = Icons.Filled.Schedule,
                             color = AccentRed,
@@ -161,20 +184,15 @@ fun ParentSmsScreen(viewModel: ParentSmsViewModel = hiltViewModel()) {
                     state.savedNotice?.let {
                         Text(it, color = BrandPrimary, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 16.dp))
                     }
-                    Button(
+                    KitButton(
                         onClick = {
                             focusManager.clearFocus()
                             viewModel.save()
                         },
-                        enabled = state.changed && !state.saving,
+                        enabled = state.changed,
+                        loading = state.saving,
                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                    ) {
-                        if (state.saving) {
-                            CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                        } else {
-                            Text(if (state.changed) "Save messages" else "Saved")
-                        }
-                    }
+                    ) { Icon(Icons.Filled.Check, contentDescription = "Save", tint = Color.White) }
                 }
             }
         }
@@ -187,28 +205,12 @@ private fun today(): String = LocalDate.now().toString()
 @Composable
 private fun NumbersCard(state: ParentSmsUiState) {
     val stats = state.stats
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.People, contentDescription = null, tint = BrandPrimary)
-            Column(modifier = Modifier.padding(start = 12.dp)) {
-                Text(
-                    "${stats.withNumber} of ${stats.total} parents have a number",
-                    fontWeight = FontWeight.SemiBold,
-                )
-                val missing = stats.total - stats.withNumber
-                Text(
-                    buildString {
-                        if (missing > 0) append("$missing without a number. ")
-                        if (stats.notSent > 0) append("${stats.notSent} waiting. ")
-                        if (stats.refused > 0) append("${stats.refused} refused. ")
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (stats.refused > 0) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    KitCard(modifier = Modifier.padding(top = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Phone, contentDescription = "Parents with a number", tint = BrandPrimary)
+            Box(Modifier.weight(1f))
+            if (stats.refused > 0) KitBadge(text = "${stats.refused}", icon = Icons.Filled.Close, tone = Tone.Red, modifier = Modifier.padding(end = 8.dp))
+            KitBadge(text = "${stats.withNumber} / ${stats.total}", tone = if (stats.withNumber == stats.total) Tone.Green else Tone.Amber)
         }
     }
 }
@@ -216,27 +218,12 @@ private fun NumbersCard(state: ParentSmsUiState) {
 @Composable
 private fun SmsSwitchCard(enabled: Boolean?) {
     val on = enabled == true
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-        color = if (on) BrandPrimaryContainer else AccentGoldContainer,
-        shape = MaterialTheme.shapes.medium,
-    ) {
-        Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                if (on) Icons.Filled.CheckCircle else Icons.Filled.Warning,
-                contentDescription = null,
-                tint = if (on) BrandPrimary else AccentGold,
-            )
-            Text(
-                if (on) {
-                    "Texts on"
-                } else {
-                    "Texts off on the server"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (on) BrandPrimary else AccentGold,
-                modifier = Modifier.padding(start = 10.dp),
-            )
+    if (!on) {
+        KitCard(modifier = Modifier.padding(top = 12.dp), padding = 14) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Warning, contentDescription = "Texts off", tint = AccentGold)
+                Text("Off", style = MaterialTheme.typography.titleSmall, color = AccentGold, modifier = Modifier.padding(start = 10.dp))
+            }
         }
     }
 }
@@ -275,31 +262,13 @@ private fun MessageEditor(
         if (field.text != text) field = TextFieldValue(text, TextRange(text.length))
     }
 
-    SectionHeader(title, modifier = Modifier.padding(top = 24.dp))
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = color)
-                Text(
-                    title,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = color,
-                    modifier = Modifier.padding(start = 8.dp).weight(1f),
-                )
-                if (!isDefault) TextButton(onClick = onReset) { Text("Use default") }
-            }
-            note?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+    KitCard(modifier = Modifier.padding(top = 12.dp)) {
+        Column {
+            if (!isDefault) Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                IconButton(onClick = onReset) { Icon(Icons.Filled.Refresh, contentDescription = "Use default", tint = color) }
             }
             OutlinedTextField(
+                shape = RoundedCornerShape(18.dp),
                 value = field,
                 onValueChange = {
                     field = it
@@ -316,16 +285,13 @@ private fun MessageEditor(
                 },
                 isError = text.isNotBlank() && !text.contains("{student}"),
             )
-            Text(
-                "",
-                modifier = Modifier.padding(top = 0.dp),
-            )
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 (PLACEHOLDER_LABELS + extraPlaceholders).forEach { (placeholder, label) ->
-                    AssistChip(
+                    KitFilter(
+                        selected = false,
                         onClick = {
                             val start = field.selection.min
                             val end = field.selection.max
@@ -333,16 +299,10 @@ private fun MessageEditor(
                             field = TextFieldValue(inserted, TextRange((start + placeholder.length).coerceAtMost(inserted.length)))
                             onChange(inserted)
                         },
-                        label = { Text(label) },
+                        text = label,
                     )
                 }
             }
-            Text(
-                "Preview",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.padding(top = 12.dp),
-            )
             SmsBubble(preview.ifBlank { "Default message" })
         }
     }

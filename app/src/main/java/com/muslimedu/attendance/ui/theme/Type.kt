@@ -2,80 +2,39 @@ package com.muslimedu.attendance.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.muslimedu.attendance.R
 
-/**
- * Full Material 3 type scale. Originally only bodyLarge/titleLarge/labelSmall
- * were defined here - every other MaterialTheme.typography.* call used across
- * the app's screens (titleMedium, bodyMedium, bodySmall, labelLarge,
- * labelMedium, headlineSmall) was silently falling back to the stock Compose
- * defaults instead of an intentional value. Filled in so the whole app reads
- * from one consistent scale.
- */
+/** DM Sans, the font of the Muedu design (OFL; see assets/licenses/dmsans-NOTICE.txt). */
+val DmSans = FontFamily(
+    Font(R.font.dm_sans_regular, FontWeight.Normal),
+    Font(R.font.dm_sans_medium, FontWeight.Medium),
+    Font(R.font.dm_sans_semibold, FontWeight.SemiBold),
+    Font(R.font.dm_sans_bold, FontWeight.Bold),
+    Font(R.font.dm_sans_extrabold, FontWeight.ExtraBold),
+)
+
+private fun s(weight: FontWeight, size: Int, line: Int, spacing: Double = 0.0) =
+    TextStyle(fontFamily = DmSans, fontWeight = weight, fontSize = size.sp, lineHeight = line.sp, letterSpacing = spacing.sp)
+
+/** The full Material 3 scale, set in DM Sans with the prototype's tight tracking. */
 val Typography = Typography(
-    headlineSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp,
-        letterSpacing = 0.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.1.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp,
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.25.sp,
-    ),
-    bodySmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.4.sp,
-    ),
-    labelLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-        letterSpacing = 0.1.sp,
-    ),
-    labelMedium = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp,
-    ),
+    displayLarge = s(FontWeight.ExtraBold, 57, 62, -1.5),
+    displayMedium = s(FontWeight.ExtraBold, 46, 50, -1.8),
+    displaySmall = s(FontWeight.ExtraBold, 36, 40, -1.2),
+    headlineLarge = s(FontWeight.ExtraBold, 32, 38, -0.8),
+    headlineMedium = s(FontWeight.ExtraBold, 28, 34, -0.7),
+    headlineSmall = s(FontWeight.Bold, 24, 30, -0.5),
+    titleLarge = s(FontWeight.ExtraBold, 21, 27, -0.4),
+    titleMedium = s(FontWeight.Bold, 16, 22, -0.2),
+    titleSmall = s(FontWeight.Bold, 14, 20, -0.1),
+    bodyLarge = s(FontWeight.Medium, 16, 24),
+    bodyMedium = s(FontWeight.Medium, 14, 20),
+    bodySmall = s(FontWeight.Medium, 12, 16),
+    labelLarge = s(FontWeight.Bold, 14, 20),
+    labelMedium = s(FontWeight.SemiBold, 12, 16),
+    labelSmall = s(FontWeight.SemiBold, 11, 14),
 )

@@ -27,6 +27,15 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import com.muslimedu.attendance.ui.components.KitSegments
+import com.muslimedu.attendance.ui.components.KitSoftButton
+import com.muslimedu.attendance.ui.components.KitCard
+import com.muslimedu.attendance.ui.components.KitDivider
+import com.muslimedu.attendance.ui.components.KitValue
+import com.muslimedu.attendance.ui.components.KitSwitch
+import com.muslimedu.attendance.ui.components.KitButton
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
@@ -145,52 +154,29 @@ fun GateScheduleScreen(onSaved: () -> Unit, viewModel: GateScheduleViewModel = h
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Scans per day", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-
-            ScheduleOption(
-                title = "Morning only",
-                detail = "1 in · 1 out",
-                selected = perDay == MORNING_ONLY,
-                onClick = { choose(MORNING_ONLY) },
-            )
-            ScheduleOption(
-                title = "Whole day",
-                detail = "2 in · 2 out",
-                selected = perDay == WHOLE_DAY,
-                onClick = { choose(WHOLE_DAY) },
-            )
-            ScheduleOption(
-                title = "Custom",
-                detail = "$perDay in · $perDay out",
-                selected = perDay > WHOLE_DAY,
-                onClick = { if (perDay <= WHOLE_DAY) choose(WHOLE_DAY + 1) },
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                    // Custom is 3+: 1 and 2 are the presets above.
-                    FilledTonalIconButton(onClick = { choose(perDay - 1) }, enabled = perDay > WHOLE_DAY + 1) {
-                        Icon(Icons.Filled.Remove, contentDescription = "Fewer")
+            KitSegments(
+                count = 3,
+                selected = if (perDay == MORNING_ONLY) 0 else if (perDay == WHOLE_DAY) 1 else 2,
+                onSelect = { i ->
+                    when (i) {
+                        0 -> choose(MORNING_ONLY)
+                        1 -> choose(WHOLE_DAY)
+                        else -> if (perDay <= WHOLE_DAY) choose(WHOLE_DAY + 1)
                     }
-                    Text("$perDay", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
-                    FilledTonalIconButton(onClick = { choose(perDay + 1) }, enabled = perDay < GateSchedule.MAX_PER_DAY) {
-                        Icon(Icons.Filled.Add, contentDescription = "More")
-                    }
-                    Text("each way", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+                },
+            ) { i, fg -> Text(listOf("1", "2", "3+")[i], color = fg, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+            if (perDay > WHOLE_DAY) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                    KitSoftButton(onClick = { choose(perDay - 1) }, enabled = perDay > WHOLE_DAY + 1) { Icon(Icons.Filled.Remove, contentDescription = "Fewer") }
+                    Text("$perDay", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(horizontal = 24.dp))
+                    KitSoftButton(onClick = { choose(perDay + 1) }, enabled = perDay < GateSchedule.MAX_PER_DAY) { Icon(Icons.Filled.Add, contentDescription = "More") }
                 }
             }
 
-            Text(
-                "Opening times",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(vertical = 4.dp)) {
+            KitCard(padding = 4) {
+                Column {
                     for (i in 0 until perDay) {
-                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        if (i > 0) KitDivider()
                         TimeRow(Icons.Filled.Login, BrandPrimary, "Coming In ${i + 1}", inMinutes.getOrElse(i) { 0 }) {
                             pickTime(inMinutes[i]) { picked -> inMinutes = inMinutes.toMutableList().also { it[i] = picked }; error = null }
                         }
@@ -234,7 +220,7 @@ fun GateScheduleScreen(onSaved: () -> Unit, viewModel: GateScheduleViewModel = h
             )
 
             error?.let { Text(it, color = AccentRed, style = MaterialTheme.typography.bodyMedium) }
-            Button(
+            KitButton(
                 onClick = {
                     val config = currentConfig()
                     val alert = if (absence is AbsenceSettingsState.Loaded) {
@@ -260,16 +246,9 @@ fun GateScheduleScreen(onSaved: () -> Unit, viewModel: GateScheduleViewModel = h
                         }
                     }
                 },
-                enabled = !saving,
-                shape = RoundedCornerShape(percent = 50),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(52.dp),
-            ) {
-                if (saving) {
-                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
-                } else {
-                    Text("Save", fontWeight = FontWeight.ExtraBold)
-                }
-            }
+                loading = saving,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            ) { Icon(Icons.Filled.Check, contentDescription = "Save", tint = Color.White) }
         }
     }
 }
@@ -316,9 +295,8 @@ private fun AbsenceCard(
     onToggleDay: (Int) -> Unit,
     onRetry: () -> Unit,
 ) {
-    Text("Not arrived", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    KitCard {
+        Column {
             when (state) {
                 AbsenceSettingsState.Loading -> Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
@@ -330,29 +308,18 @@ private fun AbsenceCard(
                 }
                 is AbsenceSettingsState.Loaded -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Schedule, contentDescription = null, tint = if (enabled) AccentRed else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
-                        Text(
-                            if (enabled) "Not arrived by" else "Off",
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(start = 12.dp).weight(1f),
-                        )
-                        if (enabled && cutoffMinutes != OFF) {
-                            TextButton(onClick = onPickCutoff) {
-                                Text(toTime(cutoffMinutes).format(DISPLAY_TIME), fontWeight = FontWeight.SemiBold, color = AccentRed)
-                            }
-                        }
-                        Switch(checked = enabled, onCheckedChange = onEnable, modifier = Modifier.padding(start = 4.dp))
+                        Icon(Icons.Filled.Notifications, contentDescription = "Not arrived", tint = if (enabled) AccentRed else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
+                        Box(Modifier.weight(1f))
+                        if (enabled && cutoffMinutes != OFF) KitValue(toTime(cutoffMinutes).format(DISPLAY_TIME), onClick = onPickCutoff)
+                        Box(Modifier.padding(start = 8.dp)) { KitSwitch(enabled, onEnable) }
                     }
                     if (enabled) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                            Icon(Icons.Filled.Sms, contentDescription = null, tint = if (textParents) BrandPrimary else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
-                            Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
-                                Text("Text parents", style = MaterialTheme.typography.bodyLarge)
-                            }
-                            Switch(checked = textParents, onCheckedChange = onTextParents, modifier = Modifier.padding(start = 4.dp))
+                            Icon(Icons.Filled.Sms, contentDescription = "Text parents", tint = if (textParents) BrandPrimary else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
+                            Box(Modifier.weight(1f))
+                            KitSwitch(textParents, onTextParents)
                         }
-                        Text("School days", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(modifier = Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             WEEKDAYS.forEach { (day, letter) ->
                                 val on = day in schoolDays
                                 Surface(
@@ -371,12 +338,6 @@ private fun AbsenceCard(
                                 }
                             }
                         }
-                        Text(
-                            schoolDays.sorted().joinToString(", ") { WEEKDAY_NAMES[it - 1] }.ifEmpty { "No school days chosen" },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
                     }
                 }
             }
@@ -388,31 +349,20 @@ private fun AbsenceCard(
 @Composable
 private fun LateRow(minutes: Int, onToggle: (Boolean) -> Unit, onPick: () -> Unit) {
     val on = minutes != OFF
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 48.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.AlarmOn, contentDescription = null, tint = if (on) AccentGold else MaterialTheme.colorScheme.outline, modifier = Modifier.size(18.dp))
-        Text(
-            if (on) "Late after" else "No late check",
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 10.dp).weight(1f),
-        )
-        if (on) {
-            TextButton(onClick = onPick) {
-                Text(toTime(minutes).format(DISPLAY_TIME), fontWeight = FontWeight.SemiBold, color = AccentGold)
-            }
-        }
-        Switch(checked = on, onCheckedChange = onToggle, modifier = Modifier.padding(start = 4.dp))
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 48.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.AlarmOn, contentDescription = "Late after", tint = if (on) AccentGold else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
+        Box(Modifier.weight(1f))
+        if (on) KitValue(toTime(minutes).format(DISPLAY_TIME), onClick = onPick)
+        Box(Modifier.padding(start = 8.dp)) { KitSwitch(on, onToggle) }
     }
 }
 
 @Composable
 private fun TimeRow(icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, label: String, minutes: Int, onClick: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp).weight(1f))
-        TextButton(onClick = onClick) {
-            Text("opens ${toTime(minutes).format(DISPLAY_TIME)}", fontWeight = FontWeight.SemiBold, color = color)
-        }
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, contentDescription = label, tint = color, modifier = Modifier.size(22.dp))
+        Box(Modifier.weight(1f))
+        KitValue(toTime(minutes).format(DISPLAY_TIME), onClick = onClick)
     }
 }
 
