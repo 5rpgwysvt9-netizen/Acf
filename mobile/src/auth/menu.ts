@@ -4,7 +4,7 @@ export type MenuItem = { id: string; label: string; perm: string | null; icon: s
 export const MENU: MenuItem[] = [
   { id: 'dashboard', label: 'n_home', perm: null, icon: 'grid' },
   { id: 'chat', label: 'n_chat', perm: 'chat.use|chat.guest', icon: 'chat' },
-  { id: 'departments', label: 'n_dept', perm: 'children.view|education.view', icon: 'folder' },
+  { id: 'departments', label: 'n_dept', perm: 'children.view|education.view', icon: 'dept' },
   { id: 'attendance', label: 'n_att', perm: 'attendance.clock|attendance.manage', icon: 'clock' },
   { id: 'work', label: 'n_work', perm: 'work.view', icon: 'pulse' },
   { id: 'applications', label: 'n_apps', perm: 'applications.review', icon: 'file' },
@@ -16,7 +16,7 @@ export const MENU: MenuItem[] = [
   { id: 'family', label: 'n_family', perm: 'family.view_own', icon: 'users' },
   { id: 'files', label: 'n_files', perm: 'files.all', icon: 'box' },
   { id: 'users', label: 'n_users', perm: 'users.manage', icon: 'shield' },
-  { id: 'partners', label: 'n_partners', perm: 'partners.manage', icon: 'share' },
+  { id: 'partners', label: 'n_partners', perm: 'partners.manage', icon: 'handshake' },
   { id: 'audit', label: 'n_audit', perm: 'audit.read', icon: 'file' },
   { id: 'system', label: 'n_system', perm: 'system.health', icon: 'sliders' },
   { id: 'security', label: 'n_security', perm: 'system.traffic', icon: 'shield' },
@@ -25,22 +25,21 @@ export const MENU: MenuItem[] = [
 ];
 
 const PRI = ['dashboard', 'departments', 'partners', 'attendance', 'work', 'applications', 'photoupdates', 'payments', 'website', 'projects', 'users', 'system', 'security', 'updates', 'audit', 'files', 'family', 'reports', 'settings'];
-const FILL = ['departments', 'payments', 'applications', 'photoupdates', 'projects', 'system', 'updates', 'audit', 'reports', 'website', 'family'];
 
 export function allowed(permissions: string[]): MenuItem[] {
   return MENU.filter((m) => !m.perm || m.perm.split('|').some((p) => permissions.includes(p)));
 }
 
-/** Same split as the PWA top bar: Home, Accounts (or the first place you work in), Chat in the bar; everything else under More. */
+/**
+ * The bottom bar, as on the website: up to five places. A role with more keeps four and Settings is the fifth; the others are listed on the Settings screen.
+ * Chat comes first, then Home, then the role's places in their usual order.
+ */
 export function splitMenu(permissions: string[]): { core: MenuItem[]; more: MenuItem[] } {
-  const sorted = allowed(permissions).sort((a, b) => PRI.indexOf(a.id) - PRI.indexOf(b.id));
-  const find = (k: string) => sorted.find((x) => x.id === k);
-  const home = find('dashboard'), chat = find('chat'), acc = find('users');
-  const middle: MenuItem[] = acc ? [acc] : [];
-  for (const k of FILL) {
-    const m = find(k);
-    if (m && middle.length < 3 - (home ? 1 : 0) - (chat ? 1 : 0) && !middle.includes(m)) middle.push(m);
-  }
-  const core = [...(home ? [home] : []), ...middle, ...(chat ? [chat] : [])];
-  return { core, more: sorted.filter((m) => !core.includes(m) && m.id !== 'settings') };
+  const first = ['chat', 'dashboard'];
+  const rank = (id: string) => { const f = first.indexOf(id); return f >= 0 ? f - 100 : PRI.indexOf(id); };
+  const sorted = allowed(permissions).sort((a, b) => rank(a.id) - rank(b.id));
+  const settings = sorted.find((m) => m.id === 'settings');
+  const others = sorted.filter((m) => m.id !== 'settings');
+  if (sorted.length <= 5) return { core: sorted, more: [] };
+  return { core: [...others.slice(0, 4), ...(settings ? [settings] : [])], more: others.slice(4) };
 }

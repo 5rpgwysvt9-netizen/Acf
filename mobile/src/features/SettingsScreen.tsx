@@ -65,7 +65,7 @@ export function SettingsScreen() {
       <IProfile avatar={<PersonAvatar id={u?.id} v={u?.avatar} name={u?.name} size={64} />} name={u?.name ?? ''} username={text('username')} role={text('role_label') || String(u?.role ?? '')} onPress={() => setPanel('profile')} />
 
       {more.length ? (
-        <IGroup>
+      <IGroup title={t('n_more')}>
           {more.map((m) => <IRow key={m.id} testID={`go-${m.id}`} label={t(m.label)} icon={m.icon} chevron onPress={() => nav.openSection(m.id)} />)}
         </IGroup>
       ) : null}

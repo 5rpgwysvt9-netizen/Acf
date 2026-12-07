@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Dimensions, PanResponder, Pressable, ScrollView, View } from 'react-native';
+import { BackHandler, Dimensions, PanResponder, Pressable, View } from 'react-native';
 import { Text } from '../ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo } from '../ui/BrandLogo';
@@ -46,7 +46,7 @@ import { PeopleScreen } from '../features/orphans/PeopleScreen';
 import { PersonScreen } from '../features/orphans/PersonScreen';
 import { SettingsScreen } from '../features/SettingsScreen';
 import { isRTL, t } from '../i18n';
-import { Banner, CircleButton, CountBadge, Sheet, Row } from '../ui/kit';
+import { Banner, CircleButton, CountBadge } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { SyncChip } from '../ui/SyncChip';
 import { ToastHost } from '../ui/toast';
@@ -108,12 +108,11 @@ export function Section({ id, open }: { id: string; open: (id: string) => void }
 export function Shell() {
   const app = useApp();
   const [current, setCurrent] = useState('dashboard');
-  const [more, setMore] = useState(false);
   const [stack, setStack] = useState<Route[]>([]);
   const insets = useSafeAreaInsets();
   const perms = app.user?.permissions ?? [];
   const { core, more: rest } = splitMenu(perms);
-  const go = (m: MenuItem) => { setStack([]); setCurrent(m.id); setMore(false); };
+  const go = (m: MenuItem) => { setStack([]); setCurrent(m.id); };
   const label = (m: MenuItem) => t(m.label);
   const inMore = rest.some((m) => m.id === current);
 
@@ -178,35 +177,25 @@ export function Shell() {
               <Section id={current} open={(id) => setCurrent(id)} />
             </View>
 
-            {/* floating tab bar: Home first, then the role's places, More last */}
+            {/* floating tab bar, as the website's: up to five places; with more, four and Settings (the rest are listed in Settings) */}
             <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', gap: 6, backgroundColor: color.card, borderRadius: radius.pill, padding: 6, borderWidth: 1, borderColor: color.line, ...shadow }}>
+              <View style={{ flexDirection: 'row', width: '92%', maxWidth: 440, justifyContent: 'space-around', backgroundColor: color.white, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: color.line, ...shadow }}>
                 {core.map((m) => {
-                  const on = current === m.id;
+                  const on = current === m.id || (m.id === 'settings' && inMore);
                   return (
                     <Pressable key={m.id} testID={`tab-${m.id}`} accessibilityRole="tab" accessibilityLabel={label(m)} accessibilityState={{ selected: on }} onPress={() => go(m)}
-                      style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? color.ink : 'transparent' }}>
-                      <Icon name={m.icon} size={22} tint={on ? color.white : color.ink} />
+                      style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#e7e7ea' : 'transparent' }}>
+                      <Icon name={m.icon} size={25} tint={color.ink} />
                       {m.id === 'chat' ? <CountBadge n={app.unread} /> : null}
                     </Pressable>
                   );
                 })}
-                <Pressable testID="tab-more" accessibilityRole="button" accessibilityLabel={t('n_more')} onPress={() => setMore(true)}
-                  style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: inMore ? color.ink : 'transparent' }}>
-                  <Icon name="dots" size={22} tint={inMore ? color.white : color.ink} />
-                </Pressable>
               </View>
             </View>
           </>
         )}
 
         <ToastHost />
-        <Sheet visible={more} title={t('n_more')} onClose={() => setMore(false)}>
-          <ScrollView automaticallyAdjustKeyboardInsets>
-            {rest.map((m) => <Row key={m.id} icon={m.icon} title={label(m)} onPress={() => go(m)} />)}
-            <Row icon="gear" title={t('n_set')} onPress={() => { setStack([]); setCurrent('settings'); setMore(false); }} />
-          </ScrollView>
-        </Sheet>
       </View>
     </NavProvider>
   );
