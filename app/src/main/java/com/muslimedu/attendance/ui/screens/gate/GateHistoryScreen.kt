@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,25 +62,24 @@ fun GateHistoryScreen(viewModel: GateHistoryViewModel = hiltViewModel()) {
                     FilterChip(
                         selected = option == filter,
                         onClick = { viewModel.selectFilter(option) },
-                        label = { Text(option.label) },
+                        label = {
+                            when (option) {
+                                GateHistoryFilter.All -> Text("All")
+                                GateHistoryFilter.In -> Icon(androidx.compose.material.icons.Icons.Filled.Login, option.label, modifier = Modifier.size(18.dp))
+                                GateHistoryFilter.Out -> Icon(androidx.compose.material.icons.Icons.Filled.Logout, option.label, modifier = Modifier.size(18.dp))
+                                GateHistoryFilter.Late -> Icon(androidx.compose.material.icons.Icons.Filled.Schedule, option.label, modifier = Modifier.size(18.dp))
+                                GateHistoryFilter.Failed -> Icon(androidx.compose.material.icons.Icons.Filled.Close, option.label, modifier = Modifier.size(18.dp))
+                            }
+                        },
                     )
                 }
             }
-            val recorded = records.count { it.outcome == GateScanEntity.OUTCOME_RECORDED }
-            val late = records.count { it.outcome == GateScanEntity.OUTCOME_RECORDED && it.late }
-            Text(
-                "${displayDate(date)} · $recorded recorded" +
-                    late.takeIf { it > 0 }?.let { " · $it late" }.orEmpty() +
-                    (records.size - recorded).takeIf { it > 0 }?.let { " · $it failed face check(s)" }.orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
             if (records.isEmpty()) {
-                Text(
-                    "Nothing recorded here for this day.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp),
+                Icon(
+                    androidx.compose.material.icons.Icons.Filled.History,
+                    contentDescription = "Nothing here",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.fillMaxWidth().padding(top = 48.dp).size(48.dp),
                 )
             }
         }

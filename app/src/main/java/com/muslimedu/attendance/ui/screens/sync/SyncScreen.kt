@@ -27,6 +27,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.FilledTonalButton
@@ -165,10 +168,9 @@ fun SyncScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("$pending", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold)
-                            Text(
-                                if (pending == 0) "All sent" else "Waiting",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (pending == 0) BrandPrimary else AccentGold,
+                            Box(
+                                modifier = Modifier.padding(top = 4.dp).size(9.dp)
+                                    .background(if (pending == 0) BrandPrimary else AccentGold, androidx.compose.foundation.shape.CircleShape),
                             )
                         }
                         Button(onClick = viewModel::uploadNow, enabled = !isUploading, shape = pill) {
@@ -203,16 +205,12 @@ fun SyncScreen(
             Surface(shape = cardShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
                 Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("$studentCount students", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(
-                            viewModel.lastStudentDownloadAt?.let { formatDateTime(it) } ?: "Never downloaded",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Text("$studentCount", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+                        Icon(Icons.Filled.Person, contentDescription = "Students", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
                     FilledTonalButton(onClick = viewModel::downloadStudents, enabled = !isDownloading, shape = pill) {
                         if (isDownloading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        else Text("Download")
+                        else Icon(Icons.Filled.CloudDownload, contentDescription = "Download students")
                     }
                 }
             }
@@ -220,12 +218,6 @@ fun SyncScreen(
         }
 
         item {
-            Text(
-                "${user.name} · school #$schoolId",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 8.dp, top = 4.dp),
-            )
             Button(
                 onClick = { confirmSignOut = true },
                 shape = pill,
@@ -306,19 +298,12 @@ private fun DeviceHealthCard(
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             InfoRow("Version", now?.appVersion ?: "-")
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            val (statusText, statusColor) = when {
-                report == null -> "Never" to MaterialTheme.colorScheme.onSurfaceVariant
-                report.ok -> DeviceHealth.ago(report.at, System.currentTimeMillis()) to BrandPrimary
-                else -> "Failed" to AccentGold
-            }
-            InfoRow("Reported", statusText, statusColor)
             if (clock != null) Text(clock, style = MaterialTheme.typography.bodySmall, color = AccentRed, modifier = Modifier.padding(bottom = 8.dp))
             if (report != null && !report.ok) {
                 Text(report.message ?: "unknown error", style = MaterialTheme.typography.bodySmall, color = AccentGold, modifier = Modifier.padding(bottom = 8.dp))
             }
-            TextButton(onClick = onReport, enabled = !isReporting, modifier = Modifier.align(Alignment.End)) {
-                Text(if (isReporting) "Reporting…" else "Report now")
+            androidx.compose.material3.IconButton(onClick = onReport, enabled = !isReporting, modifier = Modifier.align(Alignment.End)) {
+                Icon(Icons.Filled.CloudUpload, contentDescription = "Report now")
             }
             if (!isReporting && reportResult != null) {
                 Text(

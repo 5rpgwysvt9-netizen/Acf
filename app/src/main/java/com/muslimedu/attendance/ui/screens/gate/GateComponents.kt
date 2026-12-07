@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Login
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -105,57 +106,49 @@ internal fun SmallChip(label: String, color: Color, modifier: Modifier = Modifie
 internal fun GateRecordRow(scan: GateScanEntity, isSyncing: Boolean, showDate: Boolean = false) {
     val recorded = scan.outcome == GateScanEntity.OUTCOME_RECORDED
     val dirColor = directionColor(scan.direction)
+    val isOut = scan.direction == GateDirection.OUT.apiValue
+    val late = recorded && scan.late
+    val chipColor = when {
+        !recorded -> AccentRed
+        late -> AccentGold
+        isOut -> AccentBlue
+        else -> BrandPrimary
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             InitialsAvatar(scan.studentName ?: scan.studentCode, if (recorded) dirColor else AccentRed)
             Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        scan.studentName ?: scan.studentCode,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        displayTime(scan.scanTime),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 Text(
-                    listOfNotNull("ID ${scan.studentCode}", scan.sectionName, if (showDate) displayDate(scan.scanDate) else null)
-                        .joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    scan.studentName ?: scan.studentCode,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
                 )
-                Row(
-                    modifier = Modifier.padding(top = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SmallChip(directionLabel(scan.direction), dirColor)
-                    CheckMark("RFID", scan.rfidVerified)
-                    CheckMark("Face", scan.verifiedByFace)
+                if (showDate) {
+                    Text(displayDate(scan.scanDate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Row(modifier = Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (recorded) {
-                        lateLabel(scan)?.let { SmallChip(it, AccentGold, Modifier.padding(end = 8.dp)) }
-                        val (label, color) = syncLabel(scan, isSyncing)
-                        SmallChip(label, color)
-                    } else {
-                        SmallChip("Not recorded", AccentRed)
+            }
+            Surface(shape = RoundedCornerShape(50), color = chipColor.copy(alpha = 0.14f)) {
+                Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    when {
+                        !recorded -> Icon(Icons.Filled.Cancel, contentDescription = "Not recorded", tint = chipColor, modifier = Modifier.size(15.dp))
+                        late -> {
+                            Icon(Icons.Filled.Schedule, contentDescription = "Late", tint = chipColor, modifier = Modifier.size(14.dp))
+                            Text(" ${scan.minutesLate ?: ""}", color = chipColor, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        }
+                        else -> {
+                            if (isOut) Icon(Icons.Filled.Logout, contentDescription = "Out", tint = chipColor, modifier = Modifier.size(14.dp).padding(end = 0.dp))
+                            Text(
+                                (if (isOut) " " else "") + displayTime(scan.scanTime),
+                                color = chipColor,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
-                }
-                val note = if (recorded) scan.errorMessage.takeIf { scan.syncStatus == GateScanEntity.SYNC_FAILED } else scan.failureReason
-                note?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AccentRed,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
                 }
             }
         }

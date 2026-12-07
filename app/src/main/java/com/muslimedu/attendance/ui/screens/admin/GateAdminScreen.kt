@@ -73,12 +73,6 @@ fun GateAdminScreen(
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 4.dp),
     ) {
-        Text(
-            user.name,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 6.dp, bottom = 10.dp),
-        )
         actions.chunked(2).forEach { pair ->
             Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 pair.forEach { FolderTile(it, Modifier.weight(1f)) }
@@ -111,7 +105,6 @@ private fun FolderTile(action: AdminAction, modifier: Modifier = Modifier) {
             }
             Column {
                 Text(action.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                Text(action.hint, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

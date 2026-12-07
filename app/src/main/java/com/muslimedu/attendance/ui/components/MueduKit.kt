@@ -48,8 +48,8 @@ val HeroBrush: Brush = Brush.linearGradient(listOf(HeroTop, HeroBottom))
 val GreenBrush: Brush = Brush.linearGradient(listOf(BrandGradientStart, BrandGradientEnd))
 
 /**
- * The loading / offline / syncing screen: the logo with two small dots
- * circling it and ONE word underneath. Nothing else - no paragraph.
+ * The loading / offline / syncing screen: a ring of dots with a fading
+ * trail that turns, and ONE word underneath. No logo, no paragraph.
  */
 @Composable
 fun OrbitLoader(
@@ -59,45 +59,38 @@ fun OrbitLoader(
     dim: Boolean = false,
     onDark: Boolean = false,
 ) {
-    val transition = rememberInfiniteTransition(label = "orbit")
-    val outer by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
-        label = "outer",
-    )
-    val inner by transition.animateFloat(
-        initialValue = 360f,
-        targetValue = 0f,
-        animationSpec = infiniteRepeatable(tween(4000, easing = LinearEasing), RepeatMode.Restart),
-        label = "inner",
-    )
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(modifier = Modifier.size(136.dp), contentAlignment = Alignment.Center) {
-            Canvas(modifier = Modifier.size(136.dp)) {
-                val c = Offset(size.width / 2f, size.height / 2f)
-                val rOuter = size.width / 2f - 6.dp.toPx()
-                val rInner = rOuter - 16.dp.toPx()
-                drawCircle(color.copy(alpha = 0.28f), radius = rOuter, center = c, style = Stroke(width = 1.5.dp.toPx()))
-                drawCircle(color.copy(alpha = 0.18f), radius = rInner, center = c, style = Stroke(width = 1.dp.toPx()))
-                fun dot(angle: Float, r: Float, radius: Float, col: Color) {
-                    val rad = Math.toRadians(angle.toDouble() - 90.0)
-                    val p = Offset(c.x + (r * Math.cos(rad)).toFloat(), c.y + (r * Math.sin(rad)).toFloat())
-                    drawCircle(col.copy(alpha = 0.25f), radius = radius * 2.2f, center = p)
-                    drawCircle(col, radius = radius, center = p)
-                }
-                dot(outer, rOuter, 6.dp.toPx(), color)
-                dot(inner, rInner, 4.dp.toPx(), BrandGradientStart)
-            }
-            BrandLogo(size = 64.dp)
-        }
+        DotRing(size = 150.dp, color = if (dim) Color(0xFFD9A441) else color, durationMillis = if (dim) 3200 else 1600)
         Text(
             label,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
             color = if (onDark) Color.White else if (dim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 28.dp),
+            modifier = Modifier.padding(top = 34.dp),
         )
+    }
+}
+
+/** 36 dots in a circle, fading from full to faint, turning once per [durationMillis]. */
+@Composable
+fun DotRing(size: androidx.compose.ui.unit.Dp, color: Color, durationMillis: Int = 1600, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "ring")
+    val angle by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(durationMillis, easing = LinearEasing), RepeatMode.Restart),
+        label = "angle",
+    )
+    Canvas(modifier = modifier.size(size)) {
+        val n = 36
+        val c = Offset(this.size.width / 2f, this.size.height / 2f)
+        val dotR = this.size.width * 0.023f
+        val r = this.size.width / 2f - dotR
+        for (k in 0 until n) {
+            val a = Math.toRadians((k * 360.0 / n) + angle - 90.0)
+            val p = Offset(c.x + (r * Math.cos(a)).toFloat(), c.y + (r * Math.sin(a)).toFloat())
+            drawCircle(color.copy(alpha = 1f - 0.85f * k / n), radius = dotR, center = p)
+        }
     }
 }
 

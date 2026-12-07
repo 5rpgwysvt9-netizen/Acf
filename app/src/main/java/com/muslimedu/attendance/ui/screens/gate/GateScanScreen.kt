@@ -442,11 +442,11 @@ private fun SuccessCard(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 18.dp),
         )
-        Text(
-            "${directionLabel(scan.direction)} · ${recorded.number} of ${recorded.perDay}",
-            style = MaterialTheme.typography.titleMedium,
-            color = Color.White.copy(alpha = 0.92f),
-            modifier = Modifier.padding(top = 4.dp),
+        Icon(
+            if (scan.direction == "out") androidx.compose.material.icons.Icons.Filled.Logout else androidx.compose.material.icons.Icons.Filled.Login,
+            contentDescription = directionLabel(scan.direction),
+            tint = Color.White.copy(alpha = 0.92f),
+            modifier = Modifier.padding(top = 8.dp).size(24.dp),
         )
         GlassChip(displayTime(scan.scanTime), Modifier.padding(top = 14.dp))
         late?.let { GlassChip(it, Modifier.padding(top = 8.dp)) }

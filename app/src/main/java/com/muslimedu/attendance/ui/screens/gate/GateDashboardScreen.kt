@@ -3,6 +3,7 @@ package com.muslimedu.attendance.ui.screens.gate
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Nfc
 import com.muslimedu.attendance.ui.components.GreenBrush
@@ -151,9 +152,9 @@ fun GateDashboardScreen(
                         // Locked until the schedule's first opening for that direction;
                         // it unlocks by itself at that time (the view model's clock ticks).
                         val opensAt = schedule?.firstOpening(direction.apiValue)?.takeIf { now < it }
-                        val sub = schedule?.let { "${it.perDay} a day" } ?: "Set up first"
+                        val sub = ""
                         if (opensAt != null) {
-                            DirectionTile(direction, "Opens ${displayTime(opensAt.toString())}", locked = true, modifier = Modifier.weight(1f)) {}
+                            DirectionTile(direction, displayTime(opensAt.toString()), locked = true, modifier = Modifier.weight(1f)) {}
                         } else {
                             DirectionTile(direction, sub, locked = schedule == null, modifier = Modifier.weight(1f)) {
                                 if (schedule == null) onSetUpSchedule() else onOpen(direction)
@@ -174,20 +175,12 @@ fun GateDashboardScreen(
             }
 
             item {
-                Row(modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "RECENT",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "View all",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = BrandPrimary,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onHistory).padding(horizontal = 8.dp, vertical = 4.dp),
+                if (recent.isNotEmpty()) Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+                    Icon(
+                        Icons.Filled.History,
+                        contentDescription = "History",
+                        tint = BrandPrimary,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onHistory).padding(6.dp).size(20.dp),
                     )
                 }
                 if (recent.isEmpty()) EmptyHistory()
@@ -226,11 +219,10 @@ private fun BarItem(label: String, icon: androidx.compose.ui.graphics.vector.Ima
     val bg = if (selected) BrandPrimary.copy(alpha = 0.12f) else Color.Transparent
     val fg = if (selected) BrandPrimary else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
-        modifier = modifier.clip(RoundedCornerShape(percent = 50)).background(bg).clickable(onClick = onClick).padding(vertical = 7.dp),
+        modifier = modifier.clip(RoundedCornerShape(percent = 50)).background(bg).clickable(onClick = onClick).padding(vertical = 11.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
-        Text(label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = fg)
+        Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(25.dp))
     }
 }
 
@@ -252,26 +244,26 @@ private fun SummaryCard(today: GateTodayStats) {
                 Text("${today.onCampus}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.ExtraBold)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.size(7.dp).background(BrandTeal, CircleShape))
-                    Text(
-                        "On campus",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 6.dp),
+                    Icon(
+                        Icons.Filled.Person,
+                        contentDescription = "On campus",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 6.dp).size(16.dp),
                     )
                 }
             }
-            SmallStat(today.left, "Out")
+            SmallStat(today.left, Icons.Filled.Logout, "Out")
             Spacer(Modifier.width(22.dp))
-            SmallStat(today.late, "Late")
+            SmallStat(today.late, Icons.Filled.Schedule, "Late")
         }
     }
 }
 
 @Composable
-private fun SmallStat(value: Int, label: String) {
+private fun SmallStat(value: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, label: String) {
     Column(horizontalAlignment = Alignment.End) {
         Text("$value", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp).size(16.dp))
     }
 }
 
@@ -306,7 +298,7 @@ private fun DirectionTile(direction: GateDirection, sub: String, locked: Boolean
         }
         Column(modifier = Modifier.padding(top = 26.dp)) {
             Text(direction.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = fg)
-            Text(sub, style = MaterialTheme.typography.labelLarge, color = fg.copy(alpha = 0.82f))
+            if (locked && sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.labelLarge, color = fg.copy(alpha = 0.82f))
         }
     }
 }
@@ -375,10 +367,9 @@ private fun SyncLine(
         else -> AccentGold
     }
     val title = when {
-        isSyncing -> "Syncing"
-        allSynced -> "Synced"
-        !isOnline -> "Saved here"
-        else -> "$unsynced waiting"
+        isSyncing -> ""
+        allSynced -> ""
+        else -> "$unsynced"
     }
     Card(
         shape = CardShape,
@@ -404,11 +395,11 @@ private fun SyncLine(
             } else if (isOnline && !isSyncing) {
                 Surface(onClick = onSyncNow, shape = RoundedCornerShape(percent = 50), color = Color.Transparent) {
                     Box(modifier = Modifier.background(GreenBrush, RoundedCornerShape(percent = 50)).padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text("Sync", color = Color.White, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
+                        Icon(Icons.Outlined.Cloud, contentDescription = "Sync", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
             } else if (!isOnline) {
-                SoftChip("$unsynced to send", AccentGold)
+                SoftChip("$unsynced", AccentGold)
             }
         }
     }
@@ -431,6 +422,6 @@ private fun EmptyHistory() {
                 modifier = Modifier.size(32.dp),
             )
         }
-        Text("No scans yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp))
+        
     }
 }

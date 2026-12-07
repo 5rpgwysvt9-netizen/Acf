@@ -1,6 +1,17 @@
 package com.muslimedu.attendance.ui.screens.sync
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.ui.draw.clip
+import com.muslimedu.attendance.ui.components.GreenBrush
+import com.muslimedu.attendance.ui.components.HeroBrush
+import com.muslimedu.attendance.ui.theme.BrandGradientStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,61 +73,52 @@ fun InitialSyncScreen(
 
     LaunchedEffect(Unit) { viewModel.start() }
 
-    BrandBackdrop {
+    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).verticalScroll(rememberScrollState())) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 44.dp, bottomEnd = 44.dp))
+                .background(HeroBrush)
+                .statusBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 26.dp, bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
-            if (state.isRunning) {
-                OrbitLoader(label = "Syncing")
-            } else {
-                BrandLogo(size = 64.dp)
-                Text(
-                    if (state.allDone) "Ready" else "Sync failed",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 24.dp),
-                )
-                Card(
-                    modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                ) {
-                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        StepRow(1, "Admin", SyncStepState(SyncStepStatus.Done, user.email))
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        StepRow(2, "Upload scans", state.upload)
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        StepRow(3, "Student list", state.download)
-                    }
+            BrandLogo(size = 64.dp)
+            Text(
+                "Signed in as ${user.name}",
+                color = BrandGradientStart,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 14.dp),
+            )
+            Text(
+                if (state.isRunning) "Almost ready" else if (state.allDone) "Ready" else "Not finished",
+                color = Color.White,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 520.dp).align(Alignment.CenterHorizontally).padding(horizontal = 16.dp, vertical = 28.dp),
+        ) {
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+                    StepRow("Admin verified", SyncStepState(SyncStepStatus.Done, user.email), false)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    StepRow(if (state.upload.status == SyncStepStatus.Done) "Scans on this phone sent" else "Sending scans", state.upload, false)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    StepRow(if (state.download.status == SyncStepStatus.Done) "Students downloaded" else "Downloading students", state.download, true)
                 }
             }
-
-            Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp).padding(top = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                when {
-                    state.isRunning -> Unit
-                    state.allDone -> Button(
-                        onClick = viewModel::finish,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                    ) { Text("Open the gate", style = MaterialTheme.typography.titleMedium) }
-                    else -> {
-                        Button(
-                            onClick = viewModel::start,
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                        ) { Text("Try again", style = MaterialTheme.typography.titleMedium) }
-                        TextButton(onClick = viewModel::finish, modifier = Modifier.padding(top = 4.dp)) {
-                            Text("Skip")
-                        }
-                    }
+            Spacer(Modifier.height(14.dp))
+            when {
+                state.isRunning -> SoftPillButton("Continue without waiting", onClick = viewModel::finish)
+                state.allDone -> GradientPillButton("Open the gate", onClick = viewModel::finish)
+                else -> {
+                    GradientPillButton("Try again", onClick = viewModel::start)
+                    Spacer(Modifier.height(10.dp))
+                    SoftPillButton("Skip", onClick = viewModel::finish)
                 }
             }
         }
@@ -124,17 +126,29 @@ fun InitialSyncScreen(
 }
 
 @Composable
-private fun StepRow(number: Int, title: String, step: SyncStepState) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StepIndicatorDot(number, step.status)
+private fun GradientPillButton(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(50)).background(GreenBrush).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun SoftPillButton(text: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+private fun StepRow(title: String, step: SyncStepState, showBar: Boolean) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+        StepIndicatorDot(step.status)
         Column(modifier = Modifier.padding(start = 14.dp).weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             val detail = step.detail ?: when (step.status) {
                 SyncStepStatus.Waiting -> "Waiting"
-                SyncStepStatus.Running -> "In progress..."
                 else -> null
             }
             detail?.let {
@@ -148,28 +162,32 @@ private fun StepRow(number: Int, title: String, step: SyncStepState) {
                     },
                 )
             }
+            if (showBar && step.status == SyncStepStatus.Running) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(5.dp).clip(RoundedCornerShape(3.dp)),
+                    color = BrandPrimary,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun StepIndicatorDot(number: Int, status: SyncStepStatus) {
+private fun StepIndicatorDot(status: SyncStepStatus) {
     val (fill, content) = when (status) {
-        SyncStepStatus.Done -> BrandPrimary to Color.White
-        SyncStepStatus.Failed -> AccentRed to Color.White
-        SyncStepStatus.Skipped -> AccentGold to Color.White
+        SyncStepStatus.Done -> MaterialTheme.colorScheme.primaryContainer to BrandPrimary
+        SyncStepStatus.Failed -> AccentRed.copy(alpha = 0.14f) to AccentRed
+        SyncStepStatus.Skipped, SyncStepStatus.Running -> AccentGold.copy(alpha = 0.18f) to AccentGold
         else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurfaceVariant
     }
-    Box(
-        modifier = Modifier.size(32.dp).background(fill, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
+    Box(modifier = Modifier.size(42.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
         when (status) {
-            SyncStepStatus.Done -> Icon(Icons.Filled.Check, contentDescription = "Done", tint = content, modifier = Modifier.size(18.dp))
-            SyncStepStatus.Failed -> Icon(Icons.Filled.PriorityHigh, contentDescription = "Failed", tint = content, modifier = Modifier.size(18.dp))
-            SyncStepStatus.Skipped -> Icon(Icons.Filled.Info, contentDescription = "Not available yet", tint = content, modifier = Modifier.size(18.dp))
-            SyncStepStatus.Running -> CircularProgressIndicator(color = BrandPrimary, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
-            SyncStepStatus.Waiting -> Text("$number", color = content, style = MaterialTheme.typography.labelLarge)
+            SyncStepStatus.Done -> Icon(Icons.Filled.Check, contentDescription = "Done", tint = content, modifier = Modifier.size(20.dp))
+            SyncStepStatus.Failed -> Icon(Icons.Filled.PriorityHigh, contentDescription = "Failed", tint = content, modifier = Modifier.size(20.dp))
+            SyncStepStatus.Skipped -> Icon(Icons.Filled.Info, contentDescription = "Not available yet", tint = content, modifier = Modifier.size(20.dp))
+            SyncStepStatus.Running -> Icon(Icons.Filled.Sync, contentDescription = "Working", tint = content, modifier = Modifier.size(20.dp))
+            SyncStepStatus.Waiting -> Box(modifier = Modifier.size(8.dp).background(content.copy(alpha = 0.5f), CircleShape))
         }
     }
 }

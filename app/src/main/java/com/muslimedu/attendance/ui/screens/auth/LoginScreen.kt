@@ -1,6 +1,18 @@
 package com.muslimedu.attendance.ui.screens.auth
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.muslimedu.attendance.ui.components.GreenBrush
+import com.muslimedu.attendance.ui.components.DotRing
+import com.muslimedu.attendance.ui.theme.BrandGradientStart
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,7 +76,7 @@ import com.muslimedu.attendance.viewmodel.AuthViewModel
  */
 @Composable
 fun LoginScreen(
-    subtitle: String = "Admin sign in",
+    subtitle: String = "Sign in with your school admin account",
     syncAfterLogin: Boolean = true,
     viewModel: AuthViewModel = hiltViewModel(),
 ) {
@@ -77,48 +89,68 @@ fun LoginScreen(
     val canSubmit = !isLoggingIn && email.isNotBlank() && password.isNotBlank()
     val submit = { if (canSubmit) viewModel.login(email.trim(), password, syncAfterLogin) }
 
-    BrandBackdrop {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .imePadding(),
+    ) {
+        // Dark hero, curved at the bottom; the form card overlaps it.
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(bottomStart = 44.dp, bottomEnd = 44.dp))
+                .background(HeroBrush)
+                .statusBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 36.dp, bottom = 84.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
             BrandLogo(size = 88.dp)
             Text(
-                text = "Gate",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(top = 20.dp),
+                "Muedu",
+                color = BrandGradientStart,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 22.dp),
             )
             Text(
-                text = subtitle,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 2.dp, bottom = 24.dp),
+                "Gate Attendance",
+                color = Color.White,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.padding(top = 4.dp),
             )
-
-            Card(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                subtitle,
+                color = Color.White.copy(alpha = 0.75f),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp).offset(y = (-48).dp).widthIn(max = 520.dp).align(Alignment.CenterHorizontally),
+        ) {
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    val fieldColors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    )
                     OutlinedTextField(
                         value = email,
                         onValueChange = {
                             email = it
                             viewModel.clearLoginError()
                         },
-                        label = { Text("Email") },
-                        leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null) },
+                        placeholder = { Text("Email") },
+                        leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
                         singleLine = true,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = fieldColors,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -128,7 +160,7 @@ fun LoginScreen(
                             password = it
                             viewModel.clearLoginError()
                         },
-                        label = { Text("Password") },
+                        placeholder = { Text("Password") },
                         leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
                         trailingIcon = {
                             IconButton(onClick = { showPassword = !showPassword }) {
@@ -139,6 +171,8 @@ fun LoginScreen(
                             }
                         },
                         singleLine = true,
+                        shape = RoundedCornerShape(18.dp),
+                        colors = fieldColors,
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { submit() }),
@@ -147,25 +181,41 @@ fun LoginScreen(
 
                     loginError?.let { ErrorBanner(it, modifier = Modifier.padding(top = 12.dp)) }
 
-                    Button(
-                        onClick = { submit() },
-                        enabled = canSubmit,
-                        shape = RoundedCornerShape(percent = 50),
-                        modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(52.dp),
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 14.dp)
+                            .height(54.dp)
+                            .clip(RoundedCornerShape(percent = 50))
+                            .background(if (canSubmit) GreenBrush else Brush.linearGradient(listOf(Color(0xFFCFD8D4), Color(0xFFCFD8D4))))
+                            .clickable(enabled = canSubmit) { submit() },
+                        contentAlignment = Alignment.Center,
                     ) {
                         if (isLoggingIn) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(22.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                            )
+                            DotRing(size = 30.dp, color = Color.White, durationMillis = 1200)
                         } else {
-                            Text("Sign in", style = MaterialTheme.typography.titleMedium)
+                            Text("Sign in", color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
-
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 14.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f))
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                Text(
+                    "Admin accounts only. Teachers and students use the web app.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
         }
     }
 }

@@ -245,6 +245,12 @@ private fun StudentListRow(
     val student = row.student
     val photo by produceState<Bitmap?>(initialValue = null, student.id) { value = loadPhoto() }
 
+    val next = when {
+        student.rfidCardNumber == null -> Triple("Card", AccentRed, onAssignCard)
+        !row.hasFace -> Triple("Face", AccentGold, onRegisterFace)
+        student.parentPhone == null -> Triple("Parent", AccentGold, onParentPhone)
+        else -> Triple("Ready", AccentSuccess, onAssignCard)
+    }
     val issue = when {
         student.rfidSyncStatus == StudentEntity.RFID_FAILED || student.phoneSyncStatus == StudentEntity.RFID_FAILED -> "Refused by server"
         student.rfidSyncStatus == StudentEntity.RFID_PENDING || student.phoneSyncStatus == StudentEntity.RFID_PENDING -> "Waiting to sync"
@@ -274,15 +280,21 @@ private fun StudentListRow(
         Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
             Text(student.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Text(
-                issue ?: listOfNotNull(student.sectionName ?: student.code).joinToString(" · "),
+                issue ?: student.parentPhone?.let { formatPhMobile(it) } ?: (student.sectionName ?: student.code),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (issue != null) AccentGold else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
         }
-        StatusAction(Icons.Filled.CreditCard, student.rfidCardNumber != null, "Card", onAssignCard)
-        StatusAction(Icons.Filled.Face, row.hasFace, "Face", onRegisterFace)
-        StatusAction(Icons.Filled.Sms, student.parentPhone != null, "Parent number", onParentPhone)
+        Surface(onClick = next.third, shape = RoundedCornerShape(50), color = next.second.copy(alpha = 0.14f), modifier = Modifier.padding(end = 8.dp)) {
+            Text(
+                next.first,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = next.second,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            )
+        }
     }
 }
 
