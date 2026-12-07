@@ -1,6 +1,9 @@
 package com.muslimedu.attendance.ui.screens.admin
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -65,13 +68,24 @@ fun AuditLogScreen(viewModel: AuditLogViewModel = hiltViewModel()) {
         if (entries.isEmpty()) {
             EmptyState(
                 icon = Icons.Filled.History,
-                title = "No audit entries yet",
-                message = "Logins, attendance, and enrollment actions will show up here.",
+                title = "Nothing yet",
                 modifier = Modifier.padding(top = 64.dp),
             )
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-                items(entries, key = { it.id }) { entry -> AuditLogRow(entry) }
+                item {
+                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                        Column {
+                            entries.forEachIndexed { i, entry ->
+                                if (i > 0) androidx.compose.material3.HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                )
+                                AuditLogRow(entry)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -82,12 +96,15 @@ private fun AuditLogRow(entry: AuditLogEntity) {
     val (icon, color) = actionIcon(entry.action)
     val isFailure = entry.status == AuditLogEntity.STATUS_FAILURE
 
-    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
-            Icon(icon, contentDescription = null, tint = color)
+    Column {
+        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp)) }
             Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(actionLabel(entry.action), fontWeight = FontWeight.Medium)
+                    Text(actionLabel(entry.action), fontWeight = FontWeight.SemiBold)
                     if (isFailure) {
                         Surface(
                             color = AccentRed.copy(alpha = 0.12f),
@@ -104,22 +121,14 @@ private fun AuditLogRow(entry: AuditLogEntity) {
                     }
                 }
                 Text(
-                    text = entry.userId ?: "system",
+                    text = (entry.userId ?: "system") + " · " + formatTimestamp(entry.createdAt),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                entry.details?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
                 entry.errorMessage?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = AccentRed)
                 }
             }
-            Text(
-                text = formatTimestamp(entry.createdAt),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

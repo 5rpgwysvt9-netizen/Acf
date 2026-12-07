@@ -22,6 +22,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -63,9 +69,9 @@ import com.muslimedu.attendance.viewmodel.StudentRow
 
 private enum class StudentFilter(val label: String) {
     All("All"),
-    Rfid("RFID"),
-    Face("Face Enrolled"),
-    NoParentPhone("No parent no."),
+    Rfid("Card"),
+    Face("Face"),
+    NoParentPhone("No parent"),
     Local("Local"),
 }
 
@@ -115,22 +121,38 @@ fun StudentListScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            OutlinedTextField(
+            androidx.compose.material3.OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("Search students...") },
+                placeholder = { Text("Search") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
                 singleLine = true,
+                shape = RoundedCornerShape(18.dp),
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                ),
                 modifier = Modifier.fillMaxWidth(),
             )
-            LazyRow(modifier = Modifier.padding(top = 8.dp)) {
+            LazyRow(modifier = Modifier.padding(top = 10.dp)) {
                 items(StudentFilter.entries) { option ->
-                    FilterChip(
-                        selected = filter == option,
+                    val on = filter == option
+                    Surface(
                         onClick = { filter = option },
-                        label = { Text(option.label) },
+                        shape = RoundedCornerShape(50),
+                        color = if (on) androidx.compose.ui.graphics.Color(0xFF111111) else MaterialTheme.colorScheme.surfaceVariant,
                         modifier = Modifier.padding(end = 8.dp),
-                    )
+                    ) {
+                        Text(
+                            option.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (on) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                        )
+                    }
                 }
             }
 
@@ -149,17 +171,27 @@ fun StudentListScreen(
                 )
             } else {
                 LazyColumn(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
-                    items(filteredRows, key = { it.student.id }) { row ->
-                        StudentListRow(
-                            row,
-                            onRegisterFace = { onRegisterFace(row.student) },
-                            onParentPhone = { onParentPhone(row.student) },
-                            onAssignCard = {
-                                // A student with a card chooses replace or deactivate first.
-                                if (row.student.rfidCardNumber != null) cardActionsFor = row.student else onAssignCard(row.student)
-                            },
-                            loadPhoto = { viewModel.loadPhoto(row.student) },
-                        )
+                    item {
+                        Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                            Column {
+                                filteredRows.forEachIndexed { i, row ->
+                                    if (i > 0) androidx.compose.material3.HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                    )
+                                    StudentListRow(
+                                        row,
+                                        onRegisterFace = { onRegisterFace(row.student) },
+                                        onParentPhone = { onParentPhone(row.student) },
+                                        onAssignCard = {
+                                            if (row.student.rfidCardNumber != null) cardActionsFor = row.student else onAssignCard(row.student)
+                                        },
+                                        loadPhoto = { viewModel.loadPhoto(row.student) },
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(88.dp))
                     }
                 }
             }
@@ -213,72 +245,52 @@ private fun StudentListRow(
     val student = row.student
     val photo by produceState<Bitmap?>(initialValue = null, student.id) { value = loadPhoto() }
 
-    Card(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val cachedPhoto = photo
-                if (cachedPhoto != null) {
-                    Image(
-                        bitmap = cachedPhoto.asImageBitmap(),
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp).clip(CircleShape),
-                    )
-                } else {
-                    Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-                Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(student.name, fontWeight = FontWeight.Medium)
-                        if (student.isLocalOnly) {
-                            Text(
-                                text = " (local)",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = AccentGold,
-                            )
-                        }
-                    }
-                    Text(
-                        listOfNotNull(student.code, student.sectionName).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    CardSyncLine(student)
-                    FaceAnglesLine(row.faceAngles)
-                    PhoneSyncLine(student)
-                }
-            }
-            // Each opens the Register wizard at that step for this student.
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                StatusAction(
-                    Icons.Filled.CreditCard,
-                    "Card",
-                    student.rfidCardNumber != null,
-                    if (student.rfidCardNumber != null) "Replace or deactivate RFID card" else "Assign RFID card",
-                    onAssignCard,
-                )
-                StatusAction(Icons.Filled.Face, "Face", row.hasFace, if (row.hasFace) "Re-register face" else "Register face", onRegisterFace)
-                StatusAction(
-                    Icons.Filled.Sms,
-                    "Parent no.",
-                    student.parentPhone != null,
-                    if (student.parentPhone != null) "Change parent number" else "Add parent number",
-                    onParentPhone,
+    val issue = when {
+        student.rfidSyncStatus == StudentEntity.RFID_FAILED || student.phoneSyncStatus == StudentEntity.RFID_FAILED -> "Refused by server"
+        student.rfidSyncStatus == StudentEntity.RFID_PENDING || student.phoneSyncStatus == StudentEntity.RFID_PENDING -> "Waiting to sync"
+        row.faceAngles in 1 until FaceAngle.entries.size -> "Face ${row.faceAngles} of ${FaceAngle.entries.size}"
+        else -> null
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val cachedPhoto = photo
+        if (cachedPhoto != null) {
+            Image(bitmap = cachedPhoto.asImageBitmap(), contentDescription = null, modifier = Modifier.size(40.dp).clip(CircleShape))
+        } else {
+            Box(
+                modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    student.name.split(" ").filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() },
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
         }
+        Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
+            Text(student.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(
+                issue ?: listOfNotNull(student.sectionName ?: student.code).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (issue != null) AccentGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
+        StatusAction(Icons.Filled.CreditCard, student.rfidCardNumber != null, "Card", onAssignCard)
+        StatusAction(Icons.Filled.Face, row.hasFace, "Face", onRegisterFace)
+        StatusAction(Icons.Filled.Sms, student.parentPhone != null, "Parent number", onParentPhone)
     }
 }
 
-/** A small icon + label button; green when the student has it, grey when not. */
+/** One small icon button; green when the student has it, grey when not. */
 @Composable
-private fun StatusAction(icon: ImageVector, label: String, ok: Boolean, description: String, onClick: () -> Unit) {
-    val color = if (ok) AccentSuccess else MaterialTheme.colorScheme.outline
-    TextButton(
-        onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 8.dp),
-        modifier = Modifier.semantics { contentDescription = description },
-    ) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Text(label, color = color, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 4.dp))
+private fun StatusAction(icon: ImageVector, ok: Boolean, description: String, onClick: () -> Unit) {
+    androidx.compose.material3.IconButton(onClick = onClick, modifier = Modifier.size(38.dp).semantics { contentDescription = description }) {
+        Icon(icon, contentDescription = null, tint = if (ok) AccentSuccess else MaterialTheme.colorScheme.outline, modifier = Modifier.size(20.dp))
     }
 }
 

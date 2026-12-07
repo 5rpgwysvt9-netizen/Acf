@@ -27,6 +27,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -148,95 +152,108 @@ fun SyncScreen(
         )
     }
 
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val cardShape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp)
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { AccountCard(user, schoolId, onSignOut = { confirmSignOut = true }) }
-
         item {
-            SectionHeader("Gate scans", modifier = Modifier.padding(top = 24.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StatChip(pending, "Waiting", AccentGold, AccentGoldContainer, Modifier.weight(1f))
-                StatChip(synced, "Uploaded", BrandPrimary, BrandPrimaryContainer, Modifier.weight(1f))
-                StatChip(failed.size, "Rejected", AccentRed, AccentRedContainer, Modifier.weight(1f))
-            }
-            Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = viewModel::uploadNow, enabled = !isUploading) {
-                    if (isUploading) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text("Upload now", modifier = Modifier.padding(start = 8.dp))
-                    }
-                }
-                if (failed.isNotEmpty()) {
-                    OutlinedButton(onClick = viewModel::retryFailed, enabled = !isUploading) {
-                        Text("Retry rejected")
-                    }
-                }
-            }
-            uploadMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
-        }
-
-        if (failed.isNotEmpty()) {
-            item {
-                Text(
-                    "Rejected by the server",
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-                )
-            }
-            items(failed, key = { it.id }) { scan -> FailedScanRow(scan) }
-        }
-
-        item {
-            SectionHeader("This gate device", modifier = Modifier.padding(top = 24.dp))
-            DeviceHealthCard(deviceHealth, deviceNow, isReporting, reportResult, onReport = viewModel::reportDeviceHealth)
-        }
-
-        item {
-            SectionHeader("Backup", modifier = Modifier.padding(top = 24.dp))
-            BackupCard(
-                busy = backupBusy,
-                message = backupMessage,
-                onExport = { exportDialog = true },
-                onRestore = { pickBackup.launch(arrayOf("*/*")) },
-            )
-        }
-
-        item {
-            SectionHeader("Students", modifier = Modifier.padding(top = 24.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("$studentCount student(s) on this device", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        viewModel.lastStudentDownloadAt?.let { "Last downloaded ${formatDateTime(it)}" } ?: "Never downloaded",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Button(
-                        onClick = viewModel::downloadStudents,
-                        enabled = !isDownloading,
-                        modifier = Modifier.padding(top = 12.dp),
-                    ) {
-                        if (isDownloading) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        } else {
-                            Icon(Icons.Filled.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text("Download student list", modifier = Modifier.padding(start = 8.dp))
+            Surface(shape = cardShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("$pending", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.ExtraBold)
+                            Text(
+                                if (pending == 0) "All sent" else "Waiting",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (pending == 0) BrandPrimary else AccentGold,
+                            )
+                        }
+                        Button(onClick = viewModel::uploadNow, enabled = !isUploading, shape = pill) {
+                            if (isUploading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            else Text("Sync now", fontWeight = FontWeight.Bold)
                         }
                     }
-                    downloadMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp)) }
+                    if (failed.isNotEmpty()) {
+                        Row(modifier = Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${failed.size} rejected", color = AccentRed, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            TextButton(onClick = viewModel::retryFailed, enabled = !isUploading) { Text("Retry") }
+                        }
+                    }
+                    uploadMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
                 }
             }
         }
+
+        if (failed.isNotEmpty()) items(failed, key = { it.id }) { scan -> FailedScanRow(scan) }
+
+        item { DeviceHealthCard(deviceHealth, deviceNow, isReporting, reportResult, onReport = viewModel::reportDeviceHealth) }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                SoftAction("Export", Icons.Filled.FileUpload, !backupBusy, Modifier.weight(1f)) { exportDialog = true }
+                SoftAction("Restore", Icons.Filled.FileDownload, !backupBusy, Modifier.weight(1f)) { pickBackup.launch(arrayOf("*/*")) }
+            }
+            backupMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
+        }
+
+        item {
+            Surface(shape = cardShape, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                Row(modifier = Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("$studentCount students", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            viewModel.lastStudentDownloadAt?.let { formatDateTime(it) } ?: "Never downloaded",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    FilledTonalButton(onClick = viewModel::downloadStudents, enabled = !isDownloading, shape = pill) {
+                        if (isDownloading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Text("Download")
+                    }
+                }
+            }
+            downloadMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
+        }
+
+        item {
+            Text(
+                "${user.name} · school #$schoolId",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+            )
+            Button(
+                onClick = { confirmSignOut = true },
+                shape = pill,
+                colors = ButtonDefaults.buttonColors(containerColor = AccentRedContainer, contentColor = AccentRed),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(54.dp),
+            ) { Text("Sign out", fontWeight = FontWeight.Bold) }
+        }
+    }
+}
+
+@Composable
+private fun SoftAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+        modifier = modifier.height(48.dp),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(label, modifier = Modifier.padding(start = 8.dp), fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String, valueColor: androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color.Unspecified) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = valueColor)
     }
 }
 
@@ -265,11 +282,6 @@ private fun AccountCard(user: UserDto, schoolId: Int, onSignOut: () -> Unit) {
     }
 }
 
-/**
- * What the web's Gate Devices page sees of this phone: the name the admin
- * gave it there, when it last reported, and the live battery / reader /
- * clock state, with "Report now".
- */
 @Composable
 private fun DeviceHealthCard(
     report: DeviceHealthReport?,
@@ -279,83 +291,42 @@ private fun DeviceHealthCard(
     onReport: () -> Unit,
 ) {
     val clock = DeviceHealth.clockWarning(report?.clockSkewSeconds)
-    Card(
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                report?.webName ?: now?.model ?: "This phone",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+            InfoRow("Battery", now?.batteryLevel?.let { "$it%" + if (now?.charging == true) " ⚡" else "" } ?: "-")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            InfoRow(
+                "Reader",
+                if (now?.readerConnected == true) "On" else "Off",
+                if (now?.readerConnected == true) BrandPrimary else AccentRed,
             )
-            Text(
-                "",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            InfoRow("Version", now?.appVersion ?: "-")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             val (statusText, statusColor) = when {
-                report == null -> "Not reported to the school server yet" to MaterialTheme.colorScheme.onSurfaceVariant
-                report.ok -> "Reported ${DeviceHealth.ago(report.at, System.currentTimeMillis())}" to BrandPrimary
-                else -> "Last report didn't go through: ${report.message ?: "unknown error"}" +
-                    (report.lastOkAt?.let { " (last OK ${DeviceHealth.ago(it, System.currentTimeMillis())})" } ?: "") to AccentGold
+                report == null -> "Never" to MaterialTheme.colorScheme.onSurfaceVariant
+                report.ok -> DeviceHealth.ago(report.at, System.currentTimeMillis()) to BrandPrimary
+                else -> "Failed" to AccentGold
             }
-            Text(statusText, style = MaterialTheme.typography.bodyMedium, color = statusColor, modifier = Modifier.padding(top = 10.dp))
-            now?.let { device ->
-                val battery = device.batteryLevel?.let { level ->
-                    "Battery $level%" + when (device.charging) {
-                        true -> " · charging"
-                        false -> " · not charging"
-                        null -> ""
-                    }
-                } ?: "Battery unknown"
-                Text(
-                    listOf(
-                        battery,
-                        if (device.readerConnected) "Card reader connected" else "No card reader",
-                        "App ${device.appVersion}",
-                    ).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+            InfoRow("Reported", statusText, statusColor)
+            if (clock != null) Text(clock, style = MaterialTheme.typography.bodySmall, color = AccentRed, modifier = Modifier.padding(bottom = 8.dp))
+            if (report != null && !report.ok) {
+                Text(report.message ?: "unknown error", style = MaterialTheme.typography.bodySmall, color = AccentGold, modifier = Modifier.padding(bottom = 8.dp))
             }
-            if (clock != null) {
-                Text(
-                    "$clock - turn on automatic date & time in the phone's Settings.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = AccentRed,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
+            TextButton(onClick = onReport, enabled = !isReporting, modifier = Modifier.align(Alignment.End)) {
+                Text(if (isReporting) "Reporting…" else "Report now")
             }
-            OutlinedButton(onClick = onReport, enabled = !isReporting, modifier = Modifier.padding(top = 12.dp)) {
-                if (isReporting) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    Text("Reporting…", modifier = Modifier.padding(start = 8.dp))
-                } else {
-                    Text("Report now")
-                }
-            }
-            // The result of the last tap, with the time to the second, so
-            // every tap visibly changes something.
             if (!isReporting && reportResult != null) {
-                val time = java.text.SimpleDateFormat("h:mm:ss a", java.util.Locale.getDefault())
-                    .format(java.util.Date(reportResult.at))
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                    Icon(
-                        if (reportResult.ok) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
-                        contentDescription = null,
-                        tint = if (reportResult.ok) BrandPrimary else AccentRed,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        if (reportResult.ok) "Sent to the school server at $time"
-                        else "Not sent ($time): ${reportResult.message ?: "unknown error"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (reportResult.ok) BrandPrimary else AccentRed,
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
-                }
+                Text(
+                    if (reportResult.ok) "Sent" else "Not sent: ${reportResult.message ?: "error"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (reportResult.ok) BrandPrimary else AccentRed,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
             }
         }
     }
