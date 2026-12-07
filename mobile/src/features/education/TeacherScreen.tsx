@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -32,6 +32,7 @@ export function TeacherScreen({ id }: { id: number }) {
   const r = useResource<any>(`edu/teachers/${id}`);
   const [renew, setRenew] = useState(false);
   const [tab, setTab] = useState('profile');
+  const wide = useWindowDimensions().width >= 520;   // like the website: Information and Where and what side by side
   const d = r.data;
   const can = app.can('education.manage');
   if (!d) return <View style={{ flex: 1 }}><BackBar title={t('tp_title')} onBack={nav.pop} />{r.loading ? <Loading /> : <Banner kind="bad" text={app.online ? r.error ?? '' : t('edu_conn')} />}</View>;
@@ -65,17 +66,17 @@ export function TeacherScreen({ id }: { id: number }) {
             <Text accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontWeight: '800', letterSpacing: -0.4, color: color.ink }}>{name}</Text>
             {d.name_ar && lang !== 'ar' ? <Text style={{ fontSize: 18, color: color.muted, writingDirection: 'rtl', textAlign: 'left' }}>{d.name_ar}</Text> : null}
             <Text style={{ fontSize: 15, color: color.muted }}>{d.ref}</Text>
-            <View style={{ flexDirection: 'row', marginTop: 6 }}><ContractChip state={d.contract_state} days={d.days_left} /></View>
+            {d.contract_state && d.contract_state !== 'none' ? <View style={{ flexDirection: 'row', marginTop: 6 }}><ContractChip state={d.contract_state} days={d.days_left} /></View> : null}
           </View>
         </View>
 
         <UnderTabs value={tab} onChange={setTab} items={[{ k: 'profile', label: t('tp_tab_profile'), icon: 'users' }, { k: 'contract', label: t('tp_tab_contract'), icon: 'wallet' }, { k: 'progress', label: t('tp_tab_progress'), icon: 'book' }].concat(d.type === 'sponsored' ? [{ k: 'report', label: t('tr_tab'), icon: 'file' }] : [])} />
 
         {tab === 'profile' ? (
-          <>
-            <FieldRows title={t('tp_info')} fields={SCHEMA.teacher} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} before={before} hide={hide} />
-            <FieldRows title={t('tp_assign')} fields={SCHEMA.assign} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} />
-          </>
+          <View style={{ flexDirection: wide ? 'row' : 'column', gap: space.lg, alignItems: 'flex-start' }}>
+            <View style={{ flex: wide ? 1.15 : undefined, width: wide ? undefined : '100%' }}><FieldRows title={t('tp_info')} fields={SCHEMA.teacher} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} before={before} hide={hide} /></View>
+            <View style={{ flex: wide ? 1 : undefined, width: wide ? undefined : '100%' }}><FieldRows title={t('tp_assign')} fields={SCHEMA.assign} data={d} path={`edu/teachers/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} /></View>
+          </View>
         ) : null}
 
         {tab === 'contract' ? (<>

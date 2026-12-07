@@ -180,7 +180,7 @@ function HomeCharts({ d, pres }: { d: Dash; pres: boolean }) {
       { label: t('ch_places'), bars: [[t('ch_madrasa'), e.madrasa], [t('ch_markaz'), e.markaz]] as [string, number][] },
     ]} />);
   }
-  if (d.payments) {
+  if (d.payments && !pres) {
     const p = d.payments;
     cards.push(<ChartCard key="pay" title={t('ch_pay_title')} total={(p.paid_count || 0) + (p.pending_count || 0)} onAll={() => nav.openSection('payments')} sets={[
       { label: t('ch_pay_count'), bars: [[t('ch_paid'), p.paid_count || 0], [t('ch_due'), p.pending_count || 0]] as [string, number][] },

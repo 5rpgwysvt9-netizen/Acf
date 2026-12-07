@@ -61,7 +61,7 @@ export function ChartCard({ title, total, sets, onAll, empty }: { title: string;
           ))}
         </View>
       ) : null}
-      <View accessibilityLabel={set.bars.map((b) => `${b[0]} ${b[1]}`).join(', ')} style={{ marginTop: space.lg, height: HEAD + PLOT + 30 }}>
+      <View accessibilityLabel={set.bars.map((b) => `${b[0]} ${b[1]}`).join(', ')} style={{ marginTop: space.lg, height: HEAD + PLOT + 44 }}>
         {ticks.map((v, i) => (
           <View key={i} pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, top: HEAD + (i / 4) * PLOT - 9, flexDirection: 'row', alignItems: 'center' }}>
             <Text style={s.tick}>{v}</Text>
@@ -78,7 +78,7 @@ export function ChartCard({ title, total, sets, onAll, empty }: { title: string;
                   {on && b[1] ? <View style={s.bubble}><Text style={s.bubbleText}>{fmt(b[1])}</Text></View> : null}
                   {h ? <Bar h={h} on={on} /> : null}
                 </View>
-                <Text numberOfLines={1} style={[s.label, on && { color: color.ink, fontWeight: '700' }]}>{b[0]}</Text>
+                <Text numberOfLines={2} style={[s.label, on && { color: color.ink, fontWeight: '800' }]}>{b[0]}</Text>
               </Pressable>
             );
           })}
@@ -94,13 +94,13 @@ const s = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '600', color: color.ink },
   total: { fontSize: 40, fontWeight: '800', color: color.ink, letterSpacing: -1, marginTop: 2 },
   all: { minHeight: 44, paddingHorizontal: 18, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center' },
-  allText: { fontSize: 15, fontWeight: '700', color: color.ink },
+  allText: { fontSize: 13, fontWeight: '700', color: color.ink, letterSpacing: 1.2, textTransform: 'uppercase' },
   tabs: { flexDirection: 'row', alignSelf: 'flex-start', backgroundColor: color.fill, borderRadius: radius.pill, padding: 4, marginTop: space.md },
   tab: { minHeight: 44, paddingHorizontal: 18, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: color.white, ...shadow },
   tabText: { fontSize: 16, fontWeight: '600', color: color.muted },
   tick: { width: 48, fontSize: 14, color: '#8d9088' },
-  label: { fontSize: 14, color: '#8d9088', marginTop: 12 },
+  label: { fontSize: 11, fontWeight: '600', color: '#8d9088', marginTop: 12, letterSpacing: 0.8, textTransform: 'uppercase', textAlign: 'center' },
   bubble: { backgroundColor: color.ink, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, marginBottom: 6 },
   bubbleText: { color: color.white, fontSize: 15, fontWeight: '800' },
 });

@@ -26,14 +26,14 @@ export function BackBar({ title, onBack, action }: { title: string; onBack: () =
 export function UnderTabs({ items, value, onChange }: { items: { k: string; label: string; icon: string }[]; value: string; onChange: (k: string) => void }) {
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: color.line }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: 24, paddingHorizontal: space.sm }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: 18, paddingHorizontal: space.sm }}>
         {items.map((x) => {
           const on = x.k === value;
           return (
             <Pressable key={x.k} testID={`tab-${x.k}`} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(x.k)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, borderBottomWidth: 2, borderBottomColor: on ? color.ink : 'transparent', marginBottom: -1 }}>
               <Icon name={x.icon} size={20} tint={on ? color.ink : color.muted} />
-              <Text numberOfLines={1} style={{ fontSize: 17, fontWeight: on ? '700' : '600', color: on ? color.ink : color.muted }}>{x.label}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: on ? '700' : '600', color: on ? color.ink : color.muted }}>{x.label}</Text>
             </Pressable>
           );
         })}
@@ -50,13 +50,13 @@ export function Crumbs({ here, trail, onBack, onHome }: { here: string; trail: {
       <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t('back')} onPress={onBack} style={s.circle}>
         <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="back" size={20} /></View>
       </Pressable>
-      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+      <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, overflow: 'hidden' }}>
         <Pressable testID="crumbHome" accessibilityRole="button" accessibilityLabel={t('n_home')} onPress={onHome} hitSlop={8}><Icon name="home" size={19} tint={color.muted} /></Pressable>
         {trail.map((x) => (
-          <React.Fragment key={x.label}>{chev}<Pressable accessibilityRole="button" onPress={x.onPress} hitSlop={8}><Text numberOfLines={1} style={{ fontSize: 16, color: color.muted, maxWidth: 160 }}>{x.label}</Text></Pressable></React.Fragment>
+          <React.Fragment key={x.label}>{chev}<Pressable accessibilityRole="button" onPress={x.onPress} hitSlop={8} style={{ flexShrink: 1, minWidth: 0 }}><Text numberOfLines={1} style={{ fontSize: 15, color: color.muted, maxWidth: 110 }}>{x.label}</Text></Pressable></React.Fragment>
         ))}
         {chev}
-        <Text numberOfLines={1} accessibilityRole="header" style={{ fontSize: 16, fontWeight: '700', color: color.ink, flexShrink: 1 }}>{here}</Text>
+        <Text numberOfLines={1} accessibilityRole="header" style={{ fontSize: 15, fontWeight: '700', color: color.ink, flexShrink: 0 }}>{here}</Text>
       </View>
     </View>
   );

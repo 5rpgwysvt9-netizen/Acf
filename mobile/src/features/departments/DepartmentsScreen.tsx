@@ -68,7 +68,7 @@ export function DepartmentsScreen() {
   const shared: { id: string; icon: string; title: string; sub: string }[] = [];
   if (app.can('attendance.clock') || app.can('attendance.manage')) shared.push({ id: 'attendance', icon: 'clock', title: 'dp_att', sub: 'dp_att_sub' });
   if (app.can('work.view')) shared.push({ id: 'work', icon: 'pulse', title: 'dp_work', sub: 'dp_work_sub' });
-  const label = (s: string, usable: boolean, here: boolean) => (s === 'paused' ? t(usable ? 'pk_ro' : 'pt_s_paused') : here ? t('pt_here') : t(`pt_s_${s}`));
+  const label = (s: string, usable: boolean, here: boolean) => (s === 'paused' ? t(usable ? 'pk_ro' : 'pt_s_paused') : t(`pt_s_${s}`));
   return (
     <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
       <H1>{t('dp_title')}</H1>
