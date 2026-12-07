@@ -301,3 +301,29 @@ fun KitTile(icon: ImageVector, title: String, modifier: Modifier = Modifier, war
         }
     }
 }
+
+/** Animated tick that draws itself once (Lottie). [color] recolours the stroke. */
+@androidx.compose.runtime.Composable
+fun KitCheck(
+    color: androidx.compose.ui.graphics.Color,
+    size: androidx.compose.ui.unit.Dp,
+    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,
+) {
+    val composition by com.airbnb.lottie.compose.rememberLottieComposition(
+        com.airbnb.lottie.compose.LottieCompositionSpec.RawRes(com.muslimedu.attendance.R.raw.check_draw),
+    )
+    val progress by com.airbnb.lottie.compose.animateLottieCompositionAsState(composition, iterations = 1)
+    val props = com.airbnb.lottie.compose.rememberLottieDynamicProperties(
+        com.airbnb.lottie.compose.rememberLottieDynamicProperty(
+            property = com.airbnb.lottie.LottieProperty.STROKE_COLOR,
+            value = androidx.compose.ui.graphics.toArgb(color),
+            keyPath = arrayOf("**"),
+        ),
+    )
+    com.airbnb.lottie.compose.LottieAnimation(
+        composition = composition,
+        progress = { progress },
+        dynamicProperties = props,
+        modifier = modifier.size(size),
+    )
+}

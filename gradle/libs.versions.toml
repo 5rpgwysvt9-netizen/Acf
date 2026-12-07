@@ -1,5 +1,6 @@
 [versions]
 haze = "0.7.3"
+lottie = "6.4.0"
 agp = "8.4.0"
 kotlin = "2.0.0"
 coreKtx = "1.13.1"
@@ -73,6 +74,7 @@ mlkit-face-detection = { group = "com.google.mlkit", name = "face-detection", ve
 # CameraX - embedded in-app camera preview for face capture (see LiveFaceCaptureView),
 # replacing the system-camera-app launch previously used for face enrollment/verification.
 haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
+lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottie" }
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "cameraX" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "cameraX" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "cameraX" }

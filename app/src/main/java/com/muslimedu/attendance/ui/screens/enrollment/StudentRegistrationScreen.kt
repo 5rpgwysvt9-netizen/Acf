@@ -818,7 +818,7 @@ private fun DoneStep(state: RegistrationUiState.Done, openedForStudent: Boolean,
     LaunchedEffect(Unit) { pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
     Box(modifier = Modifier.padding(top = 28.dp).scale(pop.value), contentAlignment = Alignment.Center) {
         Box(modifier = Modifier.size(120.dp).background(BrandPrimary.copy(alpha = 0.12f), CircleShape))
-        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = BrandPrimary, modifier = Modifier.size(84.dp))
+        com.muslimedu.attendance.ui.components.KitCheck(BrandPrimary, 100.dp)
     }
     StepTitle("Registered!", "${state.student.name} is ready for the gate.")
 

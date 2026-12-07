@@ -433,7 +433,8 @@ private fun SuccessCard(
                 }
             }
             Box(modifier = Modifier.size(40.dp).background(Color.White, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(if (late != null) Icons.Filled.Schedule else Icons.Filled.CheckCircle, contentDescription = null, tint = if (late != null) AccentGold else BrandPrimary, modifier = Modifier.size(24.dp))
+                if (late != null) Icon(Icons.Filled.Schedule, contentDescription = null, tint = AccentGold, modifier = Modifier.size(24.dp))
+                else com.muslimedu.attendance.ui.components.KitCheck(BrandPrimary, 34.dp)
             }
         }
         Text(
