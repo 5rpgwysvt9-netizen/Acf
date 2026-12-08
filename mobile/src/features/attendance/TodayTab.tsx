@@ -7,6 +7,7 @@ import { Banner, Body, Button, Card, Chip, Row } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { takeFace } from './camera';
+import { AddTimeSheet, MyTimeRequests, WaitingTime } from './AddTime';
 import { dayStatusKey, serverNow, t12 } from './time';
 
 export const statusKind = (s: string): 'ok' | 'bad' | 'default' => (s === 'present' ? 'ok' : s === 'late' || s === 'absent' ? 'bad' : 'default');
@@ -19,6 +20,7 @@ export function TodayTab({ data, reload, lang }: { data: any; reload: () => void
   const [now, setNow] = useState(() => serverNow(offset, me?.timezone, lang));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [adding, setAdding] = useState(false);
   useEffect(() => { const id = setInterval(() => setNow(serverNow(offset, me?.timezone, lang)), 1000); return () => clearInterval(id); }, [offset, me?.timezone, lang]);
 
   async function clock(action: 'in' | 'out') {
@@ -50,8 +52,12 @@ export function TodayTab({ data, reload, lang }: { data: any; reload: () => void
           {can ? <Button testID="clock" title={t(can === 'in' ? 'at_in' : 'at_out')} onPress={() => void clock(can as 'in' | 'out')} busy={busy} disabled={!app.online} /> : <Text style={{ fontWeight: '700', color: color.ink }}>{t('at_done')}</Text>}
           <Body muted>{t('at_need_conn')}</Body>
           {msg ? <Banner kind="bad" text={msg} /> : null}
+          <Button testID="addTime" kind="ghost" title={`+ ${t('tw_title')}`} onPress={() => setAdding(true)} disabled={!app.online} />
         </Card>
       )) : null}
+      {e ? <MyTimeRequests rows={data.reqs ?? []} lang={lang} /> : null}
+      {adding && e ? <AddTimeSheet employee={e} lang={lang} onClose={() => setAdding(false)} onSent={reload} /> : null}
+      <WaitingTime rows={data.open ?? []} lang={lang} reload={reload} />
 
       {data.board ? (
         data.board.rows.length === 0 ? <Card><Text style={{ fontWeight: '700', color: color.ink }}>{t('at_empty_t')}</Text><Body muted>{t('at_empty_p')}</Body></Card> : (

@@ -36,7 +36,10 @@ function EmployeeSheet({ emp, meta, lang, onClose, onSaved }: { emp: any | null;
     name_en: emp?.name_en ?? '', name_ar: emp?.name_ar ?? '', employee_no: emp?.employee_no ?? '', position: emp?.position ?? '', department: emp?.department ?? 'Office', phone: emp?.phone ?? '',
     hired_on: emp?.hired_on ?? '', monthly_salary: emp?.monthly_salary !== undefined ? String(emp.monthly_salary) : '', shift_start: emp?.shift_start ?? df.shift_start ?? '08:00', shift_end: emp?.shift_end ?? df.shift_end ?? '17:00',
     break_minutes: String(emp?.break_minutes ?? df.break_minutes ?? 60), grace_minutes: String(emp?.grace_minutes ?? df.grace_minutes ?? 0), notes: emp?.notes ?? '', user_id: emp?.user_id ? String(emp.user_id) : '', status: emp?.status ?? 'active',
+    overtime_rate: String(emp?.overtime_rate ?? 0), allowance: emp?.allowance ? String(emp.allowance) : '', fixed_deduction: emp?.fixed_deduction ? String(emp.fixed_deduction) : '', fixed_deduction_note: emp?.fixed_deduction_note ?? '',
   });
+  // pay rules for this person (UPDATE-119): each deduction can be switched off; all on by default
+  const [rules, setRules] = useState({ deduct_late: emp?.deduct_late !== false, deduct_early: emp?.deduct_early !== false, deduct_absent: emp?.deduct_absent !== false, deduct_unpaid: emp?.deduct_unpaid !== false });
   const [days, setDays] = useState<number[]>(emp?.work_days ?? (df.work_days ? String(df.work_days).split(',').map(Number) : [1, 2, 3, 4, 5]));
   const [err, setErr] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState('');
@@ -51,7 +54,9 @@ function EmployeeSheet({ emp, meta, lang, onClose, onSaved }: { emp: any | null;
       name_en: v.name_en.trim(), name_ar: v.name_ar.trim(), employee_no: v.employee_no.trim(), position: v.position.trim(), department: v.department.trim(), phone: v.phone.trim(), hired_on: v.hired_on.trim() || null,
       shift_start: v.shift_start.trim(), shift_end: v.shift_end.trim(), break_minutes: Number(v.break_minutes) || 0, grace_minutes: Number(v.grace_minutes) || 0, work_days: days, user_id: v.user_id ? Number(v.user_id) : null, notes: v.notes.trim(),
     };
-    if (salary) body.monthly_salary = Number(v.monthly_salary) || 0;
+    if (salary) {
+      Object.assign(body, rules, { monthly_salary: Number(v.monthly_salary) || 0, overtime_rate: Number(v.overtime_rate) || 0, allowance: Number(v.allowance) || 0, fixed_deduction: Number(v.fixed_deduction) || 0, fixed_deduction_note: v.fixed_deduction_note.trim() || null });
+    }
     if (emp) body.status = v.status;
     setBusy(true);
     try { await app.engine.write(emp ? 'PATCH' : 'POST', emp ? `attendance/employees/${emp.id}` : 'attendance/employees', body, { online: true }); onSaved(); }
@@ -96,6 +101,22 @@ function EmployeeSheet({ emp, meta, lang, onClose, onSaved }: { emp: any | null;
             <Switch accessibilityLabel={t(`wd${n}`)} value={days.includes(n)} onValueChange={(on) => setDays((d) => (on ? [...d, n].sort() : d.filter((x) => x !== n)))} trackColor={{ true: color.lime }} />
           </View>
         ))}
+        {salary ? (
+          <View testID="payRules" style={{ marginTop: space.md }}>
+            <Text style={{ fontWeight: '700', fontSize: 16, color: color.ink, marginBottom: 4 }}>{t('wz_rules')}</Text>
+            {(['deduct_late', 'deduct_early', 'deduct_absent', 'deduct_unpaid'] as const).map((k) => (
+              <View key={k} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+                <Text style={{ color: color.text, flex: 1 }}>{t(`pr_${k === 'deduct_late' ? 'dl' : k === 'deduct_early' ? 'de' : k === 'deduct_absent' ? 'da' : 'du'}`)}</Text>
+                <Switch testID={`rule-${k}`} accessibilityLabel={t(`pr_${k === 'deduct_late' ? 'dl' : k === 'deduct_early' ? 'de' : k === 'deduct_absent' ? 'da' : 'du'}`)} value={rules[k]} onValueChange={(on) => setRules((r) => ({ ...r, [k]: on }))} trackColor={{ true: color.lime }} />
+              </View>
+            ))}
+            <SelectField label={t('pr_ot')} value={String(Number(v.overtime_rate))} options={[['0', 'pr_ot0'], ['1', 'pr_ot1'], ['1.25', 'pr_ot125'], ['1.5', 'pr_ot15'], ['2', 'pr_ot2']].map(([value, k]) => ({ value, label: t(k) }))} onChange={set('overtime_rate')} />
+            <Field testID="e_allowance" label={t('pr_allow')} value={v.allowance} onChangeText={(x) => set('allowance')(x.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" error={err.allowance} />
+            <Field label={t('pr_fix')} value={v.fixed_deduction} onChangeText={(x) => set('fixed_deduction')(x.replace(/[^0-9.]/g, ''))} keyboardType="decimal-pad" error={err.fixed_deduction} />
+            <Field label={t('pr_fixn')} value={v.fixed_deduction_note} onChangeText={set('fixed_deduction_note')} maxLength={60} />
+            <Body muted>{t('pr_howto')}</Body>
+          </View>
+        ) : null}
         <View style={{ height: space.md }} />
         <SelectField label={t('pe_link')} value={v.user_id} options={users} onChange={set('user_id')} error={err.user_id} />
         {emp ? <SelectField label={t('pe_status')} value={v.status} options={[{ value: 'active', label: t('pe_active') }, { value: 'ended', label: t('pe_ended') }]} onChange={set('status')} /> : null}

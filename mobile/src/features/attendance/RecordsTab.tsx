@@ -69,6 +69,7 @@ function DaySheet({ day, emp, lang, onClose, onSaved }: { day: any; emp: any; la
   const [noteErr, setNoteErr] = useState('');
   const [busy, setBusy] = useState(false);
   const fixed = day.in_method === 'manual' || day.out_method === 'manual';
+  const door = [day.in_method, day.out_method].some((m) => m === 'door' || m === 'kiosk');   // UPDATE-148: a door tablet scan (card and face) writes the same day
   async function save() {
     setErr(''); setNoteErr('');
     if (note.trim().length < 3) { setNoteErr(t('at_note')); return; }
@@ -86,7 +87,7 @@ function DaySheet({ day, emp, lang, onClose, onSaved }: { day: any; emp: any; la
   );
   return (
     <Sheet visible title={`${lang === 'ar' && emp.name_ar ? emp.name_ar : emp.name_en} · ${dayLabel(day.date, lang)}`} onClose={onClose}>
-      <View style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.sm }}><Chip text={t(dayStatusKey(day.status))} kind={statusKind(day.status)} />{fixed ? <Chip text={t('at_method_manual')} /> : null}</View>
+      <View style={{ flexDirection: 'row', gap: space.sm, marginBottom: space.sm }}><Chip text={t(dayStatusKey(day.status))} kind={statusKind(day.status)} />{fixed ? <Chip text={t('at_method_manual')} /> : null}{door ? <Chip text={t('at_method_door')} /> : null}</View>
       <Text style={{ fontWeight: '700', color: color.ink }}>{t('at_photos')}</Text>
       <View style={{ flexDirection: 'row', gap: space.md, marginVertical: space.sm }}>
         {pic(`attendance/records/${day.record_id}/photo/in`, t('at_in'), !!day.in_photo)}

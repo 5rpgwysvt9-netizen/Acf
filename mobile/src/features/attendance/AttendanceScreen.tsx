@@ -43,8 +43,8 @@ export function AttendanceScreen() {
       try {
         const out: any = {};
         if (tab === 'today') {
-          if (canClock) out.me = await get('attendance/me');
-          if (manage) { out.board = await get('attendance/board'); out.emps = await get('attendance/employees'); }
+          if (canClock) { out.me = await get('attendance/me'); out.reqs = await get('attendance/requests?mine=1').catch(() => []); }
+          if (manage) { out.board = await get('attendance/board'); out.emps = await get('attendance/employees'); out.open = await get('attendance/requests').catch(() => []); }
         } else if (tab === 'records') {
           if (manage) {
             out.emps = await get('attendance/employees');

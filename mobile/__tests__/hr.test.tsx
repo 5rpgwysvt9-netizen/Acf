@@ -20,6 +20,8 @@ const mockApp: any = {};
 jest.mock('../src/app/runtime', () => ({ useApp: () => mockApp }));
 
 import { AttendanceScreen } from '../src/features/attendance/AttendanceScreen';   // eslint-disable-line import/first
+import { AddTimeSheet } from '../src/features/attendance/AddTime';   // eslint-disable-line import/first
+import { Loading } from '../src/ui/extra';   // eslint-disable-line import/first
 import { PartnersScreen } from '../src/features/partners/PartnersScreen';   // eslint-disable-line import/first
 import { WorkScreen } from '../src/features/work/WorkScreen';   // eslint-disable-line import/first
 
@@ -48,6 +50,8 @@ const routes: Record<string, unknown> = {
     { code: 'dar_al_ber', name_en: 'Dar Al Ber Society', name_ar: 'جمعية دار البر', status: 'active', paused_at: null },
     { code: 'sharjah_charity', name_en: 'Sharjah Charity International', name_ar: 'الشارقة', status: 'not_setup', paused_at: null },
   ],
+  'attendance/requests?mine=1': [{ id: 3, date: '2026-11-20', clock_in: '08:00', clock_out: '12:00', status: 'pending' }],
+  'attendance/requests': [{ id: 9, date: '2026-11-21', clock_in: '09:00', clock_out: '17:00', note: 'Field visit', employee: { name_en: 'Aisha Hadji Ali' } }],
   'partners/dar_al_ber/report-form': { available: true, current: { uploaded_at: '2026-11-01T00:00:00Z', fields: 40 }, org_name: 'جمعية دار البر', country: 'PH' },
 };
 routes['work/summary?range=today&month=' + monthNow()] = { totals: { active_now: 1, active_today: 2, idle_clocked_in: 0, actions: 33 }, samples: false, staff: [{ id: 5, name: 'Aytam Staff', department: 'aytam', last_seen_at: new Date().toISOString(), status: 'active', active_seconds: 121, actions: 27, areas: { orphans: 42 }, linked: false, clocked_in_now: false, clock_in: null, idle_while_clocked_in: false }] };
@@ -77,7 +81,7 @@ describe('attendance', () => {
     setup(['attendance.clock', 'attendance.manage']);
     await wrap(<AttendanceScreen />);
     await screen.findByText('Clock in');
-    expect(screen.getByText('Aisha Hadji Ali')).toBeTruthy();
+    expect(screen.getAllByText('Aisha Hadji Ali').length).toBeGreaterThan(0);
     expect(screen.getByText("The office today")).toBeTruthy();
   });
   it('clock in sends the face photo to the server (online only)', async () => {
@@ -136,5 +140,48 @@ describe('work tracker', () => {
     await screen.findByText('Aytam Staff');
     expect(screen.getByText('2m')).toBeTruthy();
     expect(screen.getByText('27 actions')).toBeTruthy();
+  });
+});
+
+describe('attendance extras from the full reference', () => {
+  it('Today: my added time with its answer, and HR approves waiting time', async () => {
+    setup(['attendance.clock', 'attendance.manage']);
+    await wrap(<AttendanceScreen />);
+    await screen.findByTestId('myrq-3');
+    expect(screen.getByText('Waiting for HR')).toBeTruthy();
+    expect(screen.getByText('Added time waiting · 1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('rq-yes-9'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === 'attendance/requests/9/approve')).toBe(true));
+  });
+  it('Add time: three steps, checks the order of the times, then sends date, from, to and the note', async () => {
+    setup(['attendance.clock']); const sent = jest.fn(); const close = jest.fn();
+    await render(<AddTimeSheet employee={{ shift_start: '08:00', shift_end: '17:00', break_minutes: 60 }} start={{ id: 0, date: '2026-11-19', clock_in: '17:00', clock_out: '09:00' }} lang="en" onClose={close} onSent={sent} />);
+    await fireEvent.press(screen.getByTestId('twNext'));
+    await fireEvent.press(screen.getByTestId('twNext'));
+    expect(screen.getByText('The end must be after the start.')).toBeTruthy();
+    await cleanup();
+    await render(<AddTimeSheet employee={{ shift_start: '08:00', shift_end: '17:00', break_minutes: 60 }} start={{ id: 0, date: '2026-11-19', clock_in: '08:00', clock_out: '17:00' }} lang="en" onClose={close} onSent={sent} />);
+    await fireEvent.press(screen.getByTestId('twNext'));
+    expect(screen.getByTestId('twTotal').props.children).toBe('8:00 hrs');
+    await fireEvent.press(screen.getByTestId('twNext'));
+    await fireEvent.changeText(screen.getByTestId('twNote'), 'Visited families');
+    await fireEvent.press(screen.getByTestId('twNext'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === 'attendance/requests')?.body).toEqual({ date: '2026-11-19', clock_in: '08:00', clock_out: '17:00', note: 'Visited families' }));
+    expect(sent).toHaveBeenCalled();
+  });
+  it('pay rules: shown with the salary permission and sent with the employee', async () => {
+    setup(['attendance.manage', 'attendance.salary']);
+    await wrap(<AttendanceScreen />);
+    await fireEvent.press(await screen.findByText('People'));
+    await fireEvent.press(await screen.findByText(/^HR Staff/));
+    await screen.findByTestId('payRules');
+    await fireEvent(screen.getByTestId('rule-deduct_late'), 'valueChange', false);
+    await fireEvent.changeText(screen.getByTestId('e_allowance'), '500');
+    await fireEvent.press(screen.getByTestId('saveEmployee'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === 'attendance/employees/1')?.body).toMatchObject({ deduct_late: false, deduct_early: true, allowance: 500, overtime_rate: 0 }));
+  });
+  it('loading shows shimmering grey shapes and says "Loading…"', async () => {
+    setLang('en'); await render(<Loading />);
+    expect(screen.getByTestId('skeleton').props.accessibilityLabel).toBe('Loading…');
   });
 });

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, TextInput } from './AppText';
 import { useApp } from '../app/runtime';
 import { isRTL, t } from '../i18n';
@@ -9,6 +9,7 @@ import { Icon } from './Icon';
 import { Banner, Row, Sheet, BIG, BigText } from './kit';
 import { niceTop } from './chartMath';
 import { color, radius, shadow, space, cardSkin } from './theme';
+import { useReduceMotion } from './motion';
 
 /** Back arrow + title + optional action (the PWA's .dp-bar). */
 export function BackBar({ title, onBack, action }: { title: string; onBack: () => void; action?: React.ReactNode }) {
@@ -176,8 +177,37 @@ export function StatCard({ value, label, onPress, tone }: { value: string; label
   );
 }
 
-export function Loading({ text }: { text?: string }) {
-  return <View style={{ padding: space.xl, alignItems: 'center', gap: 8 }}><ActivityIndicator color={color.brand} />{text ? <Text style={{ color: color.muted }}>{text}</Text> : null}</View>;
+/**
+ * Loading (UPDATE-44): grey skeleton shapes that shimmer, in the shape of a list of cards.
+ * With Reduce motion they stay still. Screen readers hear "Loading…".
+ */
+export function Loading({ text, rows = 4 }: { text?: string; rows?: number }) {
+  const reduce = useReduceMotion();
+  const [pulse] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduce) return;
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0, duration: 700, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [pulse, reduce]);
+  const opacity = reduce ? 0.8 : pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] });
+  const bar = (w: string | number, h = 12) => <View style={{ width: w as any, height: h, borderRadius: h / 2, backgroundColor: color.soft }} />;
+  return (
+    <View testID="skeleton" accessible accessibilityRole="progressbar" accessibilityLabel={text || t('loading')} style={{ paddingVertical: space.md, gap: space.md }}>
+      <Animated.View style={{ opacity, gap: space.md }}>
+        {Array.from({ length: rows }, (_, i) => (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: 18, backgroundColor: color.card, borderWidth: 1, borderColor: color.line }}>
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.soft }} />
+            <View style={{ flex: 1, gap: 8 }}>{bar(i % 2 ? '55%' : '70%', 14)}{bar(i % 2 ? '35%' : '45%', 10)}</View>
+          </View>
+        ))}
+      </Animated.View>
+      {text ? <Text style={{ color: color.muted, textAlign: 'center' }}>{text}</Text> : null}
+    </View>
+  );
 }
 
 /** Shown on top of a screen when the copy on screen is the saved one. */
