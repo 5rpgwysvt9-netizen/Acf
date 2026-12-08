@@ -124,6 +124,17 @@ describe('education screens', () => {
       expect(screen.getByText('No units completed this month.')).toBeTruthy();
     } finally { delete routes['edu/teachers/2']; }
   });
+  it('the gear next to the teacher count opens Education settings; "Teachers without a number" shows only when the server sends numbers and some are missing', async () => {
+    setup();
+    const saved = routes['edu/teachers'];
+    routes['edu/teachers'] = [{ id: 1, ref: 'ALM-1', name_en: 'A', status: 'active', number: null, contract_state: 'none' }, { id: 2, ref: 'ALM-2', name_en: 'B', status: 'active', number: '2585', contract_state: 'none' }];
+    try {
+      await wrap(<EducationScreen />);
+      await fireEvent.press(await screen.findByTestId('eduGear'));
+      expect(screen.getByText('Education settings')).toBeTruthy();
+      expect(screen.getByText('Teachers without a number (1)')).toBeTruthy();
+    } finally { routes['edu/teachers'] = saved; }
+  });
   it('tabs show institutions and curricula; add goes to the right form', async () => {
     setup();
     await wrap(<EducationScreen />);

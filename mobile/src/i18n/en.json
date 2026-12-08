@@ -1953,5 +1953,22 @@
  "os_later": "Import from Excel and Update from the form sheets are on the website for now.",
  "set_beta": "New design (beta)",
  "set_beta_note": "Try the new look. It is saved on your account and follows you to every device. Switch it off at any time to return to the classic design.",
- "gv_docs_sent": "Documents sent"
+ "gv_docs_sent": "Documents sent",
+ "rm_like": "Send a thumbs up",
+ "mx_more": "More emoji",
+ "es_title": "Education settings",
+ "es_sub": "Tools for the sponsored teachers.",
+ "es_none": "Nothing here is available for your account.",
+ "es_web": "Submitted reports, Import from sheet and Accounts for all sponsored teachers are on the website for now.",
+ "tn_btn": "Teachers without a number ({n})",
+ "tn_title": "Teachers without a number",
+ "tn_note": "The number comes from the import. It is locked once it is set, so type it carefully: digits only.",
+ "tn_same_t": "Teachers that share a number",
+ "tn_same_n": "These teachers have the same number. Fix the number in the import file.",
+ "tn_none": "Every teacher has a number.",
+ "tn_bad": "Type the number: digits only, 3 to 30.",
+ "tn_saved": "Number saved",
+ "p_attendance_kiosk": "Office door tablet (scan cards and faces)",
+ "p_updates_review": "Review photo updates",
+ "p_updates_form": "Edit the photo update form"
 }

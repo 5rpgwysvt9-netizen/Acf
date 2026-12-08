@@ -310,12 +310,18 @@ describe('chat screen: WhatsApp-style layout', () => {
     expect(screen.queryByTestId('message')).toBeNull(); expect(screen.queryByTestId('mic')).toBeNull();
     (meta as any).conversation.read_only = false; void roMeta;
   });
-  it('the composer: camera and microphone while empty; typing hides the camera and turns the microphone into send', async () => {
+  it('the composer: one pill with plus, field, smiley and mic; a thumbs-up outside sends 👍 and turns into Send while typing', async () => {
     setup(); await wrap(<RoomScreen id={2} />);
     await screen.findByTestId('message');
-    expect(screen.getByTestId('camera')).toBeTruthy(); expect(screen.getByTestId('mic')).toBeTruthy(); expect(screen.queryByTestId('send')).toBeNull();
-    await fireEvent.changeText(screen.getByTestId('message'), 'hello');
-    expect(screen.queryByTestId('camera')).toBeNull(); expect(screen.getByTestId('send')).toBeTruthy(); expect(screen.queryByTestId('mic')).toBeNull();
+    expect(screen.getByTestId('attach')).toBeTruthy(); expect(screen.getByTestId('emoji')).toBeTruthy(); expect(screen.getByTestId('mic')).toBeTruthy();
+    expect(screen.queryByTestId('camera')).toBeNull();   // photos are in the Plus menu
+    expect(screen.getByTestId('like')).toBeTruthy(); expect(screen.queryByTestId('send')).toBeNull();
+    await fireEvent.press(screen.getByTestId('like'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && (c.body as any)?.body === '\u{1F44D}')).toBe(true));
+    await fireEvent.press(screen.getByTestId('emoji'));
+    await fireEvent.press(screen.getByTestId('emo-🙏'));
+    expect(screen.getByTestId('message').props.value).toBe('🙏');
+    expect(screen.queryByTestId('like')).toBeNull(); expect(screen.getByTestId('send')).toBeTruthy();
   });
   it('a long press on a text message offers Copy', async () => {
     setup(); await wrap(<RoomScreen id={2} />);

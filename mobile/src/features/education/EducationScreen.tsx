@@ -10,7 +10,9 @@ import { useNav } from '../../nav/stack';
 import { SORTS, sortRows } from '../../ui/sorting';
 import { SortButton, useSortChoice } from '../../ui/SortSheet';
 import { Crumbs, Empty, Loading, Pager, PillRow } from '../../ui/extra';
-import { Avatar, Banner, Body, Button, Card, Row } from '../../ui/kit';
+import { Avatar, Banner, Body, Button, Card, Row, Sheet } from '../../ui/kit';
+import { IGroup, IRow } from '../settings/IosList';
+import { NumbersSheet } from '../orphans/NumbersSheet';
 import { Icon } from '../../ui/Icon';
 import { partnerName } from '../../data/partners';
 import { toast } from '../../ui/toast';
@@ -46,6 +48,8 @@ export function EducationScreen() {
   const [sortK, setSortK] = useSortChoice('teachers');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+  const [edSet, setEdSet] = useState(false);       // the Education settings sheet
+  const [numbers, setNumbers] = useState(false);
   const sum = useResource<any>('edu/summary');
   const teachers = useResource<any[]>('edu/teachers');
   const insts = useResource<any[]>('edu/institutions');
@@ -53,6 +57,8 @@ export function EducationScreen() {
   const sal = useResource<any>(canSalary && tab === 'salaries' ? `edu/salaries?month=${month}` : null, { cache: false });
   const hidden = app.user?.preferences?.show_amounts === false;
   const php = (n: number) => (hidden ? '••••' : `PHP ${Number(n || 0).toLocaleString('en-US')}`);
+  const hasNumbers = (teachers.data ?? []).some((x: any) => 'number' in x);   // an older server sends no numbers: then the tool is not offered
+  const blankN = hasNumbers ? (teachers.data ?? []).filter((x: any) => !x.number && x.status === 'active').length : 0;   // active teachers with no number yet (as the website counts)
   const loading = sum.loading || teachers.loading;
   const err = sum.error ?? teachers.error;
 
@@ -90,7 +96,10 @@ export function EducationScreen() {
           const shown = all.slice(cur * size, cur * size + size);
           return (
             <View style={{ gap: space.md }}>
-              <Text testID="teacherCount" style={{ fontSize: 22, fontWeight: '700', color: color.muted }}>{t('teachers_n', { n: teachers.data.length })}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text testID="teacherCount" style={{ fontSize: 22, fontWeight: '700', color: color.muted }}>{t('teachers_n', { n: teachers.data.length })}</Text>
+                {app.can('education.view') || app.can('education.manage') ? <Pressable testID="eduGear" accessibilityRole="button" accessibilityLabel={t('es_title')} onPress={() => setEdSet(true)} hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="gear" size={20} /></Pressable> : null}
+              </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: color.line, borderRadius: 16, paddingHorizontal: 14, minHeight: 48 }}>
                 <Icon name="search" size={18} tint={color.muted} />
                 <TextInput testID="teacherSearch" value={q} onChangeText={(v) => { setQ(v); setPage(0); }} placeholder={t('edu_search')} placeholderTextColor={color.muted} accessibilityLabel={t('edu_search')} autoCorrect={false} autoCapitalize="none"
@@ -149,6 +158,14 @@ export function EducationScreen() {
         ) : null}
         <Text style={{ height: 1 }}>{''}</Text>
       </AppScroll>
+      <Sheet visible={edSet} title={t('es_title')} onClose={() => setEdSet(false)}>
+        <Body muted>{t('es_sub')}</Body>
+        {app.can('education.manage') && blankN > 0 ? (
+          <IGroup><IRow testID="es-numbers" label={t('tn_btn', { n: blankN })} icon="file" chevron onPress={() => { setEdSet(false); setNumbers(true); }} /></IGroup>
+        ) : null}
+        <Body muted style={{ fontSize: 13, marginTop: space.md }}>{app.can('education.view') || app.can('education.manage') ? t('es_web') : t('es_none')}</Body>
+      </Sheet>
+      {numbers ? <NumbersSheet kind="teachers" onClose={() => setNumbers(false)} onSaved={teachers.reload} /> : null}
       {app.can('education.manage') && tab !== 'salaries' ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: 24, alignItems: 'center' }}>
           <Button testID="eduAdd" title={`+ ${t(tab === 'teachers' ? 'edu_add_t' : tab === 'institutions' ? 'edu_add_i' : 'edu_add_c')}`} onPress={() => nav.push({ name: 'eduNew', kind: tab === 'teachers' ? 'teacher' : tab === 'institutions' ? 'institution' : 'curriculum' })} />

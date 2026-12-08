@@ -285,3 +285,11 @@ New tests cover: the ink rule (light and dark colours, Black and White choices),
 - **Beta bottom bar:** always visible; the hero's gradient (160°, light accent to accent at 80 %), no border and no shadow; icons in the readable ink from Branding; the open place is a white round pill with its icon in accent-d2 (`mix(accent, black, .42)`). Checked on lime, green, dark blue and yellow.
 - Room under the last item of every Beta screen (100 px plus the safe-area inset), so the bar never covers content.
 
+### 12.3 UPDATE-145 to 147 (MOBILE-APP-CHANGES-UPDATE-136-TO-147.md)
+- **145 Gallery:** the arrows sit outside the zoom area (their own touch), and the title, picture and strip follow the picture you moved to. Tested: arrows, wrap, thumbnails.
+- **145 Beta shell:** a page-coloured fade behind the bottom bar runs to the very bottom edge; the status bar keeps the accent until about 150 px of scroll, then takes the page colour; the header behind the page has no curve of its own; the page sheet runs edge to edge with a 28 px top radius.
+- **146 Chat field:** one rounded pill in the accent colour with Plus, the message field (no border or fill of its own), Smiley (an emoji sheet with the website's list) and Mic; outside it a Thumbs-up that sends 👍 at once and turns into Send as soon as there is text. The camera button left the pill; photos are in the Plus menu.
+- **146 Education settings:** a gear next to "N teachers" opens a sheet. "Teachers without a number (N)" (Education manage; only when some active teachers have none) lists them with a numeric field and Save (`edu/teachers/numbers`, `PATCH edu/teachers/{id}/number`; KFT-, ALM- and MAT- are dropped), and lists teachers that share a number. Submitted reports, Import from sheet and Accounts for all sponsored teachers stay on the website for now.
+- **146 Public pages:** the sign-in and welcome screens already have no staff header or hero (Apply and Send new photos are web pages).
+- **147:** the new `attendance.kiosk` permission (and the photo-update permissions) have English and Arabic labels in the account permission list. The door-tablet HR pages are not in the app (the file says the app need not copy them).
+

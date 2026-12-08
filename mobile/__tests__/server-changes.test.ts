@@ -1,5 +1,5 @@
 import { filterChildren, type ChildRow } from '../src/features/orphans/form';
-import { cleanOrphanNumber } from '../src/features/orphans/number';
+import { cleanOrphanNumber, cleanTeacherNumber } from '../src/features/orphans/number';
 import { applyBrand, cleanBrand } from '../src/ui/brand';
 import { SORTS, sortRows } from '../src/ui/sorting';
 import { cardSkin, color, skin } from '../src/ui/theme';
@@ -19,6 +19,14 @@ describe('the orphan number (raqm)', () => {
     expect(filterChildren(rows, '150264', 'all', 'ref', 'en').map((c) => c.id)).toEqual([1]);
     expect(filterChildren(rows, 'ACF-150264', 'all', 'ref', 'en').map((c) => c.id)).toEqual([1]);
     expect(filterChildren(rows, 'null', 'all', 'ref', 'en')).toEqual([]);   // a missing number is never the text "null"
+  });
+});
+
+describe('teacher number (UPDATE-146)', () => {
+  it('KFT-, ALM- and MAT- in front are dropped; digits only, 3 to 30', () => {
+    for (const v of ['2585', 'KFT-2585', 'alm2585', 'MAT-2585', ' 2 585 ']) expect(cleanTeacherNumber(v)).toBe('2585');
+    expect(cleanTeacherNumber('25')).toBe('');
+    expect(cleanTeacherNumber('25a5')).toBe('');
   });
 });
 

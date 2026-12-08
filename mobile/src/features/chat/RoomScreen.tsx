@@ -32,6 +32,9 @@ export const THEMES: Record<string, { bg: string; fg: string }> = {
   ocean: { bg: '#3b82c4', fg: '#fff' }, sunset: { bg: '#f08a4b', fg: '#1b1208' },
   rose: { bg: '#e56b8a', fg: '#fff' }, violet: { bg: '#8b6bd6', fg: '#fff' }, graphite: { bg: '#3a3d38', fg: '#fff' },
 };
+/** The emoji of the Smiley button (the website's list). */
+const EMO = ['😀', '😂', '🥹', '😍', '😊', '😉', '😎', '🤔', '😢', '😭', '😮', '😡', '👍', '👎', '👏', '🙏', '🤲', '❤️', '🔥', '🎉', '💯', '✅', '❌', '🌹', '🤝', '👌', '☝️', '🌙', '⭐', '🕌'];
+const pillBtn = { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const };
 const KIND_ICON: Record<string, string> = { child: 'users', application: 'file', project: 'folder', payment: 'wallet', user: 'shield', report: 'file', site: 'globe' };
 
 /** One conversation: messages, polling every 4 s while open, send text / photo / voice / a card. Offline, what you send waits on the phone and shows as "Sending…". */
@@ -47,6 +50,7 @@ export function RoomScreen({ id }: { id: number }) {
   const [attach, setAttach] = useState(false);
   const [kind, setKind] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
+  const [emo, setEmo] = useState(false);   // the emoji sheet of the Smiley button
   const [viewer, setViewer] = useState<number | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const stick = useRef(true);
@@ -92,15 +96,15 @@ export function RoomScreen({ id }: { id: number }) {
   };
   const toEnd = () => { if (stick.current) scroll.current?.scrollToEnd({ animated: false }); };
 
-  async function sendText() {
-    const text = draft.trim();
+  async function sendText(like = false) {
+    const text = like && !draft.trim() ? '\u{1F44D}' : draft.trim();   // the thumbs-up sends a 👍 at once
     if (!text) return;
-    setErr(''); setDraft('');
+    setErr(''); if (!like) setDraft('');
     try {
       const res = await app.engine.write('POST', path, { body: text }, { label: `${title}: ${text.slice(0, 40)}` });
       stick.current = true;
       if (!res.queued && res.data) { setExtra((cur) => mergeById(cur, [res.data])); playSound('send', sounds); r.reload(); }
-    } catch (e: any) { setDraft(text); setErr(e?.message ?? ''); }
+    } catch (e: any) { if (!like) setDraft(text); setErr(e?.message ?? ''); }
   }
   async function sendCard(card: Record<string, unknown>) {
     setErr('');
@@ -256,23 +260,29 @@ export function RoomScreen({ id }: { id: number }) {
         </View>
       ) : recording ? <VoiceRecorder onSend={sendVoice} onClose={() => setRecording(false)} onError={setErr} /> : (
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.sm, paddingBottom: Math.max(space.md, insets.bottom) }}>
-          <Pressable testID="attach" accessibilityRole="button" accessibilityLabel={t('chat_attach')} onPress={() => setAttach(true)} style={[round, { backgroundColor: color.soft, borderWidth: 0 }]}><Icon name="plus" size={22} /></Pressable>
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: color.card, borderRadius: 24, borderWidth: 1, borderColor: color.line }}>
-            <TextInput testID="message" value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('chat_type')} placeholderTextColor={color.muted} accessibilityLabel={t('chat_type')}
-              style={{ flex: 1, minHeight: 44, maxHeight: 130, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: color.ink, textAlign: isRTL() ? 'right' : 'left' }} />
-            {!draft.trim() ? (
-              <Pressable testID="camera" accessibilityRole="button" accessibilityLabel={t('at_cam_file')} onPress={() => void sendPhoto(true)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Icon name="camera" size={22} /></Pressable>
-            ) : null}
+          {/* one rounded pill in the accent colour: Plus, the message field, Smiley and Mic (UPDATE-146); photos are in the Plus menu */}
+          <View testID="composer" style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: color.lime, borderRadius: 26, paddingHorizontal: 4 }}>
+            <Pressable testID="attach" accessibilityRole="button" accessibilityLabel={t('chat_attach')} onPress={() => setAttach(true)} style={pillBtn}><Icon name="plus" size={22} tint={color.onAccent} /></Pressable>
+            <TextInput testID="message" value={draft} onChangeText={setDraft} multiline maxLength={2000} placeholder={t('chat_type')} placeholderTextColor={`${color.onAccent}B3`} accessibilityLabel={t('chat_type')}
+              style={{ flex: 1, minHeight: 44, maxHeight: 130, paddingHorizontal: 6, paddingTop: 11, paddingBottom: 11, fontSize: 16, color: color.onAccent, borderWidth: 0, backgroundColor: 'transparent', textAlign: isRTL() ? 'right' : 'left' }} />
+            <Pressable testID="emoji" accessibilityRole="button" accessibilityLabel={t('mx_more')} onPress={() => setEmo(true)} style={pillBtn}><Icon name="smile" size={22} tint={color.onAccent} /></Pressable>
+            <Pressable testID="mic" accessibilityRole="button" accessibilityLabel={t('rm_voice')} onPress={() => setRecording(true)} style={pillBtn}><Icon name="mic" size={22} tint={color.onAccent} /></Pressable>
           </View>
-          <Appear key={draft.trim() ? 'send' : 'mic'} rise={0} from={0.6}>
+          <Appear key={draft.trim() ? 'send' : 'like'} rise={0} from={0.6}>
             {draft.trim() ? (
               <Pressable testID="send" accessibilityRole="button" accessibilityLabel={t('chat_send')} onPress={() => void sendText()} style={[round, { backgroundColor: color.lime, borderWidth: 0 }]}><Icon name="send" size={20} tint={color.onAccent} /></Pressable>
             ) : (
-              <Pressable testID="mic" accessibilityRole="button" accessibilityLabel={t('rm_voice')} onPress={() => setRecording(true)} style={[round, { backgroundColor: color.lime, borderWidth: 0 }]}><Icon name="mic" size={20} tint={color.onAccent} /></Pressable>
+              <Pressable testID="like" accessibilityRole="button" accessibilityLabel={t('rm_like')} onPress={() => void sendText(true)} style={[round, { borderWidth: 0, backgroundColor: 'transparent' }]}><Icon name="thumb" size={24} tint={color.ink} /></Pressable>
             )}
           </Appear>
         </View>
       )}
+
+      <Sheet visible={emo} title={t('mx_more')} onClose={() => setEmo(false)}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {EMO.map((e) => <Pressable key={e} testID={`emo-${e}`} accessibilityRole="button" accessibilityLabel={e} onPress={() => { setDraft((d) => d + e); setEmo(false); }} style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 14 }}><Text style={{ fontSize: 28 }}>{e}</Text></Pressable>)}
+        </View>
+      </Sheet>
 
       <Sheet visible={copyOf !== null} title={t('rm_copy')} onClose={() => setCopyOf(null)}>
         <Row testID="copyMsg" icon="clip" title={t('rm_copy')} subtitle={copyOf ? copyOf.slice(0, 80) : undefined} onPress={() => { const text = copyOf ?? ''; setCopyOf(null); void Clipboard.setStringAsync(text).then(() => toast(t('rm_copied')), () => undefined); }} />

@@ -126,7 +126,7 @@ export function Shell() {
   const heroH = topH + 54;
   const [scrollY] = useState(() => new Animated.Value(0));
   const [scrolled, setScrolled] = useState(false);   // the page has slid about 60 px: the status bar area takes the page colour
-  const onY = useCallback((y: number) => setScrolled(y > 60), []);
+  const onY = useCallback((y: number) => setScrolled(y > 150), []);   // the status bar keeps the accent until the header has scrolled away (UPDATE-145)
   const para = useMemo(() => ({ scrollY, gap: topH + 9, onY }), [scrollY, topH, onY]);
   const { tabs, more: rest } = splitMenu(perms, design === 'beta');
   const go = (m: MenuItem) => { setStack([]); setCurrent(m.id); setMoreOpen(false); scrollY.setValue(0); setScrolled(false); };
@@ -178,8 +178,9 @@ export function Shell() {
             {beta ? (
               <>
                 <StatusBar style={!scrolled && color.onAccent === '#ffffff' ? 'light' : 'dark'} />
+                {scrolled ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, start: 0, end: 0, height: insets.top, backgroundColor: color.bg, zIndex: 5 }} /> : null}
                 {/* the hero: the accent gradient behind everything, moving at half the scroll speed and fading out */}
-                <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, start: 0, end: 0, height: heroH, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden',
+                <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, start: 0, end: 0, height: heroH, overflow: 'hidden',
                   opacity: reduce ? 1 : scrollY.interpolate({ inputRange: [0, 40, 170], outputRange: [1, 1, 0], extrapolate: 'clamp' }),
                   transform: [{ translateY: reduce ? 0 : scrollY.interpolate({ inputRange: [0, heroH * 2], outputRange: [0, -heroH], extrapolate: 'clamp' }) }] }}>
                   <GradientFill from={mix(color.lime, '#ffffff', 0.45)} to={color.lime} angle={160} stop={0.8} />
@@ -241,6 +242,8 @@ export function Shell() {
               </>
             )}
 
+            {/* Beta: a page-coloured fade behind the bar down to the very bottom edge, so no list text shows between the bar and the phone's own controls (UPDATE-145) */}
+            {beta ? <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, bottom: 0, height: Math.max(insets.bottom, 12) + 52 }}><GradientFill from={color.bg} to={color.bg} angle={180} stop={0.55} fromOpacity={0} /></View> : null}
             {/* floating tab bar, as the website's: up to five places; with more, four and Settings (the rest are listed in Settings) */}
             <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
               <View style={[{ flexDirection: 'row', width: '92%', maxWidth: 440, justifyContent: 'space-around', backgroundColor: color.white, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: color.line, ...shadow }, beta && { backgroundColor: color.lime, borderWidth: 0, overflow: 'hidden', shadowOpacity: 0, elevation: 0 }]}>
