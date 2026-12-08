@@ -5,6 +5,7 @@ import { Text } from '../ui/AppText';
 import { brandLanguages } from '../ui/brand';
 import { useDesign } from '../ui/design';
 import { pushPermission } from './notifications/push';
+import { MyCardSheet, NameSheet, useMyCards, useMyNameRequest } from './settings/AccountSheets';
 import { useApp } from '../app/runtime';
 import type { OutboxItem } from '../data/types';
 import { locale, t, dateOnly } from '../i18n';
@@ -17,16 +18,26 @@ import { PullRefresh } from '../ui/PullRefresh';
 import { PersonAvatar } from '../ui/PersonAvatar';
 import { pickImage } from '../ui/pickers';
 import { toast } from '../ui/toast';
-import { setA11y, useA11y } from '../ui/a11y';
+import { a11yToPrefs, getA11y, setA11y, useA11y, type A11y } from '../ui/a11y';
+import type { Engine } from '../data/engine';
 import { AppScroll } from '../ui/AppScroll';
 
-type Panel = null | 'profile' | 'username' | 'password' | 'devices' | 'outbox' | 'textsize';
+/** An accessibility choice: applied at once on this phone and saved on the account (it follows the person to every device; waits offline). */
+function saveA11y(engine: Pick<Engine, 'write'>, patch: Partial<A11y>) {
+  setA11y(patch);
+  engine.write('PATCH', 'me/preferences', a11yToPrefs(getA11y()), { label: t('a11y_title') }).catch(() => undefined);
+}
+
+type Panel = null | 'profile' | 'name' | 'username' | 'password' | 'devices' | 'outbox' | 'textsize';
 
 /** Settings, as on the website: your profile on top, then grouped lists (shortcuts, switches, your details, security, offline and sync, sign out). */
 export function SettingsScreen() {
   const app = useApp();
   const [items, setItems] = useState<OutboxItem[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
+  const [nameReq, reloadNameReq] = useMyNameRequest();
+  const [cards, setCards] = useMyCards();
+  const [cardAt, setCardAt] = useState<number | null>(null);
   const [dl, setDl] = useState<{ done: number; total: number } | null>(null);
   const [dlMsg, setDlMsg] = useState('');
   const a11y = useA11y();
@@ -80,19 +91,21 @@ export function SettingsScreen() {
 
       <IGroup title={t('a11y_title')} note={t('a11y_note')}>
         <IRow testID="textSizeRow" label={t('a11y_text_size')} icon="eye" value={t(`a11y_size_${a11y.size}`)} chevron onPress={() => setPanel('textsize')} />
-        <IRow testID="a11y-bold" label={t('a11y_bold')} icon="edit" toggle={{ on: a11y.bold, set: (v) => setA11y({ bold: v }) }} />
-        <IRow testID="a11y-contrast" label={t('a11y_contrast')} icon="sliders" toggle={{ on: a11y.contrast, set: (v) => setA11y({ contrast: v }) }} />
-        <IRow testID="a11y-motion" label={t('a11y_motion')} icon="pulse" toggle={{ on: a11y.motion, set: (v) => setA11y({ motion: v }) }} />
+        <IRow testID="a11y-bold" label={t('a11y_bold')} icon="edit" toggle={{ on: a11y.bold, set: (v) => saveA11y(app.engine, { bold: v }) }} />
+        <IRow testID="a11y-contrast" label={t('a11y_contrast')} icon="sliders" toggle={{ on: a11y.contrast, set: (v) => saveA11y(app.engine, { contrast: v }) }} />
+        <IRow testID="a11y-motion" label={t('a11y_motion')} icon="pulse" toggle={{ on: a11y.motion, set: (v) => saveA11y(app.engine, { motion: v }) }} />
       </IGroup>
 
       <IGroup>
         <IRow label={t('email')} icon="mail" value={text('email')} />
+<IRow testID="nameRow" label={t('prof_name')} icon="user" value={nameReq?.status === 'pending' ? `${u?.name ?? ''} · ${t('nr_waiting')}` : u?.name ?? ''} chevron onPress={() => setPanel('name')} />
         <IRow testID="usernameRow" label={t('prof_username')} icon="users" value={`@${text('username')}`} chevron onPress={() => setPanel('username')} />
         <IRow label={t('set_role')} icon="shield" value={text('role_label') || String(u?.role ?? '')} />
         {u?.department ? <IRow label={t('set_dept')} icon="folder" value={t(`dept_${String(u.department)}`)} /> : null}
       </IGroup>
 
       <IGroup>
+{(cards?.cards ?? []).map((c, i) => <IRow key={c.index} testID={`myCard-${i}`} label={cards!.cards.length > 1 ? `${t('mc_row')} · ${t('mc_card', { n: i + 1 })}` : t('mc_row')} icon="globe" value={t(c.published ? 'mc_live' : 'mc_wait')} chevron onPress={() => setCardAt(i)} />)}
         <IRow testID="passwordRow" label={t('set_pw_row')} icon="lock" chevron onPress={() => setPanel('password')} />
         <IRow testID="devicesRow" label={t('set_dev')} icon="phone" chevron onPress={() => setPanel('devices')} />
       </IGroup>
@@ -113,6 +126,8 @@ export function SettingsScreen() {
 
       <ProfileSheet visible={panel === 'profile'} onClose={() => setPanel(null)} onUsername={() => setPanel('username')} />
       <TextSizeSheet visible={panel === 'textsize'} onClose={() => setPanel(null)} />
+      <NameSheet visible={panel === 'name'} onClose={() => setPanel(null)} request={nameReq} onSent={reloadNameReq} />
+      {cardAt !== null && cards?.cards[cardAt] ? <MyCardSheet card={cards.cards[cardAt]} onClose={() => setCardAt(null)} onSaved={(c) => { if (c?.cards) setCards(c); }} /> : null}
       <UsernameSheet visible={panel === 'username'} onClose={() => setPanel(null)} />
       <PasswordSheet visible={panel === 'password'} onClose={() => setPanel(null)} />
       <DevicesSheet visible={panel === 'devices'} onClose={() => setPanel(null)} />
@@ -124,12 +139,13 @@ export function SettingsScreen() {
 /** Text size: four steps, with a sample line that changes as you choose. Saved on this phone. */
 function TextSizeSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const a = useA11y();
+  const app = useApp();
   return (
     <Sheet visible={visible} title={t('a11y_text_size')} onClose={onClose}>
       <View style={{ backgroundColor: color.fill, borderRadius: 14, padding: space.lg, marginBottom: space.md }}>
         <Text testID="sizeSample" style={{ fontSize: 18, color: color.ink }}>{t('a11y_sample')}</Text>
       </View>
-      {([0, 1, 2, 3] as const).map((i) => <Row key={i} testID={`size-${i}`} title={t(`a11y_size_${i}`)} selected={a.size === i} onPress={() => setA11y({ size: i })} />)}
+      {([0, 1, 2, 3] as const).map((i) => <Row key={i} testID={`size-${i}`} title={t(`a11y_size_${i}`)} selected={a.size === i} onPress={() => saveA11y(app.engine, { size: i })} />)}
     </Sheet>
   );
 }

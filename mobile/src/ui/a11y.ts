@@ -32,3 +32,17 @@ export function useA11y(): A11y {
 }
 /** For tests: back to the defaults, nothing saved. */
 export function resetA11y() { state = DEFAULT_A11Y; persist = null; listeners.forEach((l) => l()); }
+
+/** The same choices as the account keeps them (web UPDATE-75), so they follow the person to every device. */
+const SIZES = ['standard', 'large', 'larger', 'largest'] as const;
+export function a11yToPrefs(a: A11y): Record<string, string | boolean> {
+  return { text_size: SIZES[a.size], bold_text: a.bold, high_contrast: a.contrast, reduce_motion: a.motion };
+}
+/** The account's choices (from sign-in or `GET me`), applied on this phone. Does nothing when the account has none saved yet. */
+export function adoptA11y(prefs: Record<string, unknown> | null | undefined) {
+  if (!prefs || !['text_size', 'bold_text', 'high_contrast', 'reduce_motion'].some((k) => k in prefs)) return;
+  const i = SIZES.indexOf(String(prefs.text_size ?? 'standard') as typeof SIZES[number]);
+  const next = clean({ size: (i < 0 ? 0 : i) as A11y['size'], bold: prefs.bold_text === true, contrast: prefs.high_contrast === true, motion: prefs.reduce_motion === true });
+  if (JSON.stringify(next) === JSON.stringify(state)) return;
+  setA11y(next);
+}

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { NameRequestBox } from '../settings/AccountSheets';
 import { useWindowDimensions, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
@@ -70,6 +71,8 @@ export function TeacherScreen({ id }: { id: number }) {
             {d.contract_state && d.contract_state !== 'none' ? <View style={{ flexDirection: 'row', marginTop: 6 }}><ContractChip state={d.contract_state} days={d.days_left} /></View> : null}
           </View>
         </View>
+
+        <NameRequestBox query={`teacher_id=${id}`} onDone={r.reload} />
 
         <UnderTabs value={tab} onChange={setTab} items={[{ k: 'profile', label: t('tp_tab_profile'), icon: 'users' }, { k: 'contract', label: t('tp_tab_contract'), icon: 'wallet' }, { k: 'progress', label: t('tp_tab_progress'), icon: 'book' }].concat(d.type === 'sponsored' ? [{ k: 'report', label: t('tr_tab'), icon: 'file' }] : [])} />
 

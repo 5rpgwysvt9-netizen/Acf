@@ -4,7 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { clearSaved, clearTmp, downloadFile, mimeOf, removeFile, type Downloaded, type DownloadOptions } from '../data/download';
 import { addSaved, clearSavedList, listSaved, removeSavedEntry, type SavedFile } from '../data/saved';
 import * as Updates from 'expo-updates';
-import { initA11y, type A11y } from '../ui/a11y';
+import { adoptA11y, initA11y, type A11y } from '../ui/a11y';
 import { applyBrand, cleanBrand, getBrand, pickLang } from '../ui/brand';
 import { asDesign, setDesign } from '../ui/design';
 import { clearSavedAvatars } from '../ui/TopAvatar';
@@ -199,6 +199,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (res.ok && res.json?.data) {
         await r.session.updateUser(res.json.data); await r.engine.markExpired(false);
         const d = asDesign(res.json.data?.preferences?.design); setDesign(d); await r.store.metaSet('design', d);   // the account's choice follows the person to every device
+        adoptA11y(res.json.data?.preferences);
         bump();
       }
       else if (res.status === 401) await r.engine.markExpired(true);
@@ -261,7 +262,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (different) { await engine.wipeAll(); clearSaved(); clearTmp(); await clearSavedList(store); }
         await engine.markExpired(false);
         setNewDevice(d.device && !d.device.trusted ? d.device : null);
-        { const ds = asDesign(d.user?.preferences?.design); setDesign(ds); await store.metaSet('design', ds); }   // the account's look, at once
+        { const ds = asDesign(d.user?.preferences?.design); setDesign(ds); await store.metaSet('design', ds); adoptA11y(d.user?.preferences); }   // the account's look and accessibility, at once
         void engine.sync();
         bump();
         void refreshPartnersInternal();

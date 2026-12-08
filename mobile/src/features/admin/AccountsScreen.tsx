@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { TempPasswordSheet } from './TempPasswordSheet';
 import { Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
@@ -27,6 +28,7 @@ export function AccountsScreen() {
   const [typed, setTyped] = useState('');
   const [edit, setEdit] = useState<UserRow | null>(null);
   const [adding, setAdding] = useState(false);
+  const [temp, setTemp] = useState(false);
   const [tick, setTick] = useState(0);
   const { engine, online } = app;
   const seq = useRef(0);
@@ -89,6 +91,8 @@ export function AccountsScreen() {
         );
       })}
       <Button testID="addUser" title={`+ ${t('add_user')}`} onPress={() => setAdding(true)} disabled={!online} />
+      <Button testID="tempPw" kind="ghost" title={t('tp_btn')} onPress={() => setTemp(true)} disabled={!online} />
+      {temp ? <TempPasswordSheet onClose={() => setTemp(false)} onDone={() => setTick((x) => x + 1)} /> : null}
       {edit ? <EditUserSheet u={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); setTick((x) => x + 1); }} /> : null}
       {adding ? <AddUserSheet onClose={() => setAdding(false)} onDone={() => { setAdding(false); setTick((x) => x + 1); }} /> : null}
     </AppScroll>

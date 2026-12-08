@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { NameRequestBox } from '../settings/AccountSheets';
 import { Alert, Linking, Pressable, Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
@@ -195,6 +196,7 @@ export function PersonScreen({ id }: { id: number }) {
           </Card>
         ) : null}
 
+        <NameRequestBox query={`child_id=${id}`} onDone={r.reload} />
         {app.can('orphans.accounts') ? (
           <Card>
             <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('p_account')}</Text>
