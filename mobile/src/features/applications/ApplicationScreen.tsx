@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Gallery } from '../../ui/Gallery';
+import { isImageName, removeFile } from '../../data/download';
 import { Linking, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
@@ -21,7 +22,8 @@ export function ApplicationScreen({ id }: { id: number }) {
   const nav = useNav();
   const r = useResource<any>(`applications/${id}`);
   const [reject, setReject] = useState(false);
-  const [gallery, setGallery] = useState<number | null>(null);
+  const [gallery, setGallery] = useState<number | null>(null);          // the photos gallery
+  const [docGallery, setDocGallery] = useState<number | null>(null);    // the documents gallery: a separate set, never mixed with the photos
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,6 +48,14 @@ export function ApplicationScreen({ id }: { id: number }) {
     } catch (e: any) { setBusy(false); setMsg(e?.offline ? t('need_conn') : e?.message ?? ''); }
   }
   const types: string[] = a.document_types ?? [];
+  // a picture opens in the documents gallery at the tapped one; anything else (a PDF) goes to the system viewer
+  async function openDoc(i: number) {
+    if (!app.online) { toast(t('need_conn')); return; }
+    try {
+      const d = await app.download(`applications/${id}/documents/${i}`, { where: 'tmp', fallbackName: types[i] || 'document' });
+      if (isImageName(d.name)) { removeFile(d.uri); setDocGallery(i); } else await app.openFile(d);
+    } catch (e: any) { toast(e?.offline ? t('need_conn') : e?.message ?? ''); }
+  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -86,10 +96,10 @@ export function ApplicationScreen({ id }: { id: number }) {
             <Text style={{ color: color.muted }}>{t(a.method === 'documents' ? 'ad_docs_note' : 'ad_docs_note2')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {Array.from({ length: a.documents }, (_, i) => (
-                <View key={i} style={{ width: 96 }}>
+                <Pressable key={i} testID={`appDoc-${i}`} accessibilityRole="button" accessibilityLabel={t(`d_${types[i] || 'other'}`)} onPress={() => void openDoc(i)} style={{ width: 96 }}>
                   <PrivateImage path={`applications/${id}/documents/${i}`} style={{ width: 96, height: 128, borderRadius: 12, overflow: 'hidden' }} />
                   <Text style={{ fontSize: 11, color: color.muted }} numberOfLines={2}>{t(`d_${types[i] || 'other'}`)}</Text>
-                </View>
+                </Pressable>
               ))}
             </View>
           </Card>
@@ -102,6 +112,7 @@ export function ApplicationScreen({ id }: { id: number }) {
             </View>
           </Card>
         ) : null}
+      {docGallery !== null && a ? <Gallery items={Array.from({ length: a.documents ?? 0 }, (_x, i) => ({ key: `d${i}`, path: `applications/${id}/documents/${i}`, label: t(`d_${(a.document_types ?? [])[i] || 'other'}`) }))} start={docGallery} caption={t('gv_docs_sent')} onClose={() => setDocGallery(null)} /> : null}
       {gallery !== null && a ? <Gallery items={Array.from({ length: a.photos ?? 0 }, (_x, i) => ({ key: String(i), path: `applications/${id}/photos/${i}` }))} start={gallery} title={t('ad_photos')} onClose={() => setGallery(null)} /> : null}
       </AppScroll>
       <Sheet visible={reject} title={t('ad_reject_q')} onClose={() => setReject(false)}>

@@ -35,6 +35,16 @@ describe('picture gallery', () => {
     await fireEvent.press(screen.getByTestId('galClose'));
     expect(close).toHaveBeenCalled();
   });
+  it('the documents gallery titles each document by its type and says "Documents sent · 2 of 3"', async () => {
+    setup([]);
+    const docs = [{ key: 'd0', path: 'applications/9/documents/0', label: "Orphan's birth certificate" }, { key: 'd1', path: 'applications/9/documents/1', label: "Father's death certificate" }, { key: 'd2', path: 'applications/9/documents/2', label: 'Page' }];
+    await render(<Gallery items={docs} start={1} caption="Documents sent" onClose={() => undefined} />);
+    expect(screen.getByTestId('galTitle').props.children).toBe("Father's death certificate");
+    expect(screen.getByTestId('galCaption')).toBeTruthy();
+    expect(screen.getByText('Documents sent · 2 of 3', { exact: false })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('galNext'));
+    expect(screen.getByTestId('galTitle').props.children).toBe('Page');   // the title follows the picture
+  });
   it('a picture that cannot load says so; one picture has no arrows or strip; there is no Save', async () => {
     setup([]);
     await render(<Gallery items={[items[0]]} onClose={() => undefined} />);

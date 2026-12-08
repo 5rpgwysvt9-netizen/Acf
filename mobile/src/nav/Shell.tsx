@@ -243,14 +243,15 @@ export function Shell() {
 
             {/* floating tab bar, as the website's: up to five places; with more, four and Settings (the rest are listed in Settings) */}
             <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
-              <View style={{ flexDirection: 'row', width: '92%', maxWidth: 440, justifyContent: 'space-around', backgroundColor: color.white, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: color.line, ...shadow }}>
+              <View style={[{ flexDirection: 'row', width: '92%', maxWidth: 440, justifyContent: 'space-around', backgroundColor: color.white, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: color.line, ...shadow }, beta && { backgroundColor: color.lime, borderWidth: 0, overflow: 'hidden', shadowOpacity: 0, elevation: 0 }]}>
+                {beta ? <GradientFill from={mix(color.lime, '#ffffff', 0.45)} to={color.lime} angle={160} stop={0.8} /> : null}
                 {tabs.map((m) => {
                   const isMore = m.id === '__more';
                   const on = isMore ? (inMore || moreOpen) && !topRoute : litId === m.id || (m.id === 'settings' && false);
                   return (
                     <Pressable key={m.id} testID={isMore ? 'tab-more' : `tab-${m.id}`} accessibilityRole="tab" accessibilityLabel={label(m)} accessibilityState={{ selected: on }} onPress={() => (isMore ? setMoreOpen(true) : go(m))}
-                      style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (beta ? color.accentSoft : '#e7e7ea') : 'transparent' }}>
-                      <Icon name={m.icon} size={25} tint={color.ink} />
+                      style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (beta ? color.white : '#e7e7ea') : 'transparent' }}>
+                      <Icon name={m.icon} size={25} tint={beta ? (on ? mix(color.lime, '#000000', 0.42) : color.onAccent) : color.ink} />
                       {m.id === 'chat' ? <CountBadge n={app.unread} /> : null}
                     </Pressable>
                   );

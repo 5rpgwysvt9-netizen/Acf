@@ -1952,5 +1952,6 @@
  "os_back": "Back to orphans",
  "os_later": "Import from Excel and Update from the form sheets are on the website for now.",
  "set_beta": "New design (beta)",
- "set_beta_note": "Try the new look. It is saved on your account and follows you to every device. Switch it off at any time to return to the classic design."
+ "set_beta_note": "Try the new look. It is saved on your account and follows you to every device. Switch it off at any time to return to the classic design.",
+ "gv_docs_sent": "Documents sent"
 }

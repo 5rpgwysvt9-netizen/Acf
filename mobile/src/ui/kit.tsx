@@ -47,7 +47,7 @@ export function Button({ title, onPress, kind = 'main', busy, disabled, testID }
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       onPress={onPress} disabled={disabled || busy}
       style={({ pressed }) => [s.btn, big && { minHeight: 59, borderRadius: 16 }, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, kind === 'ghost' && s.btnGhost]}>
-      {beta && kind === 'main' ? <GradientFill from={mix(color.lime, '#ffffff', 0.35)} to={color.lime} angle={135} radius={24} /> : null}
+      {beta && kind === 'main' ? <GradientFill from={mix(color.lime, '#ffffff', 0.35)} to={color.lime} angle={135} /> : null}
       {busy ? <ActivityIndicator color={fg} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.btnText, big && { fontSize: 18 }, { color: fg }, kind === 'main' && { fontWeight: onAccentWeight }]}>{title}</Text>}
     </Pressable>
   );

@@ -280,3 +280,8 @@ New tests cover: the ink rule (light and dark colours, Black and White choices),
 - **Partner bar on Applications in Beta**: not shown in the Beta header.
 - **Import from Excel and Update from the form sheets** (Orphans settings): web sheets, not in the app yet.
 
+### 12.2 UPDATE-144 (MOBILE-APP-CHANGES-UPDATE-136-TO-144.md)
+- **Application documents and photos are two separate galleries.** A tap on a document opens the documents gallery (`applications/{id}/documents/{n}`) at the tapped one, each titled with its type, with "Documents sent · 2 of 3" under the title. A tap on a photo opens the photos gallery. A document that is not a picture (a PDF) opens in the system viewer instead.
+- **Beta bottom bar:** always visible; the hero's gradient (160°, light accent to accent at 80 %), no border and no shadow; icons in the readable ink from Branding; the open place is a white round pill with its icon in accent-d2 (`mix(accent, black, .42)`). Checked on lime, green, dark blue and yellow.
+- Room under the last item of every Beta screen (100 px plus the safe-area inset), so the bar never covers content.
+

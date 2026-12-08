@@ -17,7 +17,7 @@ export interface GalleryItem { key: string; path?: string; uri?: string; label?:
  * Top: Close, the title and "2 of 4". Swipe or the arrows move (wrapping at both ends); pinch to zoom on iPhone; a strip of small pictures along the bottom.
  * A picture that cannot load says so. There is no Save to the photo library: private photos never leave the app's own storage.
  */
-export function Gallery({ items, start = 0, title, onClose }: { items: GalleryItem[]; start?: number; title?: string; onClose: () => void }) {
+export function Gallery({ items, start = 0, title, caption, onClose }: { items: GalleryItem[]; start?: number; title?: string; caption?: string; onClose: () => void }) {
   const app = useApp();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(Math.min(Math.max(start, 0), Math.max(items.length - 1, 0)));
@@ -46,8 +46,11 @@ export function Gallery({ items, start = 0, title, onClose }: { items: GalleryIt
           <Pressable testID="galClose" accessibilityRole="button" accessibilityLabel={t('gv_close')} onPress={onClose} style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="x" size={20} />
           </Pressable>
-          <Text numberOfLines={1} accessibilityRole="header" style={{ flex: 1, fontSize: 17, fontWeight: '700', color: color.ink, textAlign: rtl ? 'right' : 'left' }}>{title ?? t('gv_title')}</Text>
-          <Text testID="galCount" style={{ fontSize: 14, color: color.muted }}>{t('gv_of', { a: index + 1, b: items.length })}</Text>
+          <View style={{ flex: 1 }}>
+            <Text testID="galTitle" numberOfLines={1} accessibilityRole="header" style={{ fontSize: 17, fontWeight: '700', color: color.ink, textAlign: rtl ? 'right' : 'left' }}>{items[index]?.label ?? title ?? t('gv_title')}</Text>
+            {caption ? <Text testID="galCaption" numberOfLines={1} style={{ fontSize: 13, color: color.muted, textAlign: rtl ? 'right' : 'left' }}>{caption} · {t('gv_of', { a: index + 1, b: items.length })}</Text> : null}
+          </View>
+          {caption ? null : <Text testID="galCount" style={{ fontSize: 14, color: color.muted }}>{t('gv_of', { a: index + 1, b: items.length })}</Text>}
         </View>
         <View style={{ flex: 1 }}>
           <FlatList

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { Animated, ScrollView, View, useWindowDimensions, type ScrollViewProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color } from './theme';
 
 /**
@@ -14,6 +15,7 @@ export const ParallaxCtx = createContext<ParallaxState | null>(null);
 export function AppScroll({ children, contentContainerStyle, onScroll, ...rest }: ScrollViewProps) {
   const p = useContext(ParallaxCtx);
   const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const ev = useMemo(() => (p ? Animated.event([{ nativeEvent: { contentOffset: { y: p.scrollY } } }], { useNativeDriver: true, listener: (e: any) => p.onY(e.nativeEvent.contentOffset.y) }) : undefined), [p]);
   if (!p) return <ScrollView {...rest} contentContainerStyle={contentContainerStyle} onScroll={onScroll}>{children}</ScrollView>;
   return (
@@ -21,6 +23,7 @@ export function AppScroll({ children, contentContainerStyle, onScroll, ...rest }
       <View style={{ height: p.gap }} />
       <View style={[{ flexGrow: 1, minHeight: height, backgroundColor: color.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, shadowColor: '#0B281E', shadowOpacity: 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: -6 }, elevation: 8 }, contentContainerStyle]}>
         {children}
+        <View style={{ height: 100 + insets.bottom }} />
       </View>
     </Animated.ScrollView>
   );
