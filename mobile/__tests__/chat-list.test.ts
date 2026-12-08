@@ -38,6 +38,7 @@ describe('filter and search', () => {
     expect(filterConvs(list, '', 'all')).toHaveLength(4);
     expect(filterConvs(list, '', 'unread').map((c) => c.id)).toEqual([1, 3]);
     expect(filterConvs(list, '', 'groups').map((c) => c.id)).toEqual([1, 2, 4]);
+    expect(filterConvs(list.map((c) => ({ ...c, favourite: c.id === 2 })), '', 'fav').map((c) => c.id)).toEqual([2]);
   });
   it('search finds chat titles, people and message text, words in any order', () => {
     expect(filterConvs(list, 'field', 'all').map((c) => c.id)).toEqual([2]);

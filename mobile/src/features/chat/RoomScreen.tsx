@@ -1,7 +1,7 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import { pickImage, shootImage } from '../../ui/pickers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { Text, TextInput } from '../../ui/AppText';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,6 +25,7 @@ import { playSound } from './sound';
 import { VoicePlayer } from './VoicePlayer';
 import { VoiceRecorder, type Recorded } from './VoiceRecorder';
 import { Appear } from '../../ui/motion';
+import { ForwardSheet, MessageSheet, Reactions, ReplyQuote, msgSummary, type MsgAction } from './MessageActions';
 
 export const THEMES: Record<string, { bg: string; fg: string }> = {
   /** the foundation's accent (Branding), read when drawn */
@@ -55,9 +56,13 @@ export function RoomScreen({ id }: { id: number }) {
   const scroll = useRef<ScrollViewInstance>(null);
   const stick = useRef(true);
   const outbox = useOutbox();
-  const meta = r.meta?.conversation as { type: string; title: string; other?: { id: number; name: string; role_label?: string; avatar?: string | null }; is_group: boolean; theme?: string | null; cover?: string | null; read_only?: boolean } | undefined;
+  const meta = r.meta?.conversation as { type: string; title: string; other?: { id: number; name: string; role_label?: string; avatar?: string | null }; is_group: boolean; theme?: string | null; cover?: string | null; can_delete_any?: boolean; read_only?: boolean } | undefined;
   const shareable: string[] = r.meta?.shareable ?? [];
-  const msgs = useMemo(() => mergeById(r.data ?? [], extra), [r.data, extra]);
+  const [changed, setChanged] = useState<Record<number, Msg>>({});   // messages changed here (reaction, star, delete) until the next load
+  const msgs = useMemo(() => mergeById(r.data ?? [], extra).map((m) => changed[m.id] ?? m), [r.data, extra, changed]);
+  const [menu, setMenu] = useState<Msg | null>(null);        // long press on a message
+  const [fwd, setFwd] = useState<number | null>(null);       // Forward to…
+  const [reply, setReply] = useState<{ id: number; user: string; text: string } | null>(null);
   const pending = useMemo(() => pendingFor(outbox, id), [outbox, id]);
   const lastId = msgs.reduce((n, m) => Math.max(n, m.id), 0);
   // messages that were already there when the chat opened appear at once; ones that arrive or are sent afterwards slide in
@@ -71,7 +76,6 @@ export function RoomScreen({ id }: { id: number }) {
   const names = (info.data?.members ?? []).map((m) => m.name.split(' ')[0]);
   const subtitle = meta?.is_group ? (names.length ? `${names.slice(0, 4).join(', ')}${names.length > 4 ? ` ${t('rm_more_people', { n: names.length - 4 })}` : ''}` : undefined) : meta?.other?.role_label;
   const headAvatar = meta?.other ? <PersonAvatar id={meta.other.id} v={meta.other.avatar} name={title} size={44} /> : <PrivateImage path={meta?.cover ? `chat/conversations/${id}/cover` : null} fallback={title.charAt(0).toUpperCase()} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden' }} />;
-  const [copyOf, setCopyOf] = useState<string | null>(null);   // long press on a message
 
   // new messages: every 4 seconds while the room is open and the app is in front
   useEffect(() => {
@@ -96,12 +100,33 @@ export function RoomScreen({ id }: { id: number }) {
   };
   const toEnd = () => { if (stick.current) scroll.current?.scrollToEnd({ animated: false }); };
 
+  /** A message the server sent back after a reaction, star or delete: shown at once and kept in the saved history. */
+  function setMsg(m: Msg) {
+    setChanged((c) => ({ ...c, [m.id]: m }));
+    void app.engine.patchCache(path, (p) => (Array.isArray(p.data) ? { ...p, data: p.data.map((x: Msg) => (x.id === m.id ? m : x)) } : undefined));
+  }
+  const fail = (e: any) => toast(e?.offline || !app.online ? t('chat_offline') : e?.message ?? '');
+  const mpath = (mid: number) => `chat/conversations/${id}/messages/${mid}`;
+  function react(m: Msg, emoji: string) {
+    const mine = m.reactions?.find((x) => x.mine);
+    const call = mine && mine.emoji === emoji ? app.engine.write('DELETE', `${mpath(m.id)}/reaction`, undefined, { online: true }) : app.engine.write('PUT', `${mpath(m.id)}/reaction`, { emoji }, { online: true });
+    call.then((res) => { if (res.data) setMsg(res.data); }, fail);
+  }
+  function onAction(m: Msg, a: MsgAction) {
+    if (a === 'reply') setReply({ id: m.id, user: m.mine ? t('mx_you') : (m.user || m.external_name || ''), text: msgSummary(m) });
+    else if (a === 'copy') void Clipboard.setStringAsync(m.body ?? '').then(() => toast(t('mx_copied')), () => undefined);
+    else if (a === 'fwd') setFwd(m.id);
+    else if (a === 'star') app.engine.write(m.starred ? 'DELETE' : 'PUT', `${mpath(m.id)}/star`, undefined, { online: true }).then((res) => { if (res.data) setMsg(res.data); }, fail);
+    else if (a === 'del') Alert.alert(t('mx_del'), t('mx_del_q'), [{ text: t('cancel'), style: 'cancel' }, { text: t('mx_del'), style: 'destructive', onPress: () => { app.engine.write('DELETE', mpath(m.id), undefined, { online: true }).then((res) => { if (res.data) setMsg(res.data); }, fail); } }]);
+  }
+
   async function sendText(like = false) {
     const text = like && !draft.trim() ? '\u{1F44D}' : draft.trim();   // the thumbs-up sends a 👍 at once
     if (!text) return;
     setErr(''); if (!like) setDraft('');
     try {
-      const res = await app.engine.write('POST', path, { body: text }, { label: `${title}: ${text.slice(0, 40)}` });
+      const res = await app.engine.write('POST', path, { body: text, ...(reply && !like ? { reply_to: reply.id } : {}) }, { label: `${title}: ${text.slice(0, 40)}` });
+      if (!like) setReply(null);
       stick.current = true;
       if (!res.queued && res.data) { setExtra((cur) => mergeById(cur, [res.data])); playSound('send', sounds); r.reload(); }
     } catch (e: any) { if (!like) setDraft(text); setErr(e?.message ?? ''); }
@@ -182,23 +207,40 @@ export function RoomScreen({ id }: { id: number }) {
   const timeOf = (m: Msg) => clockTime(m.at, locale());
   /** One message. `stamp` is true for the last bubble of a run: its time sits in the bottom corner. */
   function messageView(m: Msg, stamp: boolean) {
-    const time = stamp ? <Text style={{ fontSize: 11, color: ink(m.mine), opacity: 0.6, alignSelf: 'flex-end', marginTop: 2 }}>{timeOf(m)}</Text> : null;
+    const time = stamp ? <Text style={{ fontSize: 11, color: ink(m.mine), opacity: 0.6, alignSelf: 'flex-end', marginTop: 2 }}>{m.starred ? '★ ' : ''}{timeOf(m)}</Text> : null;
+    const hold = { onLongPress: () => setMenu(m), delayLongPress: 350 };
+    if (m.deleted) {
+      return (
+        <View key={m.id} style={{ alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
+          <View testID={`deleted-${m.id}`} style={[bubble(false), { backgroundColor: 'transparent' }]}><Text style={{ color: color.muted, fontStyle: 'italic', fontSize: 15 }}>{t('mx_deleted')}</Text></View>
+        </View>
+      );
+    }
+    const head = m.forwarded || m.reply ? (
+      <>
+        {m.forwarded ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: 0.7, marginBottom: 2 }}><Icon name="fwd" size={13} tint={ink(m.mine)} /><Text style={{ fontSize: 12, fontStyle: 'italic', color: ink(m.mine) }}>{t('mx_forwarded')}</Text></View> : null}
+        {m.reply ? <ReplyQuote r={m.reply} ink={ink(m.mine)} /> : null}
+      </>
+    ) : null;
     return (
       <Appear key={m.id} animate={baseId !== null && m.id > baseId} style={{ gap: 4, alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
-        {m.card ? cardView(m.card, m.mine) : null}
+        {head && !m.body ? <View style={bubble(m.mine)}>{head}</View> : null}
+        {m.card ? <Pressable accessibilityRole="button" accessibilityLabel={t(`k_${m.card.kind}`)} {...hold}>{cardView(m.card, m.mine)}</Pressable> : null}
         {m.file?.kind === 'image' ? (
-          <Pressable testID={`img-${m.id}`} accessibilityRole="button" accessibilityLabel={t('rm_photo_msg')} onPress={() => setViewer(m.id)}>
+          <Pressable testID={`img-${m.id}`} accessibilityRole="button" accessibilityLabel={t('rm_photo_msg')} onPress={() => setViewer(m.id)} {...hold}>
             <PrivateImage path={`chat/conversations/${id}/messages/${m.id}/file`} style={{ width: 220, height: 220, borderRadius: 18, overflow: 'hidden' }} />
           </Pressable>
         ) : null}
-        {m.file?.kind === 'audio' ? <View style={bubble(m.mine)}><VoicePlayer cid={id} id={m.id} ms={m.file.ms} peaks={m.file.peaks} />{time}</View> : null}
+        {m.file?.kind === 'audio' ? <Pressable testID={`voice-${m.id}`} accessibilityRole="button" accessibilityLabel={t('mx_voice')} {...hold} style={bubble(m.mine)}><VoicePlayer cid={id} id={m.id} ms={m.file.ms} peaks={m.file.peaks} />{time}</Pressable> : null}
         {m.body ? (
-          <Pressable testID={`msg-${m.id}`} accessibilityRole="text" onLongPress={() => setCopyOf(m.body)} delayLongPress={350} accessibilityLabel={m.body} accessibilityHint={t('rm_copy')} style={bubble(m.mine)}>
-            <Text selectable style={{ color: ink(m.mine), fontSize: 16 }}>{m.body}</Text>
+          <Pressable testID={`msg-${m.id}`} accessibilityRole="text" {...hold} accessibilityLabel={m.body} accessibilityHint={t('rm_msg_hint')} style={bubble(m.mine)}>
+            {head}
+            <Text style={{ color: ink(m.mine), fontSize: 16 }}>{m.body}</Text>
             {time}
           </Pressable>
         ) : null}
-        {stamp && !m.body && m.file?.kind !== 'audio' ? <Text style={{ fontSize: 11, color: color.muted }}>{timeOf(m)}</Text> : null}
+        {stamp && !m.body && m.file?.kind !== 'audio' ? <Text style={{ fontSize: 11, color: color.muted }}>{m.starred ? '★ ' : ''}{timeOf(m)}</Text> : null}
+        <Reactions m={m} onTap={(e) => { if (!meta?.read_only) react(m, e); }} />
       </Appear>
     );
   }
@@ -259,6 +301,17 @@ export function RoomScreen({ id }: { id: number }) {
           <Text testID="readOnly" style={{ color: color.muted, textAlign: 'center', fontSize: 14 }}>{t('rm_readonly')}</Text>
         </View>
       ) : recording ? <VoiceRecorder onSend={sendVoice} onClose={() => setRecording(false)} onError={setErr} /> : (
+        <View>
+        {reply ? (
+          <View testID="replyBar" style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginHorizontal: space.md, marginTop: space.xs, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: 14, backgroundColor: color.soft }}>
+            <Icon name="reply" size={16} tint={color.text} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: color.text }}>{t('mx_replying', { n: reply.user })}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 13, color: color.muted }}>{reply.text}</Text>
+            </View>
+            <Pressable testID="replyCancel" accessibilityRole="button" accessibilityLabel={t('cancel')} onPress={() => setReply(null)} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}><Icon name="x" size={18} tint={color.text} /></Pressable>
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: space.sm, paddingBottom: Math.max(space.md, insets.bottom) }}>
           {/* one rounded pill in the accent colour: Plus, the message field, Smiley and Mic (UPDATE-146); photos are in the Plus menu */}
           <View testID="composer" style={{ flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: color.lime, borderRadius: 26, paddingHorizontal: 4 }}>
@@ -276,6 +329,7 @@ export function RoomScreen({ id }: { id: number }) {
             )}
           </Appear>
         </View>
+        </View>
       )}
 
       <Sheet visible={emo} title={t('mx_more')} onClose={() => setEmo(false)}>
@@ -284,9 +338,8 @@ export function RoomScreen({ id }: { id: number }) {
         </View>
       </Sheet>
 
-      <Sheet visible={copyOf !== null} title={t('rm_copy')} onClose={() => setCopyOf(null)}>
-        <Row testID="copyMsg" icon="clip" title={t('rm_copy')} subtitle={copyOf ? copyOf.slice(0, 80) : undefined} onPress={() => { const text = copyOf ?? ''; setCopyOf(null); void Clipboard.setStringAsync(text).then(() => toast(t('rm_copied')), () => undefined); }} />
-      </Sheet>
+      <MessageSheet msg={menu} readOnly={!!meta?.read_only} canDeleteAny={!!meta?.can_delete_any} onReact={react} onAction={onAction} onClose={() => setMenu(null)} />
+      <ForwardSheet msgId={fwd} cid={id} onClose={() => setFwd(null)} />
 
       <Sheet visible={attach} title={t('chat_attach')} onClose={() => setAttach(false)}>
         <Row icon="camera" title={t('rm_photo_item')} subtitle={t('rm_photo_sub')} onPress={() => void sendPhoto(false)} />

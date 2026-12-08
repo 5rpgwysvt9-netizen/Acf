@@ -1,7 +1,7 @@
 import { normalize } from '../orphans/form';
 
-export interface ListConv { id: number; type: 'general' | 'group' | 'direct'; title: string; other?: { name: string } | null; last?: string | null; last_by?: string | null; last_at?: string | null; unread?: number }
-export type ListFilter = 'all' | 'unread' | 'groups';
+export interface ListConv { id: number; type: 'general' | 'group' | 'direct'; title: string; other?: { name: string } | null; last?: string | null; last_by?: string | null; last_at?: string | null; unread?: number; favourite?: boolean }
+export type ListFilter = 'all' | 'unread' | 'fav' | 'groups';
 
 const DAY = 86400000;
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -35,6 +35,7 @@ export function filterConvs<T extends ListConv>(list: T[], q: string, filter: Li
   return list.filter((c) => {
     if (filter === 'unread' && !(c.unread && c.unread > 0)) return false;
     if (filter === 'groups' && c.type === 'direct') return false;
+    if (filter === 'fav' && !c.favourite) return false;
     if (!words.length) return true;
     const hay = normalize(`${c.type === 'general' ? general : c.title} ${c.other?.name ?? ''} ${c.last_by ?? ''} ${/^\[/.test(c.last ?? '') ? '' : c.last ?? ''}`);
     return words.every((w) => hay.includes(w));

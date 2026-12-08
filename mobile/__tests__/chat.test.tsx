@@ -55,6 +55,11 @@ const request: RequestFn = async (method, path, rawBody, extra) => {
   }
   if (method === 'POST' && path === 'chat/conversations/2/messages') return ok(base(100 + calls.length, { user_id: 4, mine: true, user: 'President Admin', body: body.body ?? null, card: body.card ? { kind: 'child', access: true, label: 'Amina', sub: 'ACF-1', href: 'person.html?id=1' } : null }));
   if (method === 'POST' && path === 'chat/groups') return ok({ id: 9, title: body.title });
+  { const mm = path.match(/^chat\/conversations\/2\/messages\/(\d+)(\/(reaction|star|forward))?$/); if (mm) { const m0 = msgs.find((x) => x.id === Number(mm[1])) ?? base(Number(mm[1]));
+    if (mm[3] === 'reaction') return ok({ ...m0, reactions: method === 'PUT' ? [{ emoji: body.emoji, count: 1, mine: true }] : [] });
+    if (mm[3] === 'star') return ok({ ...m0, starred: method === 'PUT' });
+    if (mm[3] === 'forward') return ok({ forwarded: 1 });
+    if (method === 'DELETE') return ok({ ...m0, body: null, deleted: true }); } }
   return ok({});
 };
 const nav: Nav = { push: jest.fn(), pop: jest.fn(), replace: jest.fn(), openSection: jest.fn() };
@@ -326,8 +331,48 @@ describe('chat screen: WhatsApp-style layout', () => {
   it('a long press on a text message offers Copy', async () => {
     setup(); await wrap(<RoomScreen id={2} />);
     await fireEvent(await screen.findByTestId('msg-1'), 'longPress');
-    await fireEvent.press(await screen.findByTestId('copyMsg'));
+    await fireEvent.press(await screen.findByTestId('mx-copy'));
     await waitFor(() => expect(mockCopy).toHaveBeenCalledWith('hello 1'));
+  });
+  it('long press: a reaction is sent and shown under the message; tapping it again removes it', async () => {
+    setup(); await wrap(<RoomScreen id={2} />);
+    await fireEvent(await screen.findByTestId('msg-1'), 'longPress');
+    await fireEvent.press(await screen.findByTestId('rx-❤️'));
+    await screen.findByTestId('rxc-1-❤️');
+    expect(calls.some((c) => c.method === 'PUT' && c.path === 'chat/conversations/2/messages/1/reaction' && c.body.emoji === '❤️')).toBe(true);
+    await fireEvent.press(screen.getByTestId('rxc-1-❤️'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === 'chat/conversations/2/messages/1/reaction')).toBe(true));
+  });
+  it('Reply quotes the message above the field and sends reply_to', async () => {
+    setup(); await wrap(<RoomScreen id={2} />);
+    await fireEvent(await screen.findByTestId('msg-1'), 'longPress');
+    await fireEvent.press(await screen.findByTestId('mx-reply'));
+    expect(screen.getByText('Replying to Aisha Ali')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('message'), 'ok');
+    await fireEvent.press(screen.getByTestId('send'));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === 'chat/conversations/2/messages')?.body).toEqual({ body: 'ok', reply_to: 1 }));
+    expect(screen.queryByTestId('replyBar')).toBeNull();
+  });
+  it('Star marks the message; Forward lists other chats and sends to the one picked; Delete is only on my own', async () => {
+    msgs.push(base(5, { mine: true, user_id: 4, user: 'President Admin', body: 'mine' }));
+    setup(); await wrap(<RoomScreen id={2} />);
+    await fireEvent(await screen.findByTestId('msg-1'), 'longPress');
+    expect(screen.queryByTestId('mx-del')).toBeNull();
+    await fireEvent.press(screen.getByTestId('mx-star'));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT' && c.path === 'chat/conversations/2/messages/1/star')).toBe(true));
+    await fireEvent(await screen.findByTestId('msg-1'), 'longPress');
+    expect(screen.getByText('Unstar')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('mx-fwd'));
+    await fireEvent.press(await screen.findByTestId('fwd-1'));
+    await waitFor(() => expect(calls.find((c) => c.path === 'chat/conversations/2/messages/1/forward')?.body).toEqual({ to: [1] }));
+    await fireEvent(await screen.findByTestId('msg-5'), 'longPress');
+    expect(screen.getByTestId('mx-del')).toBeTruthy();
+  });
+  it('a deleted message shows "This message was deleted" and offers nothing', async () => {
+    msgs.push(base(6, { body: null, deleted: true }));
+    setup(); await wrap(<RoomScreen id={2} />);
+    await screen.findByTestId('deleted-6');
+    expect(screen.getByText('This message was deleted')).toBeTruthy();
   });
 });
 

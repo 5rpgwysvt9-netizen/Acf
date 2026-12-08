@@ -36,7 +36,7 @@ export function ChatListScreen() {
   const all = r.data ?? [];
   const shown = filterConvs(all, q, filter, t('chat_general'));
   const unread = unreadTotal(all);
-  const chips: { k: ListFilter; label: string }[] = [{ k: 'all', label: t('chats_all') }, { k: 'unread', label: unread ? `${t('chats_unread')} ${unread}` : t('chats_unread') }, { k: 'groups', label: t('chats_groups') }];
+  const chips: { k: ListFilter; label: string }[] = [{ k: 'all', label: t('chats_all') }, { k: 'unread', label: unread ? `${t('chats_unread')} ${unread}` : t('chats_unread') }, { k: 'fav', label: t('chats_fav') }, { k: 'groups', label: t('chats_groups') }];
   const rtl = isRTL();
 
   return (

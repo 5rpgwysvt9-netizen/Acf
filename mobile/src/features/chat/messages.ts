@@ -15,6 +15,12 @@ export interface Msg {
   is_system?: boolean;
   /** Imported chats: the sender's WhatsApp name when that person has no account. */
   external_name?: string | null;
+  /** Message actions (web UPDATE-87+): reactions, star, delete for everyone, forwarded mark and the quoted message of a reply. */
+  reactions?: { emoji: string; count: number; mine?: boolean }[];
+  starred?: boolean;
+  deleted?: boolean;
+  forwarded?: boolean;
+  reply?: { id: number; user?: string | null; body?: string | null; kind?: string | null; deleted?: boolean } | null;
 }
 
 /** A message that is still on the phone, waiting for the connection. */
