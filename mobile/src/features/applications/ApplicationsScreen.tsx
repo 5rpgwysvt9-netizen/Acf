@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -13,6 +13,7 @@ import { PullRefresh } from '../../ui/PullRefresh';
 import { normalize } from '../orphans/form';
 import { SORTS, sortRows } from '../../ui/sorting';
 import { SortButton, useSortChoice } from '../../ui/SortSheet';
+import { AppScroll } from '../../ui/AppScroll';
 
 export interface AppRow { id: number; reference: string; status: 'new' | 'approved' | 'rejected'; name_en?: string | null; name_ar?: string | null; submitted_at?: string; photos?: number; age?: number | null; birth_date?: string | null }
 const TABS = ['new', 'approved', 'rejected'] as const;
@@ -32,7 +33,7 @@ export function ApplicationsScreen() {
   const items = sortRows((d?.items.filter((a) => a.status === cur) ?? []).filter((a) => !words.length || words.every((w) => normalize(`${a.name_en ?? ''} ${a.name_ar ?? ''} ${a.reference}`).includes(w))), sortK,
     (a) => ({ id: a.id, name_en: a.name_en, name_ar: a.name_ar, age: a.age, birth: a.birth_date, status: a.status, updated: a.submitted_at }), ['new', 'approved', 'rejected']);
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <View><H1>{t('ap_title')}</H1><Body muted>{t('ap_sub')}</Body></View>
       {!app.online && !d ? <Banner text={t('need_conn')} /> : null}
       {d ? <Segmented options={TABS.map((k) => `${t(`ap_${k}`)} (${d.counts?.[k] ?? 0})`)} value={tab} onChange={setTab} /> : null}
@@ -42,6 +43,6 @@ export function ApplicationsScreen() {
           trailing={<Chip text={t(`ap_${a.status}`)} kind={a.status === 'new' ? 'bad' : a.status === 'approved' ? 'ok' : 'default'} />} onPress={() => nav.push({ name: 'application', id: a.id })} />
       ))}
       <Text style={{ color: color.muted, fontSize: 12 }}>{''}</Text>
-    </ScrollView>
+    </AppScroll>
   );
 }

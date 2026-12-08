@@ -15,6 +15,7 @@ import { Icon } from '../../ui/Icon';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PersonAvatar } from '../../ui/PersonAvatar';
 import { Appear } from '../../ui/motion';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface Conv { id: number; type: 'general' | 'group' | 'direct'; title: string; other?: { id: number; name: string; avatar?: string | null } | null; cover?: string | null; last?: string | null; last_by?: string | null; last_at?: string | null; unread?: number }
 
@@ -39,7 +40,7 @@ export function ChatListScreen() {
   const rtl = isRTL();
 
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text accessibilityRole="header" style={{ fontSize: 34, fontWeight: '800', color: color.ink, letterSpacing: -0.8 }}>{t('chats_title')}</Text>
         {staff ? (
@@ -106,7 +107,7 @@ export function ChatListScreen() {
         <Row testID="newGroup" icon="users" title={t('grp_new')} onPress={() => { setMenu(false); nav.push({ name: 'newGroup' }); }} />
       </Sheet>
       {people ? <PeopleSheet existing={r.data ?? []} onClose={() => setPeople(false)} onOpen={(id) => { setPeople(false); nav.push({ name: 'room', id }); }} /> : null}
-    </ScrollView>
+    </AppScroll>
   );
 }
 

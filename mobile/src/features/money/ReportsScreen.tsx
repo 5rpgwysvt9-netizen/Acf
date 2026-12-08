@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import React, { useMemo, useState } from 'react';
-import { ScrollView } from 'react-native';
+import {  } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -15,6 +15,7 @@ import { color, space } from '../../ui/theme';
 import { paymentsCsv } from './csv';
 import type { PayRow } from './PaymentsScreen';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 /** Payment summary for a month. The CSV is built on the phone from the rows and handed to the share sheet (needs a connection, as decided with the client). */
 export function ReportsScreen() {
@@ -38,7 +39,7 @@ export function ReportsScreen() {
   }
 
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <H1>{t('rep_title')}</H1>
       <Text style={{ color: color.muted }}>{t('rep_scope')}</Text>
       <PillRow items={['all', 'bank', 'cash'].map((k) => ({ k, label: t(k) }))} value={scope} onChange={setScope} />
@@ -56,6 +57,6 @@ export function ReportsScreen() {
           {!app.online && app.can('reports.export') ? <Text style={{ color: color.muted, fontSize: 13 }}>{t('need_conn')}</Text> : null}
         </Card>
       )}
-    </ScrollView>
+    </AppScroll>
   );
 }

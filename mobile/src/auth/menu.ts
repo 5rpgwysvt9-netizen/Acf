@@ -26,20 +26,37 @@ export const MENU: MenuItem[] = [
 
 const PRI = ['dashboard', 'departments', 'partners', 'attendance', 'work', 'applications', 'photoupdates', 'payments', 'website', 'projects', 'users', 'system', 'security', 'updates', 'audit', 'files', 'family', 'reports', 'settings'];
 
+/** Places that are not in the tab bar or the More list: they are opened from the Orphans settings page, the Home cards and notification links. */
+export const HIDDEN_PLACES = ['applications', 'photoupdates'];
+
 export function allowed(permissions: string[]): MenuItem[] {
   return MENU.filter((m) => !m.perm || m.perm.split('|').some((p) => permissions.includes(p)));
 }
 
+/** What the person may open, tab bar places only: no Applications or Photo updates; Reports only for people without the orphans department (Finance, for example). */
+export function barPlaces(permissions: string[]): MenuItem[] {
+  return allowed(permissions).filter((m) => !HIDDEN_PLACES.includes(m.id) && !(m.id === 'reports' && permissions.includes('children.view')));
+}
+
+export const MORE_TAB: MenuItem = { id: '__more', label: 'n_more', perm: null, icon: 'dots' };
+
 /**
- * The bottom bar, as on the website: up to five places. A role with more keeps four and Settings is the fifth; the others are listed on the Settings screen.
- * Chat comes first, then Home, then the role's places in their usual order.
+ * The tab bar: up to five. With more than four places besides Settings, three places, then More, then Settings (always last).
+ * Classic order: Chat, Home, Departments, then the role's places. Beta takes Home out and puts it at position ceil(n / 2) of the
+ * remaining tabs (five tabs: Chat, Departments, Home, More, Settings). `more` is what the More tab lists.
  */
-export function splitMenu(permissions: string[]): { core: MenuItem[]; more: MenuItem[] } {
+export function splitMenu(permissions: string[], beta = false): { tabs: MenuItem[]; more: MenuItem[] } {
   const first = ['chat', 'dashboard'];
   const rank = (id: string) => { const f = first.indexOf(id); return f >= 0 ? f - 100 : PRI.indexOf(id); };
-  const sorted = allowed(permissions).sort((a, b) => rank(a.id) - rank(b.id));
+  const sorted = barPlaces(permissions).sort((a, b) => rank(a.id) - rank(b.id));
   const settings = sorted.find((m) => m.id === 'settings');
   const others = sorted.filter((m) => m.id !== 'settings');
-  if (sorted.length <= 5) return { core: sorted, more: [] };
-  return { core: [...others.slice(0, 4), ...(settings ? [settings] : [])], more: others.slice(4) };
+  const hasMore = others.length > 4;
+  const places = hasMore ? others.slice(0, 3) : others;
+  let tabs: MenuItem[] = [...places, ...(hasMore ? [MORE_TAB] : []), ...(settings ? [settings] : [])];
+  if (beta) {
+    const home = tabs.find((m) => m.id === 'dashboard');
+    if (home) { const rest = tabs.filter((m) => m !== home); rest.splice(Math.ceil(rest.length / 2), 0, home); tabs = rest; }
+  }
+  return { tabs, more: hasMore ? others.slice(3) : [] };
 }

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { isRTL } from '../../i18n';
 import { Icon } from '../../ui/Icon';
+import { useDesign } from '../../ui/design';
 import { color, space } from '../../ui/theme';
 
 /**
@@ -28,13 +29,14 @@ export interface IRowProps {
 
 export function IRow({ label, icon, value, onPress, chevron, toggle, danger, busy, testID, top }: IRowProps) {
   const rtl = isRTL();
+  const beta = useDesign() === 'beta';
   const act = toggle ? () => toggle.set(!toggle.on) : onPress;
   return (
     <Pressable testID={testID} disabled={!act || busy} onPress={act} accessibilityRole={toggle ? 'switch' : act ? 'button' : undefined}
       accessibilityState={toggle ? { checked: toggle.on } : { busy: !!busy }} accessibilityLabel={value && !toggle ? `${label}: ${value}` : label}
       style={({ pressed }) => [s.row, pressed && { backgroundColor: 'rgba(23,48,13,0.06)' }, busy && { opacity: 0.6 }]}>
       {top ? <View pointerEvents="none" style={[s.line, { start: icon ? 60 : space.lg }]} /> : null}
-      {icon ? <View style={{ width: 28, alignItems: 'center' }}><Icon name={icon} size={24} /></View> : null}
+      {icon ? (beta ? <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={20} tint={danger ? '#B91C1C' : color.ink} /></View> : <View style={{ width: 28, alignItems: 'center' }}><Icon name={icon} size={24} /></View>) : null}
       {danger ? <Text style={s.danger}>{label}</Text> : <Text numberOfLines={1} style={s.label}>{label}</Text>}
       {!danger ? <Text numberOfLines={1} style={[s.value, { textAlign: rtl ? 'left' : 'right' }]}>{value ?? ''}</Text> : null}
       {toggle ? <Switch value={toggle.on} onValueChange={toggle.set} accessibilityLabel={label} trackColor={{ true: color.lime, false: undefined }} />

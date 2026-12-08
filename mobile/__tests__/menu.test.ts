@@ -1,4 +1,4 @@
-import { allowed, splitMenu } from '../src/auth/menu';
+import { allowed, barPlaces, splitMenu } from '../src/auth/menu';
 
 it('family user sees home, chat, family and settings only', () => {
   const ids = allowed(['family.view_own', 'chat.guest']).map((m) => m.id);
@@ -10,16 +10,25 @@ it('a technical admin without chat never sees chat or orphans', () => {
   expect(ids).not.toContain('departments');
   expect(ids).toContain('system');
 });
-it('bar is as the website: up to five places; with more, four and Settings, the rest go to Settings', () => {
-  const perms = ['children.view', 'chat.use', 'payments.view', 'projects.view', 'users.manage', 'audit.read', 'partners.manage'];
-  const { core, more } = splitMenu(perms);
-  expect(core).toHaveLength(5);
-  expect(core.map((m) => m.id)).toEqual(['chat', 'dashboard', 'departments', 'partners', 'settings']);
-  expect(more.map((m) => m.id)).toEqual(expect.arrayContaining(['payments', 'projects', 'users', 'audit']));
-  expect(more.find((m) => m.id === 'settings')).toBeUndefined();
+it('the bar shows up to five; with more than four places it is three places, More and Settings', () => {
+  const perms = ['children.view', 'chat.use', 'payments.view', 'projects.view', 'users.manage', 'audit.read', 'partners.manage', 'applications.review', 'updates.review'];
+  const { tabs, more } = splitMenu(perms);
+  expect(tabs.map((m) => m.id)).toEqual(['chat', 'dashboard', 'departments', '__more', 'settings']);
+  expect(more.map((m) => m.id)).toEqual(expect.arrayContaining(['partners', 'payments', 'projects', 'users', 'audit']));
+  expect(more.map((m) => m.id)).not.toContain('applications');   // Applications and Photo updates are in no menu
+  expect(more.map((m) => m.id)).not.toContain('photoupdates');
 });
-it('a role with five places or fewer shows them all and nothing is left over', () => {
-  const { core, more } = splitMenu(['family.view_own', 'chat.guest']);
-  expect(core.map((m) => m.id)).toEqual(['chat', 'dashboard', 'family', 'settings']);
+it('a role with four places or fewer shows them all, Settings last', () => {
+  const { tabs, more } = splitMenu(['family.view_own', 'chat.guest']);
+  expect(tabs.map((m) => m.id)).toEqual(['chat', 'dashboard', 'family', 'settings']);
   expect(more).toEqual([]);
+});
+it('Reports stays for Finance but not for people with the orphans department', () => {
+  expect(splitMenu(['reports.view', 'payments.view']).tabs.map((m) => m.id)).toContain('reports');
+  expect(barPlaces(['reports.view', 'children.view']).map((m) => m.id)).not.toContain('reports');
+});
+it('Beta puts Home in the middle: Chat, Departments, Home, More, Settings', () => {
+  const perms = ['children.view', 'chat.use', 'payments.view', 'projects.view', 'users.manage'];
+  expect(splitMenu(perms, true).tabs.map((m) => m.id)).toEqual(['chat', 'departments', 'dashboard', '__more', 'settings']);
+  expect(splitMenu(['family.view_own', 'chat.guest'], true).tabs.map((m) => m.id)).toEqual(['chat', 'family', 'dashboard', 'settings']);   // 4 tabs: Home in the third place
 });

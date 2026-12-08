@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import type { Downloaded } from '../../data/download';
@@ -11,6 +11,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { CHOICES, codeLetter, counterOf, draftFrom, KINDS, optionLabel, reportBody, reportYears, type Draft, type Kind } from './report';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 /** The Dar Al Ber yearly report of one orphan: person responsible, the form's choices, three texts the system writes (change them freely), approve, and the PDF made from Dar Al Ber's own form on the server. Needs a connection. */
 export function ReportScreen({ id }: { id: number }) {
@@ -85,7 +86,7 @@ export function ReportScreen({ id }: { id: number }) {
     <View style={{ flex: 1 }}>
       <BackBar title={t('rp_title')} onBack={nav.pop} />
 <BigText.Provider value>
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <FormHead />
         <Text style={{ color: color.muted }}>{t('rp_year')}</Text>
         <PillRow items={reportYears().map((y) => ({ k: String(y), label: String(y) }))} value={String(year)} onChange={(k) => { setData(null); setLoadErr(''); setYear(Number(k)); }} />
@@ -136,7 +137,7 @@ export function ReportScreen({ id }: { id: number }) {
         {canEdit ? <Button testID="repApprove" kind="ghost" title={t(d.status === 'approved' ? 'rp_unapprove' : 'rp_approve')} onPress={() => void onApprove(d.status !== 'approved')} disabled={busy || !app.online} /> : null}
         <Button testID="repPdf" kind="ghost" title={t('rp_pdf')} onPress={() => void makePdf()} disabled={busy || !d.form.available || !app.online} />
         {pdf ? <Card><Text style={{ fontWeight: '700', color: color.ink }}>{pdf.name}</Text><Button testID="openPdf" title={t('fm_open')} onPress={() => void app.openFile(pdf)} /></Card> : null}
-      </ScrollView>
+      </AppScroll>
       </BigText.Provider>
     </View>
   );

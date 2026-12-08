@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { getLang, locale, t, dateOnly } from '../../i18n';
@@ -8,6 +8,7 @@ import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, H1 } from '../../ui/kit';
 import { color, radius, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface AuditRow { id: number; at: string; area: string; text: { en: string; ar: string }; actor?: { name: string; role_label?: string } | null; subject?: { label: string } | null; details: { en: string; ar: string; value: string }[]; ip?: string | null }
 const AREAS = ['all', 'security', 'accounts', 'orphans', 'finance', 'projects', 'education', 'website', 'chat', 'attendance', 'system'];
@@ -42,7 +43,7 @@ export function AuditScreen() {
 
   let lastDay = '';
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <H1>{t('audit_title')}</H1>
       <Body muted>{t('audit_note')}</Body>
       <PillRow items={AREAS.map((k) => ({ k, label: t(`au_${k}`) }))} value={area} onChange={setArea} />
@@ -71,6 +72,6 @@ export function AuditScreen() {
         );
       })}
       {page < last ? <Button kind="ghost" title={t('au_more')} onPress={() => void load(page + 1, true)} /> : null}
-    </ScrollView>
+    </AppScroll>
   );
 }

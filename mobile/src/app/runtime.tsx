@@ -6,6 +6,8 @@ import { addSaved, clearSavedList, listSaved, removeSavedEntry, type SavedFile }
 import * as Updates from 'expo-updates';
 import { initA11y, type A11y } from '../ui/a11y';
 import { applyBrand, cleanBrand, getBrand, pickLang } from '../ui/brand';
+import { asDesign, setDesign } from '../ui/design';
+import { clearSavedAvatars } from '../ui/TopAvatar';
 import { unregisterPush } from '../features/notifications/push';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
@@ -44,7 +46,7 @@ export interface AppApi {
   dismissNewDevice: () => void;
   refreshMe: () => Promise<void>;
   /** Changes one of this person's switches (monthly reminders, show amounts, sounds): shown at once, sent to the server (queued when offline). */
-  setPreference: (key: string, value: boolean) => Promise<void>;
+  setPreference: (key: string, value: boolean | string) => Promise<void>;
   partner: string;
   partners: Partner[];
   /** Unread chat messages and unread notices (polled while the app is open). */
@@ -107,6 +109,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const session = new Session(secure, store);
       await session.load();
       applyBrand(cleanBrand(await store.metaGet('brand')));   // the last branding seen, before anything is drawn (no flash of the old look)
+      setDesign(asDesign(await store.metaGet('design')));   // the look of the last start, before the first screen (no flash of the other look)
       const lg = await store.metaGet<Lang>('lang');
       const want = pickLang(lg);   // the person's own choice if that language is on, else the foundation's default
       if ((lg || want !== getLang()) && setLang(want) && lg !== want) {
@@ -193,7 +196,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const r = ref.current; if (!r?.session.token || !r.net.online) return;
     try {
       const res = await createRequest({ base: () => API_BASE, token: () => r.session.token, deviceToken: () => r.session.deviceToken, partner: () => r.session.partner })('GET', 'me');
-      if (res.ok && res.json?.data) { await r.session.updateUser(res.json.data); await r.engine.markExpired(false); bump(); }
+      if (res.ok && res.json?.data) {
+        await r.session.updateUser(res.json.data); await r.engine.markExpired(false);
+        const d = asDesign(res.json.data?.preferences?.design); setDesign(d); await r.store.metaSet('design', d);   // the account's choice follows the person to every device
+        bump();
+      }
       else if (res.status === 401) await r.engine.markExpired(true);
     } catch { /* offline: keep what we have */ }
   }
@@ -254,6 +261,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (different) { await engine.wipeAll(); clearSaved(); clearTmp(); await clearSavedList(store); }
         await engine.markExpired(false);
         setNewDevice(d.device && !d.device.trusted ? d.device : null);
+        { const ds = asDesign(d.user?.preferences?.design); setDesign(ds); await store.metaSet('design', ds); }   // the account's look, at once
         void engine.sync();
         bump();
         void refreshPartnersInternal();
@@ -268,11 +276,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setNewDevice(null);
         setUnread(0); setNotices(0); setPartners([]); setLastDownload(null);
         await store.metaSet('partners', null); await store.metaSet('lastDownload', null);
+        setDesign('classic'); await store.metaSet('design', null);   // sign-out removes the saved design and the saved top-bar picture
+        await clearSavedAvatars();
         bump();
       },
       async setPreference(key, value) {
         const u = session.user; if (!u) return;
         await session.updateUser({ ...u, preferences: { ...(u.preferences ?? {}), [key]: value } });   // shown at once
+        if (key === 'design') { const d = asDesign(value); setDesign(d); await store.metaSet('design', d); }
         bump();
         try { await engine.write('PATCH', 'me/preferences', { [key]: value }, { label: t('set_title') }); } catch { /* kept on the phone; the server copy follows at the next sync */ }
       },

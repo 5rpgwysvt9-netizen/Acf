@@ -4,6 +4,9 @@ import { Text, TextInput } from './AppText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { t, isRTL } from '../i18n';
 import { BrandLogo } from './BrandLogo';
+import { mix } from './brand';
+import { useDesign } from './design';
+import { GradientFill } from './GradientFill';
 import { Icon } from './Icon';
 import { color, onAccentWeight, radius, shadow, space, cardSkin } from './theme';
 
@@ -37,12 +40,14 @@ export function Body({ children, muted, style }: { children: React.ReactNode; mu
 type BtnKind = 'main' | 'ghost' | 'danger';
 export function Button({ title, onPress, kind = 'main', busy, disabled, testID }: { title: string; onPress: () => void; kind?: BtnKind; busy?: boolean; disabled?: boolean; testID?: string }) {
   const big = React.useContext(BigText);
+  const beta = useDesign() === 'beta';
   const bg = kind === 'main' ? color.lime : kind === 'danger' ? color.danger : color.card;
   const fg = kind === 'danger' ? color.white : kind === 'main' ? color.onAccent : color.ink;
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       onPress={onPress} disabled={disabled || busy}
       style={({ pressed }) => [s.btn, big && { minHeight: 59, borderRadius: 16 }, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }, kind === 'ghost' && s.btnGhost]}>
+      {beta && kind === 'main' ? <GradientFill from={mix(color.lime, '#ffffff', 0.35)} to={color.lime} angle={135} radius={24} /> : null}
       {busy ? <ActivityIndicator color={fg} /> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[s.btnText, big && { fontSize: 18 }, { color: fg }, kind === 'main' && { fontWeight: onAccentWeight }]}>{title}</Text>}
     </Pressable>
   );
@@ -185,7 +190,7 @@ export function Sheet({ visible, title, onClose, children }: { visible: boolean;
       {/* the sheet moves up with the keyboard (iPhone), and its content scrolls when the keyboard leaves less room, so no field or button is hidden */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={s.scrim} onPress={onClose} accessibilityRole="none" accessibilityElementsHidden importantForAccessibility="no" />
-        <SafeAreaView edges={['bottom']} style={s.sheet}>
+        <SafeAreaView edges={['bottom']} style={[s.sheet, useDesign() === 'beta' && { borderTopLeftRadius: 30, borderTopRightRadius: 30 }]}>
           <View {...pull.panHandlers} style={{ paddingBottom: space.sm }}>
             <View style={s.handle} />
             <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
@@ -208,7 +213,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: color.card, borderRadius: radius.lg, padding: space.lg },
   h1: { fontSize: 26, fontWeight: '700', letterSpacing: -0.5, color: color.ink, marginBottom: space.sm },
   body: { fontSize: 16, lineHeight: 24, color: color.text },
-  btn: { minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22 },
+  btn: { minHeight: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 22, overflow: 'hidden' },
   btnGhost: { borderWidth: 1, borderColor: color.line },
   btnText: { fontSize: 16, fontWeight: '700' },
   circle: { width: 42, height: 42, borderRadius: 21, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', ...shadow },

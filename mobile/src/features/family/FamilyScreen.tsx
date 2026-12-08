@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useResource } from '../../data/useResource';
@@ -11,6 +11,7 @@ import { PullRefresh } from '../../ui/PullRefresh';
 import { normalize } from '../orphans/form';
 import { SORTS, sortRows } from '../../ui/sorting';
 import { SortButton, useSortChoice } from '../../ui/SortSheet';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface Kid { id: number; status?: string; ref: string | null; external_no?: string | null; name_en: string; name_ar?: string | null; grade?: string | null; age?: number | null; is_self?: boolean; documents: { type: string; on_file: boolean }[] }
 
@@ -23,7 +24,7 @@ export function FamilyScreen() {
   const list = r.data ? sortRows(r.data.filter((c) => !words.length || words.every((w) => normalize(`${c.name_en ?? ''} ${c.name_ar ?? ''} ${c.ref ?? ''} ${c.external_no ?? ''}`).includes(w))), sortK, (c) => ({ id: c.id, name_en: c.name_en, name_ar: c.name_ar, age: c.age, number: c.external_no, status: c.status }), ['active', 'pending', 'ended']) : r.data;
   const me = !!list?.some((c) => c.is_self);
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
       <View><H1>{t(me ? 'fam_me' : 'fam_title')}</H1>{me ? <Body muted>{t('fam_tip')}</Body> : null}</View>
       <StaleNote stale={r.stale} />
       {r.data && r.data.length > 1 ? <View style={{ gap: space.sm }}><SearchBar value={q} onChange={setQ} placeholder={t('search')} /><SortButton choices={SORTS.families} value={sortK} onChange={setSortK} /></View> : null}
@@ -35,6 +36,6 @@ export function FamilyScreen() {
           {c.documents.map((d) => <Row key={d.type} title={t(`d_${d.type}`)} trailing={<Chip text={t(d.on_file ? 'doc_on' : 'doc_missing')} kind={d.on_file ? 'ok' : 'bad'} />} />)}
         </Card>
       ))}
-    </ScrollView>
+    </AppScroll>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { getLang, t } from '../../i18n';
@@ -14,6 +14,7 @@ import { TodayTab } from './TodayTab';
 import { monthNow } from './time';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { onRefresh } from '../../data/refresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 type Tab = 'today' | 'records' | 'people' | 'payroll' | 'setup';
 const TABS: Tab[] = ['today', 'records', 'people', 'payroll', 'setup'];
@@ -63,7 +64,7 @@ export function AttendanceScreen() {
   useEffect(() => onRefresh(() => setTick((x) => x + 1)), []);   // pull down to refresh
 
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
       <View><H1>{t('at_title')}</H1><Body muted>{t('at_lead')}</Body></View>
       <PillRow items={tabs.map((k) => ({ k, label: t(`tb_${k}`) }))} value={tab} onChange={(k) => { setData(null); setState('loading'); setTab(k as Tab); }} />
       {state === 'loading' && !data ? <Loading /> : state === 'error' && !data ? <Banner kind="bad" text={err} /> : data ? (
@@ -76,6 +77,6 @@ export function AttendanceScreen() {
         </>
       ) : null}
       <Text style={{ height: 1 }}>{''}</Text>
-    </ScrollView>
+    </AppScroll>
   );
 }

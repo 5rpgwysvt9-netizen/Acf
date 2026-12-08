@@ -4,6 +4,7 @@ import { Text } from './AppText';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { t } from '../i18n';
 import { mix } from './brand';
+import { isBeta } from './design';
 import { niceTop } from './chartMath';
 import { color, radius, shadow, space, cardSkin } from './theme';
 
@@ -18,7 +19,7 @@ function Bar({ h, on }: { h: number; on: boolean }) {
   return (
     <View style={{ width: '100%', maxWidth: 44, height: h }}>
       <Svg width="100%" height={h}>
-        <Defs><LinearGradient id="g" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={color.lime} /><Stop offset="1" stopColor={mix(color.lime, '#000000', 0.42)} /></LinearGradient></Defs>
+        <Defs><LinearGradient id="g" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={isBeta() ? mix(color.lime, '#ffffff', 0.35) : color.lime} /><Stop offset="1" stopColor={isBeta() ? color.lime : mix(color.lime, '#000000', 0.42)} /></LinearGradient></Defs>
         <Rect x="0" y="0" width="100%" height={h} rx="16" ry="16" fill="url(#g)" />
       </Svg>
     </View>

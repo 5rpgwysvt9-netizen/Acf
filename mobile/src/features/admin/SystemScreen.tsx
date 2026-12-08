@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import React, { useState } from 'react';
-import { Alert, ScrollView, Switch, View } from 'react-native';
+import { Alert, Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -14,6 +14,7 @@ import { color, space } from '../../ui/theme';
 import { LIM_FIELDS, limitsBody, type Range } from './limits';
 import { generatePassword } from './password';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 const err = (e: any) => (e?.offline ? t('need_conn') : e?.message ?? '');
 const fieldErrs = (e: any): Record<string, string> => (e?.errors ? Object.fromEntries(Object.entries<string[]>(e.errors).map(([k, x]) => [k, x[0]])) : {});
@@ -30,7 +31,7 @@ export function SystemScreen() {
   const keys = useResource<any[]>(app.can('system.api_keys') ? 'system/api-keys' : null, { cache: false });
   const h = health.data;
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
       <H1>{t('sys_title')}</H1>
       <Body muted>{t('sys_note')}</Body>
       {!h ? (health.loading ? <Loading /> : <StatusScreen text={app.online ? health.error : null} onRetry={health.reload} />) : (
@@ -50,7 +51,7 @@ export function SystemScreen() {
       {limits.data ? <LimitsCard d={limits.data} onSaved={limits.reload} /> : null}
       {app.can('system.cloudflare') ? <CloudflareCard /> : null}
       {keys.data ? <KeysCard rows={keys.data} onChanged={keys.reload} /> : null}
-    </ScrollView>
+    </AppScroll>
   );
 }
 

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { t } from '../../i18n';
@@ -11,6 +11,7 @@ import { fieldOf, NEW_STEPS, newBody, SCHEMA } from './fields';
 import { EduInput, useDyn } from './kit';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { DateField } from '../../ui/DateField';
+import { AppScroll } from '../../ui/AppScroll';
 
 type Kind = 'teacher' | 'institution' | 'curriculum';
 const PATH: Record<Kind, string> = { teacher: 'edu/teachers', institution: 'edu/institutions', curriculum: 'edu/curricula' };
@@ -57,7 +58,7 @@ export function EduNewScreen({ kind }: { kind: Kind }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t(`nw_${kind}`)} onBack={() => (step > 0 ? setStep(step - 1) : nav.pop())} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: color.muted }}>{step + 1} / {last + 1}</Text>
         <Card>
           {!onExtra ? (
@@ -84,7 +85,7 @@ export function EduNewScreen({ kind }: { kind: Kind }) {
           <View style={{ flex: 1 }}><Button kind="ghost" title={step === 0 ? t('p_cancel') : t('p_back')} onPress={() => (step === 0 ? nav.pop() : setStep(step - 1))} /></View>
           <View style={{ flex: 1 }}>{step < last ? <Button testID="next" title={t('wz_next')} onPress={next} /> : <Button testID="create" title={t('nw_create')} onPress={create} busy={busy} />}</View>
         </View>
-      </ScrollView>
+      </AppScroll>
     </View>
   );
 }

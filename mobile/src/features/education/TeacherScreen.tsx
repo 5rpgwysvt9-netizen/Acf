@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -18,6 +18,7 @@ import { SCHEMA } from './fields';
 import { ContractChip, FieldRows, useDyn } from './kit';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { DateField } from '../../ui/DateField';
+import { AppScroll } from '../../ui/AppScroll';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const day = (d: string, _lang: string) => dateOnly(d);
@@ -59,7 +60,7 @@ export function TeacherScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <Crumbs here={d.ref} trail={[{ label: partnerName(app.partners.find((p) => p.code === app.partner) ?? { code: app.partner, name_en: app.partner, status: 'active' }, app.lang), onPress: () => { nav.pop(); nav.pop(); } }, { label: t('edu_title'), onPress: nav.pop }]} onBack={nav.pop} onHome={() => nav.openSection('dashboard')} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, borderWidth: 1, borderColor: color.line, borderRadius: 28, padding: 18, backgroundColor: color.white }}>
           <Avatar name={name} size={72} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -129,7 +130,7 @@ export function TeacherScreen({ id }: { id: number }) {
           )}
         </Card>
         ) : null}
-      </ScrollView>
+      </AppScroll>
       {renew ? <RenewSheet id={id} current={c} canSalary={!!d.can_salary} onClose={() => setRenew(false)} onSaved={() => { setRenew(false); toast(t('tp_contract_saved')); r.reload(); }} /> : null}
     </View>
   );

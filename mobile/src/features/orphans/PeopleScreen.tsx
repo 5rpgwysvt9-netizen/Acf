@@ -17,6 +17,7 @@ import { filterChildren, type ChildRow } from './form';
 import { SORT_TEXT, SORTS, sortRows, type SortKey } from '../../ui/sorting';
 import { useSortChoice } from '../../ui/SortSheet';
 import { NumbersSheet } from './NumbersSheet';
+import { ORPHAN_TOOL_PERMS } from './OrphansSettingsScreen';
 import { PullRefresh } from '../../ui/PullRefresh';
 
 const TABS = ['all', 'active', 'pending', 'ended'] as const;
@@ -46,7 +47,7 @@ export function PeopleScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <BackBar title={t('people')} onBack={nav.pop} />
+      <BackBar title={t('people')} onBack={nav.pop} action={ORPHAN_TOOL_PERMS.some((p) => app.can(p)) ? <Pressable testID="orphansGear" accessibilityRole="button" accessibilityLabel={t('os_title')} onPress={() => nav.push({ name: 'orphansSettings' })} hitSlop={8}><Icon name="gear" size={22} /></Pressable> : undefined} />
       <PartnerBar />
       <View style={{ paddingHorizontal: space.lg, gap: space.sm, paddingBottom: space.sm }}>
         <Text style={{ color: color.muted }}>{t('total_n', { n: rows.length })}</Text>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -12,6 +12,7 @@ import { Button, Card, CountBadge, Row } from '../../ui/kit';
 import { color, space } from '../../ui/theme';
 import { targetFor, type Target } from './links';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface Item { kind: 'chat' | 'notice'; id: string | number; type: string; title: string; body?: string | null; url?: string | null; unread: boolean; at?: string | null; count: number }
 const ICON: Record<string, string> = { chat: 'chat', application: 'file', education: 'book', security: 'shield', system: 'bell' };
@@ -56,10 +57,10 @@ export function NotificationsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('nt_title')} onBack={nav.pop} action={r.data?.unread ? <Icon name="bell" size={18} tint={color.muted} /> : undefined} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 120 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 120 }}>
         {r.data?.unread ? <Button testID="ntAll" kind="ghost" title={t('nt_all')} onPress={() => void readAll()} disabled={!app.online} /> : null}
         {!r.data ? (r.loading ? <Loading /> : <StatusScreen text={app.online ? r.error : null} onRetry={r.reload} />) : items.length === 0 ? <Empty text={t('nt_none')} /> : <>{group(t('nt_today'), today)}{group(t('nt_earlier'), earlier)}</>}
-      </ScrollView>
+      </AppScroll>
     </View>
   );
 }

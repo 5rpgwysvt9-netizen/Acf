@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -10,6 +10,7 @@ import { Banner, Button, Card, Chip, Field, H1, Row, Sheet } from '../../ui/kit'
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 export interface Project { id: number; name_en: string; name_ar?: string | null; location?: string | null; budget: number; spent: number; status: string; progress: number; _pending?: boolean }
 let tmp = 0;
@@ -23,7 +24,7 @@ export function ProjectsScreen() {
   const hidden = app.user?.preferences?.show_amounts === false;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
         <H1>{t('proj_title')}</H1>
         <StaleNote stale={r.stale} />
         {!r.data ? (r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />) : r.data.length === 0 ? <Empty text={t('none')} /> : r.data.map((p) => {
@@ -42,7 +43,7 @@ export function ProjectsScreen() {
             </Card>
           );
         })}
-      </ScrollView>
+      </AppScroll>
       {app.can('projects.manage') ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: 100, alignItems: 'center' }}>
           <Button testID="addProject" title={`+ ${t('add_proj')}`} onPress={() => setOpen(true)} />

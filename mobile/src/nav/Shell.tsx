@@ -1,11 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, Dimensions, PanResponder, Pressable, View } from 'react-native';
+import { Animated, BackHandler, Dimensions, PanResponder, Pressable, View } from 'react-native';
 import { Text } from '../ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo } from '../ui/BrandLogo';
-import { brandLanguages } from '../ui/brand';
+import { TopAvatar } from '../ui/TopAvatar';
+import { brandLanguages , mix } from '../ui/brand';
 import { useApp } from '../app/runtime';
 import { splitMenu, type MenuItem } from '../auth/menu';
+import { useDesign } from '../ui/design';
+import { ParallaxCtx } from '../ui/AppScroll';
+import { GradientFill } from '../ui/GradientFill';
+import { useReduceMotion } from '../ui/motion';
+import { StatusBar } from 'expo-status-bar';
+import { OrphansSettingsScreen } from '../features/orphans/OrphansSettingsScreen';
 import { PhotoUpdateScreen } from '../features/photoupdates/PhotoUpdateScreen';
 import { PhotoUpdatesScreen } from '../features/photoupdates/PhotoUpdatesScreen';
 import { ApplicationScreen } from '../features/applications/ApplicationScreen';
@@ -46,14 +53,13 @@ import { PeopleScreen } from '../features/orphans/PeopleScreen';
 import { PersonScreen } from '../features/orphans/PersonScreen';
 import { SettingsScreen } from '../features/SettingsScreen';
 import { isRTL, t } from '../i18n';
-import { Banner, CircleButton, CountBadge } from '../ui/kit';
+import { Banner, CircleButton, CountBadge, Row, Sheet } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { SyncChip } from '../ui/SyncChip';
 import { ToastHost } from '../ui/toast';
 import { color, radius, shadow, space } from '../ui/theme';
 import { PartnerBar, PARTNER_SECTIONS } from './partnerBar';
 import { NavProvider, type Nav, type Route } from './stack';
-import { PersonAvatar } from '../ui/PersonAvatar';
 
 /** A screen opened on top of the main sections. */
 export function RouteView({ route }: { route: Route }) {
@@ -74,6 +80,7 @@ export function RouteView({ route }: { route: Route }) {
     case 'report': return <ReportScreen id={route.id} />;
     case 'setup': return <SetupScreen />;
     case 'photoUpdate': return <PhotoUpdateScreen id={route.id} />;
+    case 'orphansSettings': return <OrphansSettingsScreen />;
     case 'notifications': return <NotificationsScreen />;
   }
 }
@@ -111,10 +118,25 @@ export function Shell() {
   const [stack, setStack] = useState<Route[]>([]);
   const insets = useSafeAreaInsets();
   const perms = app.user?.permissions ?? [];
-  const { core, more: rest } = splitMenu(perms);
-  const go = (m: MenuItem) => { setStack([]); setCurrent(m.id); };
+  const design = useDesign();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const beta = design === 'beta';
+  const reduce = useReduceMotion();
+  const topH = insets.top + 64;                 // the top bar's height, under the status bar
+  const heroH = topH + 54;
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const [scrolled, setScrolled] = useState(false);   // the page has slid about 60 px: the status bar area takes the page colour
+  const onY = useCallback((y: number) => setScrolled(y > 60), []);
+  const para = useMemo(() => ({ scrollY, gap: topH + 9, onY }), [scrollY, topH, onY]);
+  const { tabs, more: rest } = splitMenu(perms, design === 'beta');
+  const go = (m: MenuItem) => { setStack([]); setCurrent(m.id); setMoreOpen(false); scrollY.setValue(0); setScrolled(false); };
   const label = (m: MenuItem) => t(m.label);
   const inMore = rest.some((m) => m.id === current);
+  // the Departments tab stays lit on Orphans, Applications, Photo updates, Reports (for people with the orphans department), a profile and Orphans settings
+  const DEPT_ROUTES = ['people', 'person', 'orphanForm', 'education', 'teacher', 'place', 'curriculum', 'eduNew', 'orphansSettings', 'partner', 'application', 'photoUpdate', 'report'];
+  const topRoute = stack[stack.length - 1];
+  const litId = topRoute ? (DEPT_ROUTES.includes(topRoute.name) ? 'departments' : ['room', 'newGroup', 'chatInfo'].includes(topRoute.name) ? 'chat' : current)
+    : (['applications', 'photoupdates'].includes(current) || (current === 'reports' && perms.includes('children.view'))) ? 'departments' : current;
 
   const nav = useMemo<Nav>(() => ({
     push: (r) => setStack((s) => [...s, r]),
@@ -153,6 +175,46 @@ export function Shell() {
           </SafeAreaView>
         ) : (
           <>
+            {beta ? (
+              <>
+                <StatusBar style={!scrolled && color.onAccent === '#ffffff' ? 'light' : 'dark'} />
+                {/* the hero: the accent gradient behind everything, moving at half the scroll speed and fading out */}
+                <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, start: 0, end: 0, height: heroH, borderBottomLeftRadius: 30, borderBottomRightRadius: 30, overflow: 'hidden',
+                  opacity: reduce ? 1 : scrollY.interpolate({ inputRange: [0, 40, 170], outputRange: [1, 1, 0], extrapolate: 'clamp' }),
+                  transform: [{ translateY: reduce ? 0 : scrollY.interpolate({ inputRange: [0, heroH * 2], outputRange: [0, -heroH], extrapolate: 'clamp' }) }] }}>
+                  <GradientFill from={mix(color.lime, '#ffffff', 0.45)} to={color.lime} angle={160} stop={0.8} />
+                </Animated.View>
+                <View style={{ flex: 1 }}>
+                  <ParallaxCtx.Provider value={reduce ? { ...para, scrollY } : para}>
+                    <Section id={current} open={(id) => setCurrent(id)} />
+                  </ParallaxCtx.Provider>
+                </View>
+                {/* the top bar is part of the page: it leaves at normal speed. Only the bell and the profile picture are on it. */}
+                <Animated.View pointerEvents="box-none" style={{ position: 'absolute', top: 0, start: 0, end: 0, height: topH, paddingTop: insets.top, paddingHorizontal: space.lg, justifyContent: 'center',
+                  transform: [{ translateY: scrollY.interpolate({ inputRange: [0, 600], outputRange: [0, -600], extrapolate: 'clamp' }) }] }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+                    <View style={{ width: 43, height: 43, borderRadius: 14, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center' }}><BrandLogo size={34} radius={9} /></View>
+                    <View style={{ flex: 1 }}>
+                      <Text numberOfLines={1} style={{ fontWeight: '700', color: color.onAccent }}>{t('brand')}</Text>
+                      <Text numberOfLines={1} style={{ fontSize: 12, color: color.onAccent, opacity: 0.8 }}>{t('staff')}</Text>
+                    </View>
+                    {app.sync.waiting > 0 || app.sync.failed > 0 || app.sync.expired ? <SyncChip state={app.sync} onPress={() => setCurrent('settings')} /> : null}
+                    <Pressable testID="bell" accessibilityRole="button" accessibilityLabel={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))}
+                      style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name="bell" size={20} tint={color.onAccent} />
+                      <CountBadge n={app.notices} style={{ borderWidth: 2, borderColor: color.lime }} />
+                    </Pressable>
+                    <Pressable testID="profile" accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><TopAvatar id={app.user?.id} v={app.user?.avatar} size={42} ring="rgba(255,255,255,0.7)" /></Pressable>
+                  </View>
+                </Animated.View>
+                {!app.online || (app.sync.expired && app.sync.waiting > 0) ? (
+                  <View pointerEvents="none" style={{ position: 'absolute', start: space.lg, end: space.lg, bottom: Math.max(insets.bottom, 12) + 72 }}>
+                    {!app.online ? <Banner text={t('stale')} /> : <Banner kind="bad" text={t('expired_bar')} />}
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <>
             <SafeAreaView edges={['top']} style={{ paddingHorizontal: space.lg, paddingBottom: space.sm }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                 <View style={{ width: 43, height: 43, borderRadius: 14, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center', ...shadow }}>
@@ -165,7 +227,7 @@ export function Shell() {
                 <SyncChip state={app.sync} onPress={() => setCurrent('settings')} />
                 <CircleButton icon="bell" label={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))} testID="bell" badge={app.notices} dot={app.sync.failed > 0 || app.sync.expired} />
                 {brandLanguages().length > 1 ? <CircleButton icon="globe" label={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} testID="langToggle" /> : null}
-                <Pressable accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><PersonAvatar id={app.user?.id} v={app.user?.avatar} name={app.user?.name} size={42} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><TopAvatar id={app.user?.id} v={app.user?.avatar} size={42} /></Pressable>
               </View>
             </SafeAreaView>
 
@@ -176,15 +238,18 @@ export function Shell() {
             <View style={{ flex: 1 }}>
               <Section id={current} open={(id) => setCurrent(id)} />
             </View>
+              </>
+            )}
 
             {/* floating tab bar, as the website's: up to five places; with more, four and Settings (the rest are listed in Settings) */}
             <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
               <View style={{ flexDirection: 'row', width: '92%', maxWidth: 440, justifyContent: 'space-around', backgroundColor: color.white, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: color.line, ...shadow }}>
-                {core.map((m) => {
-                  const on = current === m.id || (m.id === 'settings' && inMore);
+                {tabs.map((m) => {
+                  const isMore = m.id === '__more';
+                  const on = isMore ? (inMore || moreOpen) && !topRoute : litId === m.id || (m.id === 'settings' && false);
                   return (
-                    <Pressable key={m.id} testID={`tab-${m.id}`} accessibilityRole="tab" accessibilityLabel={label(m)} accessibilityState={{ selected: on }} onPress={() => go(m)}
-                      style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? '#e7e7ea' : 'transparent' }}>
+                    <Pressable key={m.id} testID={isMore ? 'tab-more' : `tab-${m.id}`} accessibilityRole="tab" accessibilityLabel={label(m)} accessibilityState={{ selected: on }} onPress={() => (isMore ? setMoreOpen(true) : go(m))}
+                      style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (beta ? color.accentSoft : '#e7e7ea') : 'transparent' }}>
                       <Icon name={m.icon} size={25} tint={color.ink} />
                       {m.id === 'chat' ? <CountBadge n={app.unread} /> : null}
                     </Pressable>
@@ -194,6 +259,10 @@ export function Shell() {
             </View>
           </>
         )}
+
+        <Sheet visible={moreOpen} title={t('n_more')} onClose={() => setMoreOpen(false)}>
+          {rest.map((m) => <Row key={m.id} testID={`more-${m.id}`} icon={m.icon} title={label(m)} onPress={() => go(m)} />)}
+        </Sheet>
 
         <ToastHost />
       </View>

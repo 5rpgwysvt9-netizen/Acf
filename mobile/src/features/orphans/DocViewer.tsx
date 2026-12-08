@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
@@ -7,6 +6,7 @@ import { isImageName, removeFile } from '../../data/download';
 import { t } from '../../i18n';
 import { Loading } from '../../ui/extra';
 import { Banner, Button } from '../../ui/kit';
+import { Gallery } from '../../ui/Gallery';
 import { color, space } from '../../ui/theme';
 
 /**
@@ -31,10 +31,11 @@ export function DocViewer({ childId, type, onClose }: { childId: number; type: s
     })();
     return () => { live = false; if (got) removeFile(got); };
   }, [childId, type, download, openFile, onClose]);
+  if (file) return <Gallery items={[{ key: type, uri: file.uri, label: t(`d_${type}`) }]} title={t(`d_${type}`)} onClose={onClose} />;   // a picture opens in the gallery; a PDF goes to the system viewer
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.92)', alignItems: 'center', justifyContent: 'center', padding: space.lg }}>
-        {err ? <Banner kind="bad" text={err} /> : file ? <Image source={{ uri: file.uri }} style={{ width: '100%', height: '75%' }} contentFit="contain" accessibilityLabel={t(`d_${type}`)} /> : <Loading text={t('loading')} />}
+        {err ? <Banner kind="bad" text={err} /> : <Loading text={t('loading')} />}
         <Text style={{ color: color.white, marginVertical: space.sm }}>{t(`d_${type}`)}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={t('wk_close')} onPress={onClose}><Button kind="ghost" title={t('wk_close')} onPress={onClose} /></Pressable>
       </View>

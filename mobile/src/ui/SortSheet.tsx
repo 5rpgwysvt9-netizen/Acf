@@ -32,7 +32,7 @@ export function SortButton({ choices, value, onChange, testID = 'sortBtn' }: { c
   return (
     <>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${t('sort_by')}: ${t(SORT_TEXT[value])}`} onPress={() => setOpen(true)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: color.line, backgroundColor: color.white }}>
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: color.line, backgroundColor: color.white }}>
         <Icon name="sliders" size={18} tint={color.muted} />
         <Text numberOfLines={1} style={{ flex: 1, fontSize: 16, color: color.ink }}>{t('sort_by')}: <Text style={{ fontWeight: '700' }}>{t(SORT_TEXT[value])}</Text></Text>
         <Icon name="chev" size={16} tint={color.muted} />

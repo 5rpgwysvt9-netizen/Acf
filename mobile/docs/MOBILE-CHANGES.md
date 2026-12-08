@@ -259,3 +259,24 @@ New tests cover: the ink rule (light and dark colours, Black and White choices),
 - Sign-in account tab for sponsored teachers and the one-time code wording (UPDATE-131 pages).
 - Keeping one trusted-device key per account is left to the existing session code (not changed).
 - The profile's photo-schedule summary (`photo_updates`) is shown from whatever fields the server sends (`every`, `last_at`, `due_on`, `waiting`, `history`); check on a phone with the live server.
+
+---
+
+## 12. UPDATE-136 to 143 (MOBILE-APP-CHANGES-UPDATE-136-TO-143.md)
+
+| Update | Done on the phone |
+|---|---|
+| 136 Top bar picture | Only the round picture; a person icon when there is none (no letter, no name). The last picture is kept in the app's private folder, keyed by user id and picture version (older copies deleted), so it shows at once and offline. Sign-out deletes it. |
+| 137 Gallery | One full-screen viewer (close, title, "2 of 4", swipe and arrows that wrap, pinch zoom on iPhone, strip of small pictures, "not available" message). Opened from the orphan's photos, application photos, photo-update photos (small magnifier on each picture), picture documents and the Files preview. PDFs still open in the system viewer. |
+| 138 Settings, bar, Orphans settings | Settings is personal only (no list of places). Tab bar: up to five; with more than four places, three places, More, Settings (always last). Applications and Photo updates are in no menu; Reports only for people without the orphans department. The Departments tab stays lit on orphans, applications, photo updates, reports, profiles and Orphans settings. New Orphans settings screen from a gear on the Orphans list: Applications and Photo updates (with counts from the dashboard), Reports, Orphan accounts. |
+| 139 Design preference | `design` (`classic` or `beta`): a switch "New design (beta)" under Language in Settings; sent with `PATCH me/preferences`; a copy stays on the phone so the next start opens in the right look; read from the user at sign-in and refresh; removed at sign-out. Missing or unknown means classic. |
+| 140, 141 Beta look | Page `#F6F8F7`, ink `#1C1C1E`, muted `#8E8E93`, grey fill `#F1F3F2`, cards with a 1 px line and a soft neutral shadow (no glow), radii 22 / 16, sheets 30, main button with a light-to-accent gradient, Beta charts in accent light to accent (no dark blend), icons black on grey tiles, round search and sort pills with a darker line on focus, Home in the middle of the tab bar, top bar with only the bell and the profile picture. |
+| 143 Parallax | Beta, phones: an accent gradient hero behind the page (half speed, fades), the top bar leaves with the content, the page sheet (rounded top corners) slides over the hero, the status bar follows the accent then the page colour after about 60 px. Reduce motion keeps the layers without moving the hero. Used by every main screen that scrolls (Home, Departments, Settings, lists, admin screens). |
+
+### 12.1 Not done, and why
+- **Save to the photo library** (gallery): left out on purpose. The project rule is that private photos never go to the gallery or shared storage. The viewer has no Save button.
+- **DM Sans font**: the system font is used (adding a font package is possible later without a new build).
+- **Beta on screens opened on top of a section** (profiles, forms, chat room): they keep their normal top bar and have no hero; only the main sections have the Beta header.
+- **Partner bar on Applications in Beta**: not shown in the Beta header.
+- **Import from Excel and Update from the form sheets** (Orphans settings): web sheets, not in the app yet.
+

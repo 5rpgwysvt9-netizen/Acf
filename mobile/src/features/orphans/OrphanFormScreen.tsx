@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image } from 'expo-image';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -15,6 +15,7 @@ import { FormFields, groupNote } from './FormFields';
 import { PhotoPicker } from './PhotoPicker';
 import { buildBody, firstStepWith, fieldLabel, fullName, GROUPS, mapErrors, STATUSES, valuesFrom, type Values } from './form';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 let tmp = 0;
 
@@ -97,7 +98,7 @@ function Wizard({ id, initial, status: initialStatus }: { id?: number; initial: 
     <View style={{ flex: 1 }}>
       <BackBar title={title} onBack={() => (step > 0 ? setStep(step - 1) : nav.pop())} />
       <BigText.Provider value>
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <FormHead />
         <Text style={{ color: color.muted, fontSize: 15, fontWeight: '600' }}>{step + 1} / {GROUPS.length}</Text>
         <Card>
@@ -122,7 +123,7 @@ function Wizard({ id, initial, status: initialStatus }: { id?: number; initial: 
             {step < last ? <Button testID="next" title={t('wz_next')} onPress={next} /> : <Button testID="save" title={t('save')} onPress={save} busy={busy} />}
           </View>
         </View>
-      </ScrollView>
+      </AppScroll>
       </BigText.Provider>
       <PhotoPicker visible={picker} onClose={() => setPicker(false)} onUse={(f) => { setPhoto(f); }} />
     </View>

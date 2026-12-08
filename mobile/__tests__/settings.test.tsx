@@ -49,10 +49,16 @@ describe('settings (the website design)', () => {
     for (const k of ['Monthly reminders', 'Show amounts', 'Language', 'Email', 'Username', 'Role', 'Password', 'Devices', 'Last sent', 'Waiting to send', 'Send now', 'Sign out']) expect(screen.getAllByText(k).length).toBeGreaterThan(0);
     expect(screen.getByText('rais@example.test')).toBeTruthy();
   });
-  it('the shortcut rows open their sections', async () => {
+  it('Settings is only personal: no list of places', async () => {
     setup(); await wrap();
-    await fireEvent.press(screen.getByTestId('go-payments'));
-    expect(nav.openSection).toHaveBeenCalledWith('payments');
+    expect(screen.queryByTestId('go-payments')).toBeNull();
+    expect(screen.queryByText('More')).toBeNull();
+  });
+  it('the New design (beta) switch saves the design on the account', async () => {
+    setup(); await wrap();
+    expect(screen.getByText('New design (beta)')).toBeTruthy();
+    await fireEvent(screen.getByTestId('designRow'), 'press');
+    expect(mockApp.setPreference).toHaveBeenCalledWith('design', 'beta');
   });
   it('a switch changes the preference at once', async () => {
     setup(); await wrap();

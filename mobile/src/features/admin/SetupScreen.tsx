@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -13,6 +13,7 @@ import { generatePassword } from './password';
 import { setupTarget } from './setup';
 import { AddUserSheet } from './UserSheets';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface Step { key: string; required: boolean; done: boolean; to: string }
 
@@ -36,7 +37,7 @@ export function SetupScreen() {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('setup_title')} onBack={nav.pop} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
         {!d.steps.length ? <Empty text={t('setup_empty')} /> : (
           <>
             <Body muted>{t('setup_sub')}</Body>
@@ -52,7 +53,7 @@ export function SetupScreen() {
           </>
         )}
         <Button kind="ghost" title={t('setup_home')} onPress={() => nav.openSection('dashboard')} />
-      </ScrollView>
+      </AppScroll>
       {sheet ? <CreateAdminSheet role={sheet} onClose={() => setSheet(null)} onDone={() => { setSheet(null); r.reload(); }} /> : null}
       {add ? <AddUserSheet preset={add} onClose={() => setAdd(null)} onDone={() => { setAdd(null); r.reload(); }} /> : null}
     </View>

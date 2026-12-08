@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 
 import { useResource } from '../../data/useResource';
+import { Gallery } from '../../ui/Gallery';
 import { SORTS, sortRows } from '../../ui/sorting';
 import { SortButton, useSortChoice } from '../../ui/SortSheet';
 import { dateOnly, getLang, t } from '../../i18n';
@@ -15,6 +16,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { cleanFolder, FIXED_AR, fileSize, folderQuery } from './format';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface FileRow { ref: string; name: string; kind: 'image' | 'pdf' | 'audio' | 'other'; size: number; at: string; by?: string | null; where?: string | null }
 interface Folder { id: string; name: string; count: number; size: number; at_iso: string | null }
@@ -56,7 +58,7 @@ export function FilesScreen() {
   }
 
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }} keyboardShouldPersistTaps="handled">
       <H1>{t('fm_title')}</H1>
       {!d ? (r.loading ? <Loading /> : <StatusScreen text={app.online ? r.error : t('fm_offline')} onRetry={r.reload} />) : (
         <>
@@ -109,13 +111,14 @@ export function FilesScreen() {
       )}
       {open ? <PreviewSheet f={open} onClose={() => setOpen(null)} /> : null}
       {backup ? <BackupSheet onClose={() => setBackup(false)} /> : null}
-    </ScrollView>
+    </AppScroll>
   );
 }
 
 function PreviewSheet({ f, onClose }: { f: FileRow; onClose: () => void }) {
   const app = useApp();
   const [busy, setBusy] = useState(false);
+  const [pic, setPic] = useState(false);
   async function save(openAfter: boolean) {
     setBusy(true);
     try { const d = await app.download(`files/file?ref=${encodeURIComponent(f.ref)}&download=1`, { fallbackName: f.name }); toast(t('fm_saved')); if (openAfter) await app.openFile(d); }
@@ -123,7 +126,8 @@ function PreviewSheet({ f, onClose }: { f: FileRow; onClose: () => void }) {
   }
   return (
     <Sheet visible title={f.name} onClose={onClose}>
-      {f.kind === 'image' ? <PrivateImage path={`files/file?ref=${encodeURIComponent(f.ref)}`} style={{ height: 260, borderRadius: 16, overflow: 'hidden', marginBottom: space.md }} /> : null}
+      {f.kind === 'image' ? <Pressable testID="filePic" accessibilityRole="button" accessibilityLabel={t('gv_title')} onPress={() => setPic(true)}><PrivateImage path={`files/file?ref=${encodeURIComponent(f.ref)}`} style={{ height: 260, borderRadius: 16, overflow: 'hidden', marginBottom: space.md }} /></Pressable> : null}
+      {pic ? <Gallery items={[{ key: f.ref, path: `files/file?ref=${encodeURIComponent(f.ref)}` }]} title={f.name} onClose={() => setPic(false)} /> : null}
       <Body muted>{fileSize(f.size)} · {dateOnly(f.at)}{f.by ? ` · ${t('fm_by', { n: f.by })}` : ''}{f.where ? `\n${t('fm_where', { w: f.where })}` : ''}</Body>
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
         <View style={{ flex: 1 }}><Button testID="fileSave" title={t('fm_save')} onPress={() => void save(false)} busy={busy} disabled={!app.online} /></View>

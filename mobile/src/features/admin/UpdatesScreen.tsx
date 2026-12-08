@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import type { FileRef } from '../../data/types';
@@ -14,6 +14,7 @@ import { pickDocument } from '../../ui/pickers';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface Found { id: string; name: string; version: string; build: string; current_build: string; notes?: string | null; add: number; change: number; delete: number; database_changes?: boolean; files: { path: string; op: string }[] }
 interface History { id: string; name: string; version: string; build: string; at: string; status: 'applied' | 'undone' | 'failed'; error?: string }
@@ -64,7 +65,7 @@ export function UpdatesScreen() {
   }
 
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
       <H1>{t('upd_title')}</H1>
       <Body muted>{t('upd_note')}</Body>
       {!d ? (r.loading ? <Loading /> : <StatusScreen text={app.online ? r.error : null} onRetry={r.reload} />) : (
@@ -121,6 +122,6 @@ export function UpdatesScreen() {
           <Body muted style={{ fontSize: 14 }}>{t('upd_backup_note')}</Body>
         </>
       )}
-    </ScrollView>
+    </AppScroll>
   );
 }

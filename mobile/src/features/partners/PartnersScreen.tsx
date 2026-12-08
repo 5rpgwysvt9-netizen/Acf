@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -14,6 +14,7 @@ import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { PartnerLogo } from './PartnerLogo';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface ReportForm { available: boolean; current?: { uploaded_at: string; fields: number }; org_name: string; country: string }
 
@@ -24,7 +25,7 @@ export function PartnersScreen() {
   const [change, setChange] = useState<{ p: Partner; to: 'pause' | 'resume' } | null>(null);
   const list = r.data;
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <View><H1>{t('pa_title')}</H1><Body muted>{t('pa_note')}</Body></View>
       {!list ? (r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />) : list.map((p) => (
         <Card key={p.code}>
@@ -49,7 +50,7 @@ export function PartnersScreen() {
         if (Array.isArray(updated)) { const pick = choosePartner(updated, app.partner, app.can('partners.manage')); if (pick && pick.code !== app.partner) void app.selectPartner(pick.code); }
         void app.refreshMe(); r.reload();
       }} /> : null}
-    </ScrollView>
+    </AppScroll>
   );
 }
 

@@ -1,13 +1,12 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { Text } from '../ui/AppText';
 import { brandLanguages } from '../ui/brand';
+import { useDesign } from '../ui/design';
 import { useApp } from '../app/runtime';
-import { splitMenu } from '../auth/menu';
 import type { OutboxItem } from '../data/types';
 import { locale, t, dateOnly } from '../i18n';
-import { useNav } from '../nav/stack';
 import { SavedFiles } from './SavedFiles';
 import { IGroup, IProfile, IRow } from './settings/IosList';
 import { playSound } from './chat/sound';
@@ -18,13 +17,13 @@ import { PersonAvatar } from '../ui/PersonAvatar';
 import { pickImage } from '../ui/pickers';
 import { toast } from '../ui/toast';
 import { setA11y, useA11y } from '../ui/a11y';
+import { AppScroll } from '../ui/AppScroll';
 
 type Panel = null | 'profile' | 'username' | 'password' | 'devices' | 'outbox' | 'textsize';
 
 /** Settings, as on the website: your profile on top, then grouped lists (shortcuts, switches, your details, security, offline and sync, sign out). */
 export function SettingsScreen() {
   const app = useApp();
-  const nav = useNav();
   const [items, setItems] = useState<OutboxItem[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
   const [dl, setDl] = useState<{ done: number; total: number } | null>(null);
@@ -32,7 +31,7 @@ export function SettingsScreen() {
   const a11y = useA11y();
   const u = app.user;
   const prefs = u?.preferences ?? {};
-  const more = splitMenu(u?.permissions ?? []).more;
+  const design = useDesign();
 
   const load = useCallback(async () => { setItems(await app.engine.mine()); }, [app.engine]);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the local outbox when the screen opens or the queue changes
@@ -59,22 +58,20 @@ export function SettingsScreen() {
   );
 
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
       <H1>{t('set_title')}</H1>
 
       <IProfile avatar={<PersonAvatar id={u?.id} v={u?.avatar} name={u?.name} size={64} />} name={u?.name ?? ''} username={text('username')} role={text('role_label') || String(u?.role ?? '')} onPress={() => setPanel('profile')} />
-
-      {more.length ? (
-      <IGroup title={t('n_more')}>
-          {more.map((m) => <IRow key={m.id} testID={`go-${m.id}`} label={t(m.label)} icon={m.icon} chevron onPress={() => nav.openSection(m.id)} />)}
-        </IGroup>
-      ) : null}
 
       <IGroup>
         {pref('reminders', t('set_rem'), 'bell')}
         {pref('show_amounts', t('set_amt'), 'wallet')}
         {pref('sounds', t('set_sound'), 'bell')}
         {brandLanguages().length > 1 ? <IRow testID="langRow" label={t('set_lang')} icon="globe" value={app.lang === 'ar' ? 'العربية' : 'English'} chevron onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} /> : null}
+      </IGroup>
+
+      <IGroup note={t('set_beta_note')}>
+        <IRow testID="designRow" label={t('set_beta')} icon="sliders" toggle={{ on: design === 'beta', set: (v) => { void app.setPreference('design', v ? 'beta' : 'classic'); } }} />
       </IGroup>
 
       <IGroup title={t('a11y_title')} note={t('a11y_note')}>
@@ -116,7 +113,7 @@ export function SettingsScreen() {
       <PasswordSheet visible={panel === 'password'} onClose={() => setPanel(null)} />
       <DevicesSheet visible={panel === 'devices'} onClose={() => setPanel(null)} />
       <OutboxSheet visible={panel === 'outbox'} onClose={() => setPanel(null)} items={items} reload={load} />
-    </ScrollView>
+    </AppScroll>
   );
 }
 

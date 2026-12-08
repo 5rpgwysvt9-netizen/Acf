@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { partnerName } from '../../data/partners';
@@ -12,6 +12,7 @@ import { BackBar } from '../../ui/extra';
 import { color, shadow, space, cardSkin } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PartnerLogo } from '../partners/PartnerLogo';
+import { AppScroll } from '../../ui/AppScroll';
 
 /** A department card (the web's): a small accent tab on top, an icon and an arrow, a bold title and a grey line. */
 function DeptCard({ icon, title, sub, onPress, testID }: { icon: string; title: string; sub: string; onPress: () => void; testID?: string }) {
@@ -70,7 +71,7 @@ export function DepartmentsScreen() {
   if (app.can('work.view')) shared.push({ id: 'work', icon: 'pulse', title: 'dp_work', sub: 'dp_work_sub' });
   const label = (s: string, usable: boolean, here: boolean) => (s === 'paused' ? t(usable ? 'pk_ro' : 'pt_s_paused') : t(`pt_s_${s}`));
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
       <H1>{t('dp_title')}</H1>
       {app.partners.length ? (
         <View style={{ gap: space.sm }}>
@@ -100,7 +101,7 @@ export function DepartmentsScreen() {
           </View>
         </View>
       ) : null}
-    </ScrollView>
+    </AppScroll>
   );
 }
 
@@ -114,7 +115,7 @@ export function PartnerScreen({ code }: { code: string }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={p ? partnerName(p, app.lang) : t('pp_back')} onBack={nav.pop} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 60 }}>
         {!p ? <Banner text={t('pp_gone')} /> : p.status === 'not_setup' ? <Card><Text style={{ fontWeight: '700', color: color.ink }}>{t('pp_none')}</Text><Body muted>{t('pp_none_sub')}</Body></Card>
           : !usable ? <Banner text={t('pp_paused')} /> : (
             <>
@@ -126,7 +127,7 @@ export function PartnerScreen({ code }: { code: string }) {
               </View>
             </>
           )}
-      </ScrollView>
+      </AppScroll>
     </View>
   );
 }

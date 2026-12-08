@@ -3,7 +3,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { pickImage } from '../../ui/pickers';
 import { StatusScreen } from '../../ui/StatusScreen';
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Pressable, Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -16,6 +16,7 @@ import { color, radius, space } from '../../ui/theme';
 import { emptyItem, errorMap, fieldLabel, getIn, imageMap, isVisible, itemTitle, moveItem, removeItem, setIn, type Content, type ListName } from './website';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { DateField } from '../../ui/DateField';
+import { AppScroll } from '../../ui/AppScroll';
 
 const H = { fontSize: 18, fontWeight: '700' as const, color: color.ink };
 const msg = (e: any) => (e?.offline ? t('need_conn') : e?.message ?? '');
@@ -26,7 +27,7 @@ export function WebsiteScreen() {
   const r = useResource<any>('site', { cache: false });
   const staff = useResource<any[]>('chat/people', { cache: false });
   const [epoch, setEpoch] = useState(0);
-  if (!r.data) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, flexGrow: 1, justifyContent: 'center' }}>{r.loading ? <Loading /> : <StatusScreen text={app.online ? r.error : null} onRetry={r.reload} />}</ScrollView>;
+  if (!r.data) return <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, flexGrow: 1, justifyContent: 'center' }}>{r.loading ? <Loading /> : <StatusScreen text={app.online ? r.error : null} onRetry={r.reload} />}</AppScroll>;
   const me = app.user ? [{ id: app.user.id, name: app.user.name ?? '', role_label: t('f_you') }] : [];
   return <Editor key={`${r.data.version}-${epoch}`} site={r.data} people={[...me, ...(staff.data ?? [])]} reload={() => { setEpoch((x) => x + 1); r.reload(); }} />;
 }
@@ -181,7 +182,7 @@ function Editor({ site, people, reload }: { site: any; people: { id: number; nam
   const pub = meta.version ? `${t('ws_pub', { n: meta.version })}${meta.at ? ` · ${t('ws_at', { d: new Date(meta.at).toLocaleString(locale()) })}` : ''}` : t('ws_never');
   const state = dirty ? t('ws_unsaved') : meta.unpublished ? t('ws_draft_changes') : t('ws_in_sync');
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
       <H1>{t('ws_title')}</H1>
       <Body muted>{t('ws_note')}</Body>
       {errors ? <Card><Text style={{ fontWeight: '700', color: color.danger }}>{t('ws_fix')}</Text>{Object.entries(errors).map(([k, m]) => <Text key={k} style={{ color: color.text }}>{k}: {m}</Text>)}</Card> : null}
@@ -224,7 +225,7 @@ function Editor({ site, people, reload }: { site: any; people: { id: number; nam
         </Card>
       ) : null}
       {post ? <PostSheet onClose={() => setPost(false)} onDone={() => { setPost(false); toast(t('wp_done')); reload(); }} /> : null}
-    </ScrollView>
+    </AppScroll>
   );
 }
 

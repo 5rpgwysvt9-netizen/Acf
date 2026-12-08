@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type StyleP
 import { Text, TextInput } from './AppText';
 import { useApp } from '../app/runtime';
 import { isRTL, t } from '../i18n';
+import { useDesign } from './design';
 import { Icon } from './Icon';
 import { Banner, Row, Sheet, BIG, BigText } from './kit';
 import { niceTop } from './chartMath';
@@ -94,12 +95,14 @@ export function Pager({ page, pages, size, total, sizes = [10, 25, 50], onPage, 
 }
 
 export function SearchBar({ value, onChange, placeholder, onSort, active }: { value: string; onChange: (v: string) => void; placeholder: string; onSort?: () => void; active?: boolean }) {
+  const beta = useDesign() === 'beta';
+  const [focus, setFocus] = useState(false);
   return (
     <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-      <View style={s.search}>
+      <View style={[s.search, beta && { backgroundColor: color.white, borderColor: focus ? 'rgba(17,24,39,0.38)' : color.line }]}>
         <Icon name="search" size={18} tint={color.muted} />
-        <TextInput testID="search" value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={color.muted} accessibilityLabel={placeholder}
-          autoCorrect={false} autoCapitalize="none" style={{ flex: 1, minHeight: 46, color: color.ink, fontSize: 16, textAlign: isRTL() ? 'right' : 'left' }} />
+        <TextInput testID="search" value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={color.muted} accessibilityLabel={placeholder} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
+          autoCorrect={false} autoCapitalize="none" style={{ flex: 1, minHeight: 46, color: color.ink, fontSize: 16, textAlign: isRTL() ? 'right' : 'left', borderWidth: 0, backgroundColor: 'transparent', outlineWidth: 0 } as object} />
       </View>
       {onSort ? (
         <Pressable testID="sortBtn" accessibilityRole="button" accessibilityLabel={t('sort_btn')} onPress={onSort} style={s.circle}>

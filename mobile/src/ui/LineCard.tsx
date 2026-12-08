@@ -5,6 +5,7 @@ import { isRTL } from '../i18n';
 import { Text } from './AppText';
 import { Icon } from './Icon';
 import { mix } from './brand';
+import { isBeta } from './design';
 import { color, radius, shadow, space, cardSkin } from './theme';
 
 const W = 300, H = 150;
@@ -65,8 +66,8 @@ export function LineCard({ title, sub, openLabel, onOpen, big, unit, pill, point
               <Defs><LinearGradient id="area" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={mix(color.lime, '#ffffff', 0.55)} stopOpacity="0.9" /><Stop offset="1" stopColor={mix(color.lime, '#ffffff', 0.85)} stopOpacity="0.4" /></LinearGradient></Defs>
               {[0, 1, 2, 3].map((i) => <Line key={i} x1="0" x2={W} y1={4 + (i / 3) * (H - 8)} y2={4 + (i / 3) * (H - 8)} stroke="rgba(0,0,0,0.08)" strokeWidth="1" />)}
               {line ? <Path d={`${line} L${W},${H} L0,${H} Z`} fill="url(#area)" /> : null}
-              {line ? <Path d={line} stroke={mix(color.lime, '#000000', 0.25)} strokeWidth="2.5" fill="none" /> : null}
-              {points.length && top > 0 && points[best][1] > 0 ? <Circle cx={xy[best][0]} cy={xy[best][1]} r="5" fill={mix(color.lime, '#000000', 0.25)} /> : null}
+              {line ? <Path d={line} stroke={isBeta() ? color.lime : mix(color.lime, '#000000', 0.25)} strokeWidth="2.5" fill="none" /> : null}
+              {points.length && top > 0 && points[best][1] > 0 ? <Circle cx={xy[best][0]} cy={xy[best][1]} r="5" fill={isBeta() ? color.lime : mix(color.lime, '#000000', 0.25)} /> : null}
             </Svg>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
               {points.map((p, i) => <Pressable key={i} testID={`day-${i}`} accessibilityRole="button" accessibilityLabel={details?.[i] ?? p[0]} onPress={() => setSel(sel === i ? -1 : i)} hitSlop={6}><Text numberOfLines={1} style={{ fontSize: 12, fontWeight: sel === i ? '800' : '600', letterSpacing: 0.6, color: sel === i ? color.ink : color.muted, textTransform: 'uppercase' }}>{p[0]}</Text></Pressable>)}

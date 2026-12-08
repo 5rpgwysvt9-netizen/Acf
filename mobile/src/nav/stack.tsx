@@ -18,6 +18,7 @@ export type Route =
   | { name: 'report'; id: number }
   | { name: 'setup' }
   | { name: 'photoUpdate'; id: number }
+  | { name: 'orphansSettings' }
   | { name: 'notifications' };
 
 export interface Nav {

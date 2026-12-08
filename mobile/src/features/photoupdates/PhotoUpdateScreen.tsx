@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -8,6 +8,7 @@ import { useNav } from '../../nav/stack';
 import { BackBar, Loading, PrivateImage } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, Chip, Field, Row } from '../../ui/kit';
+import { Gallery } from '../../ui/Gallery';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { color, space } from '../../ui/theme';
@@ -15,6 +16,7 @@ import { toast } from '../../ui/toast';
 import { GROUPS, fieldLabel } from '../orphans/form';
 import { IField, IGroup } from '../settings/IosList';
 import { orphanNo, type UpdateDetail } from './types';
+import { AppScroll } from '../../ui/AppScroll';
 
 const label = (k: string, lang: string) => { for (const g of GROUPS) { const x = g.fields.find((y) => y.k === k); if (x) return fieldLabel(x, lang); } return k; };
 const show = (v: unknown) => (v === null || v === undefined || v === '' ? '-' : typeof v === 'boolean' ? (v ? '✓' : '✗') : String(v));
@@ -38,6 +40,7 @@ export function PhotoUpdateScreen({ id }: { id: number }) {
   const [rej, setRej] = useState(false);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
+  const [gallery, setGallery] = useState<number | null>(null);
 
   // everything is ticked at first; the person unticks what should not be taken over
   const allFields = (d?.fields ?? []).map((x) => x.k);
@@ -79,7 +82,7 @@ export function PhotoUpdateScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={d.reference} onBack={nav.pop} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 80 }} keyboardShouldPersistTaps="handled">
         <Card>
           <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{child ? child.label : who}</Text>
           <Text style={{ color: color.muted }}>{[orphanNo(d.orphan_no), d.child?.ref, d.submitted_at ? dateOnly(d.submitted_at) : ''].filter(Boolean).join(' · ')}</Text>
@@ -116,6 +119,7 @@ export function PhotoUpdateScreen({ id }: { id: number }) {
                   <Pressable key={n} testID={`ph-${n}`} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !open }} disabled={!open} onPress={() => setPhotos(tick(selP, n) as number[])}
                     style={{ width: 104, height: 138, borderRadius: 14, overflow: 'hidden', borderWidth: on ? 3 : 1, borderColor: on ? color.ink : color.line }}>
                     <PrivateImage path={`photo-updates/${id}/photos/${n}`} style={{ width: '100%', height: '100%' }} />
+                    <Pressable testID={`phOpen-${n}`} accessibilityRole="button" accessibilityLabel={t('gv_title')} onPress={() => setGallery(n)} hitSlop={6} style={{ position: 'absolute', bottom: 6, end: 6, width: 28, height: 28, borderRadius: 14, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center' }}><Icon name="search" size={15} /></Pressable>
                     <View style={{ position: 'absolute', top: 6, end: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: on ? color.ink : color.white, alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon name="check" size={16} tint={color.white} /> : null}</View>
                   </Pressable>
                 );
@@ -124,6 +128,7 @@ export function PhotoUpdateScreen({ id }: { id: number }) {
           </Card>
         ) : null}
 
+        {gallery !== null ? <Gallery items={allPhotos.map((n) => ({ key: String(n), path: `photo-updates/${id}/photos/${n}` }))} start={gallery} title={d.reference} onClose={() => setGallery(null)} /> : null}
         {d.note ? <Body muted>{d.note}</Body> : null}
         {msg ? <Banner kind="bad" text={msg} /> : null}
         {open ? (
@@ -142,7 +147,7 @@ export function PhotoUpdateScreen({ id }: { id: number }) {
             </View>
           </Card>
         ) : null}
-      </ScrollView>
+      </AppScroll>
     </View>
   );
 }

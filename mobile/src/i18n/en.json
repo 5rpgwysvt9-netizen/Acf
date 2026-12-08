@@ -1935,5 +1935,22 @@
  "pu_hist": "Approved updates",
  "pu_card": "Photo updates",
  "pu_card_sub": "{d} due · {p} waiting",
- "pu_push_title": "New photo update"
+ "pu_push_title": "New photo update",
+ "gv_close": "Close",
+ "gv_prev": "Previous picture",
+ "gv_next": "Next picture",
+ "gv_of": "{a} of {b}",
+ "gv_fail": "This picture is not available right now.",
+ "gv_title": "Picture",
+ "os_title": "Orphans settings",
+ "os_sub": "Tools of the orphans department.",
+ "os_places": "Applications and updates",
+ "os_tools": "Data tools",
+ "os_new": "{n} new",
+ "os_pu": "{p} waiting · {d} due",
+ "os_none": "Nothing here is available for your account.",
+ "os_back": "Back to orphans",
+ "os_later": "Import from Excel and Update from the form sheets are on the website for now.",
+ "set_beta": "New design (beta)",
+ "set_beta_note": "Try the new look. It is saved on your account and follows you to every device. Switch it off at any time to return to the classic design."
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -13,6 +13,7 @@ import { Hero, Mini, MiniGrid } from '../../ui/Bento';
 import { LineCard, StatRow } from '../../ui/LineCard';
 import { color, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface Dash {
   kind: 'office' | 'family' | string;
@@ -54,14 +55,14 @@ export function DashboardScreen() {
     return () => { clearInterval(id); sub.remove(); };
   }, [app.online]);
 
-  if (!d) return <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, flexGrow: 1, justifyContent: 'center' }}>{r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />}</ScrollView>;
+  if (!d) return <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, flexGrow: 1, justifyContent: 'center' }}>{r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />}</AppScroll>;
 
   const c = d.children;
   const first = String(app.user?.name ?? '').split(' ')[0];
   const pres = app.user?.role === 'president_admin';
 
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 140 }}>
       <View>
         <H1>{t(hour < 12 ? 'gm' : hour < 18 ? 'ga' : 'ge')}{first ? `${getLang() === 'ar' ? '، ' : ', '}${first}` : ''}</H1>
         <Body muted>{t('hello_sub')}</Body>
@@ -140,7 +141,7 @@ export function DashboardScreen() {
           {c.latest.map((x) => <Row key={x.id} title={personName(x)} subtitle={[x.ref, x.city].filter(Boolean).join(' · ')} onPress={() => nav.push({ name: 'person', id: x.id })} />)}
         </Card>
       ) : null}
-    </ScrollView>
+    </AppScroll>
   );
 }
 

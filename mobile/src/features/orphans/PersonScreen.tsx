@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
+import { Alert, Linking, Pressable, Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -10,6 +10,7 @@ import { BackBar, Loading, PrivateImage, SelectField, StaleNote } from '../../ui
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, Chip, Row, Sheet } from '../../ui/kit';
 import { pickDocument } from '../../ui/pickers';
+import { Gallery } from '../../ui/Gallery';
 import { PhotoSchedule } from '../photoupdates/PhotoSchedule';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
@@ -20,6 +21,7 @@ import { PhotoPicker } from './PhotoPicker';
 import { buildBody, displayValue, fieldBody, fieldLabel, GROUPS, mapErrors, STATUSES, valuesFrom, optionLabel, type ChildRow, type Field, type Group, type Values } from './form';
 import { IEditor, IField, IGroup } from '../settings/IosList';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 const DOC_TYPES = ['birth_certificate', 'father_death_certificate', 'school_record', 'guardian_id', 'case_study'];
 
@@ -33,6 +35,7 @@ export function PersonScreen({ id }: { id: number }) {
   const [editGroup, setEditGroup] = useState<Group | null>(null);
   const [editing, setEditing] = useState<string | null>(null);   // the one field being changed, right where its value is
   const [photoSheet, setPhotoSheet] = useState(false);
+  const [gallery, setGallery] = useState<number | null>(null);   // the full-screen picture viewer, at this photo
   const [viewDoc, setViewDoc] = useState<string | null>(null);
   const [acct, setAcct] = useState(false);
   const canEdit = app.can('children.update');
@@ -43,9 +46,9 @@ export function PersonScreen({ id }: { id: number }) {
     return (
       <View style={{ flex: 1 }}>
         <BackBar title={t('child_title')} onBack={nav.pop} />
-        <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }}>
+        <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg }}>
           <Card><Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{it ? personName(it) : ''}</Text><Chip text={t('waiting')} /><Body muted>{t('wait_note')}</Body></Card>
-        </ScrollView>
+        </AppScroll>
       </View>
     );
   }
@@ -106,7 +109,7 @@ export function PersonScreen({ id }: { id: number }) {
     <View style={{ flex: 1 }}>
       <BackBar title={personName(c)} onBack={nav.pop}
         action={canEdit ? <Pressable testID="editAll" accessibilityRole="button" accessibilityLabel={t('p_edit_all')} onPress={() => nav.push({ name: 'orphanForm', id })}><Icon name="edit" size={22} /></Pressable> : undefined} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <StaleNote stale={r.stale} />
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -166,7 +169,9 @@ export function PersonScreen({ id }: { id: number }) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             {photos.map((pid) => (
               <View key={String(pid)}>
-                <PrivateImage path={`children/${id}/photos/${pid}`} style={{ width: 90, height: 120, borderRadius: 12, overflow: 'hidden' }} />
+                <Pressable testID={`photo-${pid}`} accessibilityRole="button" accessibilityLabel={t('gv_title')} onPress={() => setGallery(photos.findIndex((x) => x === pid))}>
+                  <PrivateImage path={`children/${id}/photos/${pid}`} style={{ width: 90, height: 120, borderRadius: 12, overflow: 'hidden' }} />
+                </Pressable>
                 {canEdit ? <Pressable accessibilityRole="button" accessibilityLabel={t('p_remove_q')} onPress={() => removePhoto(pid)} style={{ position: 'absolute', top: 4, end: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: color.white, fontSize: 16, lineHeight: 18 }}>×</Text></Pressable> : null}
               </View>
             ))}
@@ -176,6 +181,7 @@ export function PersonScreen({ id }: { id: number }) {
               </Pressable>
             ) : null}
           </View>
+          {gallery !== null ? <Gallery items={photos.map((pid) => ({ key: String(pid), path: `children/${id}/photos/${pid}` }))} start={gallery} title={personName(c)} onClose={() => setGallery(null)} /> : null}
           {c.photo_updates && app.can('updates.review') ? <PhotoSchedule id={id} pu={c.photo_updates} onChanged={r.reload} /> : null}
         </Card>
 
@@ -210,7 +216,7 @@ export function PersonScreen({ id }: { id: number }) {
           <Row title={t('p_submitted')} subtitle={c.form_submitted_at ? new Date(c.form_submitted_at).toLocaleString(locale()) : '-'} />
           <Row title={t('p_photos')} subtitle={String(photos.length)} />
         </Card>
-      </ScrollView>
+      </AppScroll>
 
       {viewDoc ? <DocViewer childId={id} type={viewDoc} onClose={() => setViewDoc(null)} /> : null}
       {acct ? <OneAccountSheet id={id} name={personName(c)} has={!!c.account} onClose={() => setAcct(false)} onDone={r.reload} /> : null}

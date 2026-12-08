@@ -24,8 +24,9 @@ export const font = { size: 16, line: 24 };
 export const onAccentWeight = '400' as const;
 
 /** Card style from Branding (`cards`): `border` = outlined cards on a white page (default); `white` = white cards with a soft shadow on a light grey page. Read while drawing. */
-export const skin = { white: false, outlines: true };
+export const skin = { white: false, outlines: true, beta: false };
 const softShadow = { shadowColor: '#000000', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3 };
 export function cardSkin() {
+  if (skin.beta) return { borderWidth: 1, borderColor: color.cardLine, shadowColor: '#0B281E', shadowOpacity: 0.06, shadowRadius: 24, shadowOffset: { width: 0, height: 8 }, elevation: 2 };   // the Beta card: a 1 px line and a soft neutral shadow, no glow
   return skin.white && !skin.outlines ? { borderWidth: 0, ...softShadow } : { borderWidth: 1, borderColor: color.cardLine, ...shadow };
 }

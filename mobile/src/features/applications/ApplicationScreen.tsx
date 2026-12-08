@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { Gallery } from '../../ui/Gallery';
+import { Linking, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -12,6 +13,7 @@ import { color, space } from '../../ui/theme';
 import { displayValue, fieldLabel, GROUPS } from '../orphans/form';
 import { appName } from './ApplicationsScreen';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 /** One application: what the family wrote, photos and papers; approve it into an orphan record or reject it (needs a connection). */
 export function ApplicationScreen({ id }: { id: number }) {
@@ -19,6 +21,7 @@ export function ApplicationScreen({ id }: { id: number }) {
   const nav = useNav();
   const r = useResource<any>(`applications/${id}`);
   const [reject, setReject] = useState(false);
+  const [gallery, setGallery] = useState<number | null>(null);
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,7 +50,7 @@ export function ApplicationScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('ad_title')} onBack={nav.pop} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <Card>
           <Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{appName(a)}</Text>
           <Text style={{ color: color.muted }}>{a.reference}{a.submitted_at ? ` · ${new Date(a.submitted_at).toLocaleString(locale())}` : ''}</Text>
@@ -95,11 +98,12 @@ export function ApplicationScreen({ id }: { id: number }) {
           <Card>
             <Text style={{ fontSize: 18, fontWeight: '700', color: color.ink }}>{t('ad_photos')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              {Array.from({ length: a.photos }, (_, i) => <PrivateImage key={i} path={`applications/${id}/photos/${i}`} style={{ width: 90, height: 120, borderRadius: 12, overflow: 'hidden' }} />)}
+              {Array.from({ length: a.photos }, (_, i) => <Pressable key={i} testID={`appPhoto-${i}`} accessibilityRole="button" accessibilityLabel={t('gv_title')} onPress={() => setGallery(i)}><PrivateImage path={`applications/${id}/photos/${i}`} style={{ width: 90, height: 120, borderRadius: 12, overflow: 'hidden' }} /></Pressable>)}
             </View>
           </Card>
         ) : null}
-      </ScrollView>
+      {gallery !== null && a ? <Gallery items={Array.from({ length: a.photos ?? 0 }, (_x, i) => ({ key: String(i), path: `applications/${id}/photos/${i}` }))} start={gallery} title={t('ad_photos')} onClose={() => setGallery(null)} /> : null}
+      </AppScroll>
       <Sheet visible={reject} title={t('ad_reject_q')} onClose={() => setReject(false)}>
         <Field label={t('ad_note')} value={note} onChangeText={setNote} multiline />
         {msg ? <Banner kind="bad" text={msg} /> : null}

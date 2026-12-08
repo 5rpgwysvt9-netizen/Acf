@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -12,6 +12,7 @@ import { color, space } from '../../ui/theme';
 import { normalize } from '../orphans/form';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PersonAvatar } from '../../ui/PersonAvatar';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface P { id: number; name: string; avatar?: string | null; username?: string; role_label: string; department?: string | null; guest?: boolean; kind?: 'orphan' | 'family' }
 
@@ -50,7 +51,7 @@ export function NewGroupScreen() {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('grp_title')} onBack={nav.pop} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Card>
           <Field label={t('grp_name')} value={title} onChangeText={setTitle} placeholder={t('grp_name_ph')} maxLength={60} error={errs.title} testID="g_title" />
           <Body muted>{t('grp_note')}</Body>
@@ -74,7 +75,7 @@ export function NewGroupScreen() {
         {errs.members ? <Banner kind="bad" text={errs.members} /> : null}
         {errs.form ? <Banner kind="bad" text={errs.form} /> : null}
         <Button testID="createGroup" title={busy ? t('grp_busy') : t('grp_create')} onPress={create} busy={busy} disabled={!app.online} />
-      </ScrollView>
+      </AppScroll>
     </View>
   );
 }

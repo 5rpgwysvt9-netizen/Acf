@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -13,6 +13,7 @@ import { color, space } from '../../ui/theme';
 import { SCHEMA } from './fields';
 import { FieldRows, useDyn } from './kit';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 /** A curriculum: its details (tap to edit), its units (add, rename, remove) and the teachers following it. Needs a connection. */
 export function CurriculumScreen({ id }: { id: number }) {
@@ -33,7 +34,7 @@ export function CurriculumScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={title} onBack={nav.pop} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <Card><Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{title}</Text><Text style={{ color: color.muted }}>{d.source || ''}{d.level ? ` · ${d.level}` : ''}</Text></Card>
         <Card><Text style={H}>{t('cu_title')}</Text><FieldRows fields={SCHEMA.curriculum} data={d} path={`edu/curricula/${id}`} canEdit={can} dyn={dyn} onSaved={r.reload} /></Card>
         <Card>
@@ -55,7 +56,7 @@ export function CurriculumScreen({ id }: { id: number }) {
           <Text style={H}>{t('cu_teachers')} · {d.teachers.length}</Text>
           {d.teachers.length === 0 ? <Body muted>{t('cu_none_t')}</Body> : d.teachers.map((x: any) => <Row key={x.id} title={lang === 'ar' && x.name_ar ? x.name_ar : x.name_en} onPress={() => nav.push({ name: 'teacher', id: x.id })} />)}
         </Card>
-      </ScrollView>
+      </AppScroll>
       {unit ? <UnitSheet unit={unit} curriculumId={id} onClose={() => setUnit(null)} onSaved={() => { setUnit(null); r.reload(); }} /> : null}
     </View>
   );

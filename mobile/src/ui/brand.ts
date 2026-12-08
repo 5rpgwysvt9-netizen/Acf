@@ -1,5 +1,6 @@
 import { getA11y, onA11yChange } from './a11y';
-import { color, skin } from './theme';
+import { onDesignChange, isBeta } from './design';
+import { color, radius, skin } from './theme';
 
 /**
  * The branding the System Admin sets on the web (Settings → Branding and settings), from GET public/branding (no sign-in), the same
@@ -74,6 +75,10 @@ export function cleanBrand(raw: unknown): Brand | null {
 
 let current: Brand | null = null;
 onA11yChange(() => { paintCards(); });
+onDesignChange(() => { applyBrand(current); });
+const CLASSIC_TOKENS = { ink: color.ink, text: color.text, muted: color.muted, line: color.line, cardLine: color.cardLine, fill: color.fill, bg: color.bg };
+const BETA_TOKENS = { ink: '#1C1C1E', text: '#3A3A3C', muted: '#8E8E93', line: 'rgba(17,24,39,0.07)', cardLine: 'rgba(17,24,39,0.07)', fill: '#F1F3F2', bg: '#F6F8F7' };
+const CLASSIC_RADIUS = { lg: radius.lg, md: radius.md, sm: radius.sm };
 const listeners = new Set<() => void>();
 export const getBrand = () => current;
 export function onBrandChange(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; }
@@ -91,15 +96,25 @@ export function applyBrand(b: Brand | null) {
     color.lime = BASE.lime; color.lime2 = BASE.lime2; color.accentSoft = BASE.accentSoft; color.brand = BASE.brand;
   }
   color.onAccent = inkFor(color.lime, b?.ink);
+  paintDesign();
   paintCards();
   listeners.forEach((f) => f());
 }
 
+/** The Beta design (UPDATE-139): its own greys, page colour and corner sizes, and the soft tint of the accent at 13 % (`mix(accent, white, .87)`). Classic puts everything back. */
+export function paintDesign() {
+  const beta = isBeta();
+  skin.beta = beta;
+  Object.assign(color, beta ? BETA_TOKENS : CLASSIC_TOKENS);
+  Object.assign(radius, beta ? { lg: 22, md: 22, sm: 16 } : CLASSIC_RADIUS);
+  if (beta) color.accentSoft = mix(color.lime, '#ffffff', 0.87);
+}
+
 /** The card style: white cards on a light grey page, unless high contrast is on (then the outlines stay). */
 export function paintCards() {
-  skin.white = current?.cards === 'white';
+  skin.white = !isBeta() && current?.cards === 'white';
   skin.outlines = getA11y().contrast;
-  color.bg = skin.white && !skin.outlines ? '#f4f4f5' : '#ffffff';
+  color.bg = isBeta() ? BETA_TOKENS.bg : skin.white && !skin.outlines ? '#f4f4f5' : '#ffffff';
 }
 
 /** The languages that are switched on (both when the System Admin has not chosen). */

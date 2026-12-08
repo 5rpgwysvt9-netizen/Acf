@@ -1,6 +1,6 @@
 import { pickImage } from '../../ui/pickers';
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -17,6 +17,7 @@ import { PhotoViewer } from './PhotoViewer';
 import type { Msg } from './messages';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PersonAvatar } from '../../ui/PersonAvatar';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface Member { id: number; name: string; avatar?: string | null; role_label: string; department?: string | null; guest?: boolean; owner?: boolean; kind?: string }
 interface Info { id: number; type: 'general' | 'group' | 'direct'; title: string; theme: string | null; cover: string | null; themes: string[]; can_manage: boolean; me: number; members: Member[] }
@@ -76,7 +77,7 @@ export function ChatInfoScreen({ id }: { id: number }) {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('ci_title')} onBack={nav.pop} />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 60 }}>
         <View style={{ alignItems: 'center', gap: 6 }}>
           <Pressable testID="infoPhoto" disabled={!(man && grp)} accessibilityRole="button" accessibilityLabel={t('ci_cover_set')} onPress={() => void setCover()}>
             <PrivateImage path={d.cover ? `chat/conversations/${id}/cover` : null} fallback={shownName.charAt(0).toUpperCase()} style={{ width: 110, height: 110, borderRadius: 55, overflow: 'hidden' }} />
@@ -155,7 +156,7 @@ export function ChatInfoScreen({ id }: { id: number }) {
             {grp ? <Button testID="leave" kind="danger" title={t('ci_leave')} onPress={leave} /> : null}
           </View>
         ) : null}
-      </ScrollView>
+      </AppScroll>
 
       {viewerAt !== null ? <PhotoViewer cid={id} startId={viewerAt} photos={photos.map((m) => ({ id: m.id, user: m.user ?? m.external_name, mine: m.mine, at: m.at }))} onClose={() => setViewerAt(null)} /> : null}
       {editName ? (

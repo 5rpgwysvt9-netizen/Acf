@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView } from 'react-native';
+import {  } from 'react-native';
 import { Text } from '../ui/AppText';
 import { useApp } from '../app/runtime';
 import { MENU } from '../auth/menu';
@@ -7,13 +7,14 @@ import { t } from '../i18n';
 import { Body, Card, H1, Row } from '../ui/kit';
 import { color, space } from '../ui/theme';
 import { PullRefresh } from '../ui/PullRefresh';
+import { AppScroll } from '../ui/AppScroll';
 
 /** Phase 1 placeholder for every section: real screens arrive phase by phase (see handoff/docs/09-build-plan.md). */
 export function HomeScreen({ section, onOpen }: { section: string; onOpen: (id: string) => void }) {
   const app = useApp();
   const item = MENU.find((m) => m.id === section);
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.lg, paddingBottom: 120 }}>
       <H1>{item ? t(item.label) : t('n_home')}</H1>
       {section === 'dashboard' ? (
         <Card>
@@ -25,6 +26,6 @@ export function HomeScreen({ section, onOpen }: { section: string; onOpen: (id: 
       ) : (
         <Card><Body muted>{t('loading')}</Body></Card>
       )}
-    </ScrollView>
+    </AppScroll>
   );
 }

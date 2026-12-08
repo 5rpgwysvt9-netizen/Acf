@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import React, { useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, Switch, View } from 'react-native';
+import { Pressable, Share, Switch, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { API_BASE } from '../../config';
@@ -19,6 +19,7 @@ import { toast } from '../../ui/toast';
 import { normalize, GROUPS, fieldLabel } from '../orphans/form';
 import type { DueAnswer, Every, FormAnswer, UpdateRow } from './types';
 import { formLink, orphanNo } from './types';
+import { AppScroll } from '../../ui/AppScroll';
 
 const TABS = ['due', 'waiting', 'done'] as const;
 const nameOf = (r: UpdateRow) => (r.child ? personName(r.child) : orphanNo(r.orphan_no) || r.reference);
@@ -55,7 +56,7 @@ export function PhotoUpdatesScreen() {
   const link = formLink(API_BASE);
 
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md }}>
         <View style={{ flex: 1 }}><H1>{t('pu_title')}</H1><Body muted>{t('pu_sub')}</Body></View>
         <Pressable testID="puMenu" accessibilityRole="button" accessibilityLabel={t('pu_menu')} onPress={() => setMenu(true)} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="dots" size={22} /></Pressable>
@@ -81,7 +82,7 @@ export function PhotoUpdatesScreen() {
       </Sheet>
       {sheet === 'schedule' ? <ScheduleSheet onClose={() => setSheet(null)} onSaved={() => { setSheet(null); due.reload(); }} /> : null}
       {sheet === 'form' ? <FormSheet onClose={() => setSheet(null)} /> : null}
-    </ScrollView>
+    </AppScroll>
   );
 }
 

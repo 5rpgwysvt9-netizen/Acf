@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { t } from '../../i18n';
@@ -12,6 +12,7 @@ import { AddUserSheet, EditUserSheet } from './UserSheets';
 import { KINDS, type UserRow } from './users';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PersonAvatar } from '../../ui/PersonAvatar';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface Folder { rows: UserRow[]; page: number; last: number; loaded: boolean; error: string }
 const empty = (): Folder => ({ rows: [], page: 0, last: 1, loaded: false, error: '' });
@@ -59,7 +60,7 @@ export function AccountsScreen() {
     setEdit(u);
   }
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }} keyboardShouldPersistTaps="handled">
       <H1>{t('users_title')}</H1>
       <Body muted>{t('users_note')}</Body>
       <SearchBar value={typed} onChange={setTyped} placeholder={t('accf_search')} />
@@ -90,6 +91,6 @@ export function AccountsScreen() {
       <Button testID="addUser" title={`+ ${t('add_user')}`} onPress={() => setAdding(true)} disabled={!online} />
       {edit ? <EditUserSheet u={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); setTick((x) => x + 1); }} /> : null}
       {adding ? <AddUserSheet onClose={() => setAdding(false)} onDone={() => { setAdding(false); setTick((x) => x + 1); }} /> : null}
-    </ScrollView>
+    </AppScroll>
   );
 }

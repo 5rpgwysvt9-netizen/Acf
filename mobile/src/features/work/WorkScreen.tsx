@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -15,6 +15,7 @@ import { dayLabel, monthNow, t12 } from '../attendance/time';
 import { ago, areasText, dur } from './format';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PersonAvatar } from '../../ui/PersonAvatar';
+import { AppScroll } from '../../ui/AppScroll';
 
 interface Staff { id: number; name: string; avatar?: string | null; department?: string | null; last_seen_at: string | null; status: string; active_seconds: number; actions: number; areas: Record<string, number>; linked: boolean; clocked_in_now: boolean; clock_in: string | null; idle_while_clocked_in: boolean }
 interface Summary { totals: { active_now: number; active_today: number; idle_clocked_in: number; actions: number }; staff: Staff[]; samples?: boolean }
@@ -43,7 +44,7 @@ export function WorkScreen() {
   const staff = D ? D.staff.slice().sort((a, b) => b.active_seconds - a.active_seconds || b.actions - a.actions) : [];
   const none = D ? D.staff.every((u) => !u.last_seen_at) : false;
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
+    <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 140 }}>
       <View><H1>{t('wk_title')}</H1><Body muted>{t('wk_lead')}</Body></View>
       <PillRow items={['today', 'week', 'month'].map((k) => ({ k, label: t(`wk_${k}`) }))} value={range} onChange={setRange} />
       {range === 'month' ? <MonthNav month={month} onChange={setMonth} lang={lang} /> : null}
@@ -75,7 +76,7 @@ export function WorkScreen() {
         </>
       )}
       {open ? <PersonSheet u={open} range={range} month={month} lang={lang} onClose={() => setOpen(null)} /> : null}
-    </ScrollView>
+    </AppScroll>
   );
 }
 

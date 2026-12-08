@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text, TextInput } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 
@@ -19,6 +19,7 @@ import { MonthNav, Figures } from '../attendance/parts';
 import { monthNow } from '../attendance/time';
 import { ContractChip } from './kit';
 import { PullRefresh } from '../../ui/PullRefresh';
+import { AppScroll } from '../../ui/AppScroll';
 
 const TABS = ['teachers', 'salaries', 'institutions', 'curricula'] as const;
 /** A small white pill with an optional green dot (the web's Sponsored / Active). */
@@ -69,7 +70,7 @@ export function EducationScreen() {
     <View style={{ flex: 1 }}>
       <Crumbs here={t('edu_title')} trail={[{ label: partnerName(app.partners.find((p) => p.code === app.partner) ?? { code: app.partner, name_en: app.partner, status: 'active' }, app.lang), onPress: nav.pop }]} onBack={nav.pop} onHome={() => nav.openSection('dashboard')} />
       <PartnerBar />
-      <ScrollView automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 160 }}>
         <Body muted>{t('edu_lead')}</Body>
         {attn.length ? (
           <Card>
@@ -147,7 +148,7 @@ export function EducationScreen() {
           </View>
         ) : null}
         <Text style={{ height: 1 }}>{''}</Text>
-      </ScrollView>
+      </AppScroll>
       {app.can('education.manage') && tab !== 'salaries' ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: 24, alignItems: 'center' }}>
           <Button testID="eduAdd" title={`+ ${t(tab === 'teachers' ? 'edu_add_t' : tab === 'institutions' ? 'edu_add_i' : 'edu_add_c')}`} onPress={() => nav.push({ name: 'eduNew', kind: tab === 'teachers' ? 'teacher' : tab === 'institutions' ? 'institution' : 'curriculum' })} />
