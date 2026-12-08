@@ -15,7 +15,7 @@ export function listTime(iso: string | null | undefined, now: Date, locale: stri
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
   const days = Math.round((startOfDay(now) - startOfDay(d)) / DAY);
-  if (days <= 0) return d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  if (days <= 0) return d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true });
   if (days === 1) return labels.yesterday;
   if (days < 7) return d.toLocaleDateString(locale, { weekday: 'long' });
   return d.toLocaleDateString(locale, { day: 'numeric', month: 'numeric', year: '2-digit' });

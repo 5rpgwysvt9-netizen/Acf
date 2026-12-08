@@ -31,7 +31,7 @@ export function PhotoViewer({ cid, photos, startId, onClose }: { cid: number; ph
     try { list.current?.scrollToIndex({ index: i, animated: true }); } catch { /* not laid out yet */ }
     try { strip.current?.scrollToIndex({ index: i, animated: true, viewPosition: 0.5 }); } catch { /* not laid out yet */ }
   };
-  const when = cur ? `${new Date(cur.at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })} · ${new Date(cur.at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })}` : '';
+  const when = cur ? `${new Date(cur.at).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' })} · ${new Date(cur.at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit', hour12: true })}` : '';
   return (
     <Modal visible animationType="fade" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: color.white }}>

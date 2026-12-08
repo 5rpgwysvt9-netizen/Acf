@@ -114,7 +114,7 @@ export function SecurityScreen() {
 
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <View style={{ flex: 1 }}><Text style={H}>{t('sc_cf')}</Text>{c?.connected ? <Body muted>{t('sc_cf_sub', { t: c.at ? new Date(c.at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' }) : '' })}</Body> : null}</View>
+          <View style={{ flex: 1 }}><Text style={H}>{t('sc_cf')}</Text>{c?.connected ? <Body muted>{t('sc_cf_sub', { t: c.at ? new Date(c.at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit', hour12: true }) : '' })}</Body> : null}</View>
           <Button kind="ghost" title={t('sc_cf_refresh')} onPress={cf.reload} />
         </View>
         {!c ? (cf.loading ? <Loading text={t('sc_cf_asking')} /> : <Banner kind="bad" text={t('sc_cf_err', { m: cf.error ?? '' })} />) : !c.connected ? <Body muted>{t('sc_cf_off')}</Body> : (

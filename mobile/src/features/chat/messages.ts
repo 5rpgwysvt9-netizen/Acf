@@ -109,4 +109,4 @@ export function dayDivider(iso: string, now: Date, locale: string, labels: { tod
 }
 
 /** The time shown inside a bubble. */
-export const clockTime = (iso: string, locale: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }); };
+export const clockTime = (iso: string, locale: string) => { const d = new Date(iso); return isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true }); };

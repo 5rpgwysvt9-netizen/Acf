@@ -66,7 +66,7 @@ export function AuditScreen() {
                   </View>
                 ) : null}
               </View>
-              <Text style={{ color: color.muted, fontSize: 12 }}>{new Date(r.at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' })}</Text>
+              <Text style={{ color: color.muted, fontSize: 12 }}>{new Date(r.at).toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit', hour12: true })}</Text>
             </Pressable>
           </View>
         );

@@ -26,7 +26,7 @@ export function parseHm(s: string | null | undefined): Date | null {
 const shown = (v: string, mode: 'date' | 'time') => {
   const d = mode === 'date' ? parseYmd(v) : parseHm(v);
   if (!d) return v;   // an unusual value from the server is shown as it is
-  return mode === 'date' ? dateOnly(d) : d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit' });
+  return mode === 'date' ? dateOnly(d) : d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit', hour12: true });
 };
 
 /**

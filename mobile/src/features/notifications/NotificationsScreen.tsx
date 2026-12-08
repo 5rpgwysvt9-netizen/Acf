@@ -60,7 +60,7 @@ export function NotificationsScreen() {
   const r = useResource<{ items: Item[]; unread: number }>('notices');
   const items = r.data?.items ?? [];
   const now = new Date();
-  const when = (iso?: string | null) => { if (!iso) return ''; const d = new Date(iso); return sameDay(d, now) ? d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }); };
+  const when = (iso?: string | null) => { if (!iso) return ''; const d = new Date(iso); return sameDay(d, now) ? d.toLocaleTimeString(locale(), { hour: 'numeric', minute: '2-digit', hour12: true }) : d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }); };
 
   function open(n: Item) {
     if (n.kind === 'notice' && n.unread) { app.engine.write('POST', 'notices/read', { ids: [n.id] }, { online: true }).then(() => { app.setNotices(Math.max(0, app.notices - 1)); r.reload(); }, () => undefined); }
