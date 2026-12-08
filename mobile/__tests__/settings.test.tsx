@@ -45,7 +45,7 @@ afterEach(async () => { engines.forEach((e) => e.stop()); engines.length = 0; je
 describe('settings (the website design)', () => {
   it('shows the profile card and the grouped lists', async () => {
     setup(); await wrap();
-    expect(screen.getByText('Mojahid Omar')).toBeTruthy(); expect(screen.getAllByText('@rais').length).toBe(2);   // in the profile card and on the Username row expect(screen.getAllByText('President Admin').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Mojahid Omar').length).toBe(2); expect(screen.getAllByText('@rais').length).toBe(2);   // in the profile card and on the Username row expect(screen.getAllByText('President Admin').length).toBeGreaterThan(0);
     for (const k of ['Monthly reminders', 'Show amounts', 'Language', 'Email', 'Username', 'Role', 'Password', 'Devices', 'Last sent', 'Waiting to send', 'Send now', 'Sign out']) expect(screen.getAllByText(k).length).toBeGreaterThan(0);
     expect(screen.getByText('rais@example.test')).toBeTruthy();
   });

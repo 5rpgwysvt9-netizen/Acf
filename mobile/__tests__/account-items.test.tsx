@@ -1,12 +1,12 @@
 import React from 'react';
-import { Alert, AppState, StyleSheet } from 'react-native';
+import { AppState } from 'react-native';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Engine } from '../src/data/engine';
 import { MemoryStore } from '../src/data/store';
 import type { HttpResult, RequestFn } from '../src/data/types';
 import { NavProvider, type Nav } from '../src/nav/stack';
 import { setLang } from '../src/i18n';
-import { getA11y, resetA11y } from '../src/ui/a11y';
+import { adoptA11y, getA11y, resetA11y } from '../src/ui/a11y';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -22,7 +22,6 @@ jest.mock('../src/app/runtime', () => ({ useApp: () => mockApp }));
 import { SettingsScreen } from '../src/features/SettingsScreen';   // eslint-disable-line import/first
 import { NameRequestBox } from '../src/features/settings/AccountSheets';   // eslint-disable-line import/first
 import { TempPasswordSheet } from '../src/features/admin/TempPasswordSheet';   // eslint-disable-line import/first
-import { adoptA11y } from '../src/ui/a11y';   // eslint-disable-line import/first
 
 const ok = (data: unknown): HttpResult => ({ status: 200, ok: true, json: { success: true, data, meta: {} }, text: '' });
 const calls: { method: string; path: string; body?: any }[] = [];
