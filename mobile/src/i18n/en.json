@@ -1970,5 +1970,8 @@
  "tn_saved": "Number saved",
  "p_attendance_kiosk": "Office door tablet (scan cards and faces)",
  "p_updates_review": "Review photo updates",
- "p_updates_form": "Edit the photo update form"
+ "p_updates_form": "Edit the photo update form",
+ "set_push": "Notifications on this phone",
+ "set_push_off": "Notifications are turned off for this app in the phone's settings. Turn them on there to get alerts.",
+ "nt_denied": "You do not have access to this."
 }

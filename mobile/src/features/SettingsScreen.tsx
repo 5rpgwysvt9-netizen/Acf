@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native';
 import { Text } from '../ui/AppText';
 import { brandLanguages } from '../ui/brand';
 import { useDesign } from '../ui/design';
+import { pushPermission } from './notifications/push';
 import { useApp } from '../app/runtime';
 import type { OutboxItem } from '../data/types';
 import { locale, t, dateOnly } from '../i18n';
@@ -53,6 +54,8 @@ export function SettingsScreen() {
       { text: t('signout'), style: 'destructive', onPress: () => void app.signOut() },
     ]);
   }
+  const [pushState, setPushState] = useState<'on' | 'off' | 'ask'>('on');
+  useEffect(() => { let live = true; void pushPermission().then((v) => { if (live) setPushState(v); }); return () => { live = false; }; }, []);
   const pref = (key: string, label: string, icon: string) => (
     <IRow testID={`pref-${key}`} label={label} icon={icon} toggle={{ on: prefs[key] !== false, set: (v) => { void app.setPreference(key, v); if (key === 'sounds' && v) playSound('notify', true); } }} />
   );
@@ -63,7 +66,8 @@ export function SettingsScreen() {
 
       <IProfile avatar={<PersonAvatar id={u?.id} v={u?.avatar} name={u?.name} size={64} />} name={u?.name ?? ''} username={text('username')} role={text('role_label') || String(u?.role ?? '')} onPress={() => setPanel('profile')} />
 
-      <IGroup>
+      <IGroup note={pushState === 'off' ? t('set_push_off') : undefined}>
+        {pref('push', t('set_push'), 'bell')}
         {pref('reminders', t('set_rem'), 'bell')}
         {pref('show_amounts', t('set_amt'), 'wallet')}
         {pref('sounds', t('set_sound'), 'bell')}

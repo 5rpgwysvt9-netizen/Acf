@@ -1,3 +1,4 @@
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -5,47 +6,74 @@ import type { Engine } from '../../data/engine';
 import { emitLink } from './linkBus';
 
 /**
- * Push notifications. The phone's own address for pushes (an FCM token on Android, an APNs token on iPhone) is sent to the server,
- * which then sends the short notices. The server needs two small routes for this (see README, "Push"):
- *   POST   devices/push-token   { token, platform: 'ios'|'android' }
- *   DELETE devices/push-token   { token }
- * Until the server has them the calls are refused and the app simply works without push (the bell still polls while the app is open).
+ * Push notifications (NOTIFICATIONS-GUIDE, section 5). The phone's Expo push address is sent to the server:
+ *   POST   me/push-token   { token, platform: 'ios'|'android', provider: 'expo', device_name, app_version }
+ *   DELETE me/push-token   { token }
+ * The server sends nothing until the System Admin turns push on; the token waits. Push is only a nudge: the bell list is the truth.
  */
 let sent: string | null = null;
 
-export function setupForeground() {
-  // while the app is open the bell and chat already update; a banner without sound is enough
+const projectId = (): string | undefined => {
+  const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
+  return extra?.eas?.projectId ?? (Constants as unknown as { easConfig?: { projectId?: string } }).easConfig?.projectId;
+};
+
+/** While the app is open: show the banner (a tap opens the link), and refresh the bell when a push arrives. */
+export function setupForeground(onArrive?: () => void): () => void {
   Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }) });
+  const sub = Notifications.addNotificationReceivedListener(() => onArrive?.());
+  return () => sub.remove();
 }
 
-/** Asks (once) for permission and sends the phone's token to the server. Never throws. Returns the token sent, or null. */
-export async function registerPush(engine: Pick<Engine, 'write'>): Promise<string | null> {
+/** Whether this phone lets the app show notifications: 'on', 'off' (refused) or 'ask' (not asked yet). */
+export async function pushPermission(): Promise<'on' | 'off' | 'ask'> {
+  try { const st = await Notifications.getPermissionsAsync(); return st.granted ? 'on' : st.canAskAgain ? 'ask' : 'off'; } catch { return 'off'; }
+}
+
+/**
+ * Asks (once) for permission and sends the phone's token to the server. Safe to repeat (the server keeps one row per token).
+ * Called after sign-in, once per app start and when the token changes. Never throws. Returns the token sent, or null.
+ */
+export async function registerPush(engine: Pick<Engine, 'write'>, force = false): Promise<string | null> {
   try {
-    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('default', { name: 'ACF', importance: AndroidImportance.DEFAULT });
+    if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('default', { name: 'ACF', importance: AndroidImportance.HIGH, sound: 'default' });
     let st = await Notifications.getPermissionsAsync();
-    if (!st.granted && st.canAskAgain) st = await Notifications.requestPermissionsAsync();
-    if (!st.granted) return null;
-    const tok = (await Notifications.getDevicePushTokenAsync()).data;
-    if (typeof tok !== 'string' || !tok) return null;
-    if (tok === sent) return tok;
-    await engine.write('POST', 'devices/push-token', { token: tok, platform: Platform.OS === 'ios' ? 'ios' : 'android' }, { online: true });
+    if (!st.granted && st.canAskAgain) st = await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: true, allowSound: true } });
+    if (!st.granted) return null;   // refused: do not register; Settings shows a short hint
+    const tok = (await Notifications.getExpoPushTokenAsync({ projectId: projectId() })).data;
+    if (typeof tok !== 'string' || !/^Expo(nent)?PushToken\[.+\]$/.test(tok)) return null;
+    if (tok === sent && !force) return tok;
+    await engine.write('POST', 'me/push-token', {
+      token: tok, platform: Platform.OS === 'ios' ? 'ios' : 'android', provider: 'expo',
+      device_name: String(Constants.deviceName ?? (Platform.OS === 'ios' ? 'iPhone' : 'Android')).slice(0, 100),
+      app_version: Constants.expoConfig?.version ?? '',
+    }, { online: true });
     sent = tok;
     return tok;
   } catch { return null; }
 }
 
-/** At sign-out: tell the server to stop sending to this phone. Best effort. */
+/** When the phone's push address changes, send the new one. Returns the way to stop listening. */
+export function listenForNewToken(engine: Pick<Engine, 'write'>): () => void {
+  const sub = Notifications.addPushTokenListener(() => { void registerPush(engine, true); });
+  return () => sub.remove();
+}
+
+/** At sign-out, before the session token is dropped: stop alerts for this person on this phone. Best effort. */
 export async function unregisterPush(engine: Pick<Engine, 'write'>) {
   const tok = sent; sent = null;
   if (!tok) return;
-  try { await engine.write('DELETE', 'devices/push-token', { token: tok }, { online: true }); } catch { /* the server drops dead tokens by itself */ }
+  try { await engine.write('DELETE', 'me/push-token', { token: tok }, { online: true }); } catch { /* offline: the server forgets a phone that no longer exists */ }
 }
+
+/** The app icon's number = the bell's total (the server does not send a badge). */
+export function setBadge(n: number) { void Notifications.setBadgeCountAsync(Math.max(0, n)).catch(() => undefined); }
 
 const urlOf = (r: Notifications.NotificationResponse | null) => { const u = r?.notification.request.content.data?.url; return typeof u === 'string' ? u : null; };
 
-/** Opens the link of a tapped push (also the one that started the app). Returns the way to stop listening. */
+/** Opens the link of a tapped push (also the one that started the app, after sign-in). Returns the way to stop listening. */
 export function listenForTaps(): () => void {
   const sub = Notifications.addNotificationResponseReceivedListener((r) => { const u = urlOf(r); if (u) emitLink(u); });
-  void Notifications.getLastNotificationResponseAsync().then((r) => { const u = urlOf(r); if (u) emitLink(u); }, () => undefined);
+  void Notifications.getLastNotificationResponseAsync().then((r) => { const u = urlOf(r); if (u) emitLink(u); try { Notifications.clearLastNotificationResponse(); } catch { /* older module */ } }, () => undefined);
   return () => sub.remove();
 }

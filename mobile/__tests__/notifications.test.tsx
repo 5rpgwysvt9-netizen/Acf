@@ -13,7 +13,7 @@ import { emitLink, onLink } from '../src/features/notifications/linkBus';
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 const mockApp: any = {};
 jest.mock('../src/app/runtime', () => ({ useApp: () => mockApp }));
-import { NotificationsScreen } from '../src/features/notifications/NotificationsScreen';   // eslint-disable-line import/first
+import { NotificationsScreen, noticeTitle } from '../src/features/notifications/NotificationsScreen';   // eslint-disable-line import/first
 
 describe('notice links', () => {
   it('open the right screen', () => {
@@ -24,6 +24,27 @@ describe('notice links', () => {
     expect(targetFor('family.html')).toEqual({ section: 'family' });
     expect(targetFor('settings.html')).toEqual({ section: 'settings' });
     expect(targetFor('room.html')).toEqual({ section: 'chat' });
+  });
+  it('today\'s links (no ".html", NOTIFICATIONS-GUIDE section 4) open the right screen', () => {
+    expect(targetFor('application?id=31')).toEqual({ route: { name: 'application', id: 31 } });
+    expect(targetFor('photo-update?id=4')).toEqual({ route: { name: 'photoUpdate', id: 4 } });
+    expect(targetFor('room?c=12')).toEqual({ route: { name: 'room', id: 12 } });
+    expect(targetFor('room?id=12')).toEqual({ route: { name: 'room', id: 12 } });
+    expect(targetFor('edu-teacher?id=9')).toEqual({ route: { name: 'teacher', id: 9 } });
+    expect(targetFor('security?ip=203.0.113.4')).toEqual({ section: 'security' });
+    expect(targetFor('attendance')).toEqual({ section: 'attendance' });
+    expect(targetFor('attendance-door')).toEqual({ section: 'attendance' });
+    expect(targetFor('settings')).toEqual({ section: 'settings' });
+    expect(targetFor('family')).toEqual({ section: 'family' });
+    expect(targetFor('/app/application?id=7')).toEqual({ route: { name: 'application', id: 7 } });
+    expect(targetFor('something-new?id=3')).toBeNull();
+  });
+  it('known titles show in Arabic, others as sent', () => {
+    expect(noticeTitle('New orphan application', 'ar')).toBe('طلب كفالة يتيم جديد');
+    expect(noticeTitle('Contract ending soon · KFT-0012', 'ar')).toBe('عقد على وشك الانتهاء · KFT-0012');
+    expect(noticeTitle('3 not arrived', 'ar')).toBe('لم يصل 3');
+    expect(noticeTitle('Something else', 'ar')).toBe('Something else');
+    expect(noticeTitle('New orphan application', 'en')).toBe('New orphan application');
   });
   it('anything else does nothing (never opened as a web address)', () => {
     for (const u of ['https://evil.example/x', 'javascript:alert(1)', '//evil.example', 'unknown.html', 'room.html?c=abc', 'room.html?c=-3', '', null, undefined]) {

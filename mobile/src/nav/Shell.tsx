@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, BackHandler, Dimensions, PanResponder, Pressable, View } from 'react-native';
 import { Text } from '../ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -153,7 +153,8 @@ export function Shell() {
     const sub = BackHandler.addEventListener('hardwareBackPress', onBack);
     return () => sub.remove();
   }, [onBack]);
-  useEffect(() => onLink((url) => openTarget(nav, targetFor(url))), [nav]);
+  const permsRef = useRef(perms); useEffect(() => { permsRef.current = app.user?.permissions ?? []; }, [app.user?.permissions]);
+  useEffect(() => onLink((url) => { openTarget(nav, targetFor(url), permsRef.current); }), [nav]);
   const top = stack[stack.length - 1];
   // swipe from the edge of the screen to go back, as on any iPhone app (from the right edge in Arabic)
   const swipe = useMemo(() => {

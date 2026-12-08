@@ -293,3 +293,20 @@ New tests cover: the ink rule (light and dark colours, Black and White choices),
 - **146 Public pages:** the sign-in and welcome screens already have no staff header or hero (Apply and Send new photos are web pages).
 - **147:** the new `attendance.kiosk` permission (and the photo-update permissions) have English and Arabic labels in the account permission list. The door-tablet HR pages are not in the app (the file says the app need not copy them).
 
+
+## 13. Fixes after UPDATE-147 (from the phone screenshots)
+
+### 13.1 Bottom bar colour (Beta)
+- The accent gradient now fills the whole bar on iPhone and Android (it is drawn on a fixed 100 × 100 grid that stretches to the bar, instead of percent sizes that some phones drew only partly).
+
+### 13.2 Notifications open again (NOTIFICATIONS-GUIDE-FOR-MOBILE-APP.md)
+- **Links:** the server now sends links without ".html". The app reads both forms: `application?id=N`, `photo-update?id=N`, `room?c=N` and `room?id=N`, `edu-teacher?id=N`, `security?ip=…`, `attendance`, `attendance-door` (opens Attendance; the door-tablet pages are web only), `settings`, `family` and the other section names. A leading `/` or `/app/` is accepted. Web addresses with a scheme are never opened. An unknown link keeps the person on the Notifications screen.
+- **Tapping a row:** marks that notice read, refreshes the list and the bell, then opens the link. A section the person may not open shows "You do not have access to this." and stays on the list.
+- **Icons:** chat bubble, document, camera (photo update), book, shield, bell (unknown types too).
+- **Arabic:** the known English titles are shown in Arabic (the guide's pairs, for example "New orphan application" → "طلب كفالة يتيم جديد", "N not arrived" → "لم يصل N"); bodies are shown as sent.
+- **Push:** the phone registers its Expo push address with `POST me/push-token` (`provider: expo`, platform, device name, app version) after sign-in, at every app start and when the address changes; `DELETE me/push-token` at sign-out before the session ends. Android channel `default` with high importance. A push that arrives while the app is open refreshes the bell; the app icon number follows `notices/count → total`. A push tapped while signed out opens its screen after sign-in (kept in memory only).
+- **Settings:** new switch "Notifications on this phone" (`PATCH me/preferences {"push": …}`); when the phone itself blocks notifications for the app, a short hint says to turn them on in the phone's settings.
+- **Note:** pushes arrive only after the System Admin turns on Expo push in the web app (System → Push). Expo Go on Android cannot receive pushes; the installed APK can.
+
+### 13.3 Waiting for the server code
+- Education settings: Submitted reports (`edu/performance?month=`), Accounts for all sponsored teachers and Import from sheet.
