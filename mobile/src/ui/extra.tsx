@@ -224,13 +224,13 @@ export function PrivateImage({ path, style, fallback }: { path: string | null | 
 }
 
 /** Chooser for a field with options: a row that opens a sheet. */
-export function SelectField({ label, value, options, onChange, error }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; error?: string }) {
+export function SelectField({ label, value, options, onChange, error, hideLabel }: { label: string; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; error?: string; hideLabel?: boolean }) {
   const [open, setOpen] = useState(false);
   const big = React.useContext(BigText);
   const cur = options.find((o) => o.value === value);
   return (
     <View style={{ marginBottom: big ? space.lg : space.md }}>
-      <Text style={big ? BIG.label : s.label}>{label}</Text>
+      {hideLabel ? null : <Text style={big ? BIG.label : s.label}>{label}</Text>}
       <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)} style={[s.select, big && BIG.input, error ? { borderColor: color.danger } : null]}>
         <Text style={{ flex: 1, color: cur && cur.value ? color.ink : color.muted, fontSize: big ? 22 : 16 }}>{cur?.label || '-'}</Text>
         <Icon name="chev" size={16} tint={color.muted} />

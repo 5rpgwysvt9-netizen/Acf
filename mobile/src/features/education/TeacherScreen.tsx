@@ -5,7 +5,7 @@ import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { StatusScreen } from '../../ui/StatusScreen';
-import { IField, IGroup } from '../settings/IosList';
+import { IField, IGroup, IRow } from '../settings/IosList';
 import { MonthNav } from '../attendance/parts';
 import { monthNow } from '../attendance/time';
 import { getLang, t, dateOnly } from '../../i18n';
@@ -141,12 +141,15 @@ export function TeacherScreen({ id }: { id: number }) {
 /** The monthly report of a sponsored teacher for the sponsoring partner (read only; one month at a time). Needs a connection. */
 function ReportTab({ id, php }: { id: number; php: (n: number) => string }) {
   const lang = getLang();
+  const nav = useNav();
   const [month, setMonth] = useState(monthNow());
   const r = useResource<any>(`edu/teachers/${id}/report?month=${month}`, { cache: false });
   const d = r.data;
   const pick = (x: any, k: string) => (lang === 'ar' && x?.[`${k}_ar`] ? x[`${k}_ar`] : x?.[`${k}_en`]);
   return (
     <View style={{ gap: space.md }}>
+      <Text accessibilityRole="header" style={H}>{t('pf_title')}</Text>
+      <IGroup><IRow testID="pfOpen" label={t('pf_open')} icon="edit" value={t('pf_sub')} chevron onPress={() => nav.push({ name: 'perfReport', id, month })} /></IGroup>
       <Text accessibilityRole="header" style={H}>{t('tr_title')}</Text>
       <MonthNav month={month} onChange={(m) => { if (m <= monthNow()) setMonth(m); }} lang={lang} />
       {!d ? (r.loading ? <Body muted>{t('tr_loading')}</Body> : <StatusScreen text={r.error} onRetry={r.reload} />) : (

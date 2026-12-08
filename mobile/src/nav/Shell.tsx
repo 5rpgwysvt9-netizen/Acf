@@ -45,6 +45,8 @@ import { EduNewScreen } from '../features/education/EduNewScreen';
 import { EducationScreen } from '../features/education/EducationScreen';
 import { PlaceScreen } from '../features/education/PlaceScreen';
 import { TeacherScreen } from '../features/education/TeacherScreen';
+import { PerfReportScreen } from '../features/education/PerfReportScreen';
+import { EduReportsScreen } from '../features/education/EduReportsScreen';
 import { FilesScreen } from '../features/files/FilesScreen';
 import { FamilyScreen } from '../features/family/FamilyScreen';
 import { HomeScreen } from '../features/HomeScreen';
@@ -72,6 +74,8 @@ export function RouteView({ route }: { route: Route }) {
     case 'education': return <EducationScreen />;
     case 'eduNew': return <EduNewScreen kind={route.kind} />;
     case 'teacher': return <TeacherScreen id={route.id} />;
+    case 'perfReport': return <PerfReportScreen id={route.id} month={route.month} />;
+    case 'eduReports': return <EduReportsScreen />;
     case 'place': return <PlaceScreen id={route.id} />;
     case 'curriculum': return <CurriculumScreen id={route.id} />;
     case 'room': return <RoomScreen id={route.id} />;
@@ -92,6 +96,7 @@ export function Section({ id, open }: { id: string; open: (id: string) => void }
     case 'applications': return <ApplicationsScreen />;
     case 'photoupdates': return <PhotoUpdatesScreen />;
     case 'family': return <FamilyScreen />;
+    case 'mine': return <PerfReportScreen section />;
     case 'files': return <FilesScreen />;
     case 'users': return <AccountsScreen />;
     case 'system': return <SystemScreen />;

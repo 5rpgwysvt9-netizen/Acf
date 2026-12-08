@@ -309,4 +309,34 @@ New tests cover: the ink rule (light and dark colours, Black and White choices),
 - **Note:** pushes arrive only after the System Admin turns on Expo push in the web app (System → Push). Expo Go on Android cannot receive pushes; the installed APK can.
 
 ### 13.3 Waiting for the server code
-- Education settings: Submitted reports (`edu/performance?month=`), Accounts for all sponsored teachers and Import from sheet.
+- (Done in section 14: Submitted reports, Accounts for all sponsored teachers and Import from sheet are now in the app.)
+
+
+## 14. Items from INSANIA-FULL-FEATURE-REFERENCE.md (UPDATE-4 to 149) that were missing
+
+Built from the live website's own pages. The local demo server is older and does not have these endpoints, so they were tested with recorded answers (Jest), not against the real server yet.
+
+### 14.1 Monthly performance report of a sponsored teacher
+- **Teacher:** "My report" in the menu (`teacher.self`) and a row in Settings. `GET me/teacher`, `GET/PUT me/reports/{YYYY-MM}`.
+- **Education staff:** teacher page › Report tab › "Open the report"; `GET edu/teachers/{id}/performance`, `GET/PUT …/performance/{month}`, `POST …/review` (Mark reviewed, in the ⋯ menu with the log of who sent, corrected or reviewed).
+- The form is in Arabic only, in the same order, wording and rules as the website: one question per page, progress bar, notes on the first page, the organisation fixed ("الفلبين - مؤسسة الإنسانية الخيرية"), the country list, 0–5 for sermons, Yes/No cards, numbers with − and + (Arabic digits become 0–9), follow-up questions only when the answer before says there is something. Every Next saves the draft. The check page shows each part with "n of m answered" and Edit. Sending needs every asked answer, «نعم» on the pledge and at least one photo; the first problem is opened. Photos: up to 10, made smaller (1600 px, JPEG) before sending, shown with the sign-in only (never saved to the phone's gallery), deleted with a confirm.
+- A sent report is read only for the teacher. Staff can correct a sent report ("حفظ التصحيح"; moving between pages does not save) and mark it reviewed. The layout stays Arabic even when the app is in English.
+- Notice links `edu-report?id=&month=` and `edu-reports` open these screens.
+
+### 14.2 Education settings (gear)
+- **Submitted reports** (`education.view`): month arrows, "n of m submitted", drafts and not started, filter pills, search, rows with number, date, who filled it, corrections and Reviewed; Edit/Add opens the report; "Add a report" picks a teacher; "Download as a spreadsheet" (the website's columns; shared once, the file is deleted after).
+- **Import from sheet** (`education.manage`): sponsoring partner, "Use the list that came with this update" (`edu/teachers/import-bundled`) or a sheet file (xlsx/csv, `edu/teachers/import`); the server first checks (nothing added) and shows new / already in / repeated / no number / left out, the columns it used (can be changed and checked again) and the first ones to be added; then "Import N teachers".
+- **Accounts for all sponsored teachers** (`education.manage`): "w of t have an account", my password, made in batches; the passwords are shown once and can be shared as a spreadsheet; people who got no account are listed with the reason.
+
+### 14.3 Done earlier in this round (published together with this patch)
+- Chat: long-press actions (six reactions, reply, forward, star, copy, delete), Favourites filter.
+- Name change requests (family/teacher accounts ask, staff approve on the person/teacher page), accessibility choices saved on the account, "My card on the website", one-time codes for many accounts.
+- Attendance: "Add time" requests and approvals, pay rules per person, door-tablet method chip; shimmering loading placeholders.
+
+### 14.4 Left out on purpose
+- "Save to gallery" of private photos (the safety rules say private photos never go to the gallery).
+- The website's print/PDF page of the monthly report and "copy link for the teacher" (web only).
+
+### 14.5 Tests
+- `__tests__/perf-report.test.tsx` (12): form rules, draft on Next, sending, photo required, read only after sending, staff correction and review, Submitted reports, spreadsheet safety, accounts in batches, bundled import. Full suite 393 passed; live press pass 10 of 10 (the live check now expects 404 from the older demo server for `attendance/requests` and `me/name-request`).
+

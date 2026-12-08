@@ -6,6 +6,7 @@ import { brandLanguages } from '../ui/brand';
 import { useDesign } from '../ui/design';
 import { pushPermission } from './notifications/push';
 import { MyCardSheet, NameSheet, useMyCards, useMyNameRequest } from './settings/AccountSheets';
+import { useNav } from '../nav/stack';
 import { useApp } from '../app/runtime';
 import type { OutboxItem } from '../data/types';
 import { locale, t, dateOnly } from '../i18n';
@@ -33,6 +34,7 @@ type Panel = null | 'profile' | 'name' | 'username' | 'password' | 'devices' | '
 /** Settings, as on the website: your profile on top, then grouped lists (shortcuts, switches, your details, security, offline and sync, sign out). */
 export function SettingsScreen() {
   const app = useApp();
+  const nav = useNav();
   const [items, setItems] = useState<OutboxItem[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
   const [nameReq, reloadNameReq] = useMyNameRequest();
@@ -104,6 +106,7 @@ export function SettingsScreen() {
         {u?.department ? <IRow label={t('set_dept')} icon="folder" value={t(`dept_${String(u.department)}`)} /> : null}
       </IGroup>
 
+      {app.can('teacher.self') ? <IGroup><IRow testID="myReportRow" label={t('set_report')} icon="file" chevron onPress={() => nav.push({ name: 'perfReport' })} /></IGroup> : null}
       <IGroup>
 {(cards?.cards ?? []).map((c, i) => <IRow key={c.index} testID={`myCard-${i}`} label={cards!.cards.length > 1 ? `${t('mc_row')} · ${t('mc_card', { n: i + 1 })}` : t('mc_row')} icon="globe" value={t(c.published ? 'mc_live' : 'mc_wait')} chevron onPress={() => setCardAt(i)} />)}
         <IRow testID="passwordRow" label={t('set_pw_row')} icon="lock" chevron onPress={() => setPanel('password')} />

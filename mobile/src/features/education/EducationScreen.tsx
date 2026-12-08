@@ -20,6 +20,7 @@ import { color, space } from '../../ui/theme';
 import { MonthNav, Figures } from '../attendance/parts';
 import { monthNow } from '../attendance/time';
 import { ContractChip } from './kit';
+import { ImportSheet, TeacherAccountsSheet } from './EduTools';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { AppScroll } from '../../ui/AppScroll';
 
@@ -50,6 +51,7 @@ export function EducationScreen() {
   const [size, setSize] = useState(10);
   const [edSet, setEdSet] = useState(false);       // the Education settings sheet
   const [numbers, setNumbers] = useState(false);
+  const [tool, setTool] = useState<'' | 'import' | 'accounts'>('');
   const sum = useResource<any>('edu/summary');
   const teachers = useResource<any[]>('edu/teachers');
   const insts = useResource<any[]>('edu/institutions');
@@ -160,11 +162,17 @@ export function EducationScreen() {
       </AppScroll>
       <Sheet visible={edSet} title={t('es_title')} onClose={() => setEdSet(false)}>
         <Body muted>{t('es_sub')}</Body>
-        {app.can('education.manage') && blankN > 0 ? (
-          <IGroup><IRow testID="es-numbers" label={t('tn_btn', { n: blankN })} icon="file" chevron onPress={() => { setEdSet(false); setNumbers(true); }} /></IGroup>
-        ) : null}
-        <Body muted style={{ fontSize: 13, marginTop: space.md }}>{app.can('education.view') || app.can('education.manage') ? t('es_web') : t('es_none')}</Body>
+        {app.can('education.view') || app.can('education.manage') ? (
+          <IGroup>
+            {app.can('education.view') ? <IRow testID="es-reports" label={t('rs_btn')} icon="file" chevron onPress={() => { setEdSet(false); nav.push({ name: 'eduReports' }); }} /> : null}
+            {app.can('education.manage') ? <IRow testID="es-import" label={t('ti_btn')} icon="download" chevron onPress={() => { setEdSet(false); setTool('import'); }} /> : null}
+            {app.can('education.manage') ? <IRow testID="es-accounts" label={t('tb_btn')} icon="users" chevron onPress={() => { setEdSet(false); setTool('accounts'); }} /> : null}
+            {app.can('education.manage') && blankN > 0 ? <IRow testID="es-numbers" label={t('tn_btn', { n: blankN })} icon="file" chevron onPress={() => { setEdSet(false); setNumbers(true); }} /> : null}
+          </IGroup>
+        ) : <Body muted style={{ fontSize: 13, marginTop: space.md }}>{t('es_none')}</Body>}
       </Sheet>
+      {tool === 'import' ? <ImportSheet onClose={() => setTool('')} onDone={teachers.reload} /> : null}
+      {tool === 'accounts' ? <TeacherAccountsSheet onClose={() => setTool('')} onDone={teachers.reload} /> : null}
       {numbers ? <NumbersSheet kind="teachers" onClose={() => setNumbers(false)} onSaved={teachers.reload} /> : null}
       {app.can('education.manage') && tab !== 'salaries' ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: 24, alignItems: 'center' }}>

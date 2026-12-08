@@ -14,6 +14,7 @@ export const MENU: MenuItem[] = [
   { id: 'website', label: 'n_website', perm: 'site.edit', icon: 'globe' },
   { id: 'reports', label: 'n_rep', perm: 'reports.view', icon: 'file' },
   { id: 'family', label: 'n_family', perm: 'family.view_own', icon: 'users' },
+  { id: 'mine', label: 'n_mine', perm: 'teacher.self', icon: 'edit' },
   { id: 'files', label: 'n_files', perm: 'files.all', icon: 'box' },
   { id: 'users', label: 'n_users', perm: 'users.manage', icon: 'shield' },
   { id: 'partners', label: 'n_partners', perm: 'partners.manage', icon: 'handshake' },
@@ -24,7 +25,7 @@ export const MENU: MenuItem[] = [
   { id: 'settings', label: 'n_set', perm: null, icon: 'sliders' },
 ];
 
-const PRI = ['dashboard', 'departments', 'partners', 'attendance', 'work', 'applications', 'photoupdates', 'payments', 'website', 'projects', 'users', 'system', 'security', 'updates', 'audit', 'files', 'family', 'reports', 'settings'];
+const PRI = ['dashboard', 'departments', 'partners', 'attendance', 'work', 'applications', 'photoupdates', 'payments', 'website', 'projects', 'users', 'system', 'security', 'updates', 'audit', 'files', 'family', 'mine', 'reports', 'settings'];
 
 /** Places that are not in the tab bar or the More list: they are opened from the Orphans settings page, the Home cards and notification links. */
 export const HIDDEN_PLACES = ['applications', 'photoupdates'];

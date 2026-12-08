@@ -51,3 +51,12 @@ export function shootImage(o: { front?: boolean; quality?: number } = {}): Promi
     return a ? { uri: a.uri, width: a.width, height: a.height } : null;
   });
 }
+
+/** Several photos at once (up to limit), from the system photo picker. */
+export function pickImages(limit: number): Promise<PickedImage[] | null> {
+  return once(async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsEditing: false, allowsMultipleSelection: limit > 1, selectionLimit: Math.max(1, limit) });
+    const list = r && !r.canceled ? (r.assets ?? []).slice(0, Math.max(1, limit)).map((a) => ({ uri: a.uri, width: a.width, height: a.height })) : [];
+    return list.length ? list : null;
+  });
+}

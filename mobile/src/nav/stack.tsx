@@ -10,6 +10,8 @@ export type Route =
   | { name: 'education' }
   | { name: 'eduNew'; kind: 'teacher' | 'institution' | 'curriculum' }
   | { name: 'teacher'; id: number }
+  | { name: 'perfReport'; id?: number; month?: string }
+  | { name: 'eduReports' }
   | { name: 'place'; id: number }
   | { name: 'curriculum'; id: number }
   | { name: 'room'; id: number }

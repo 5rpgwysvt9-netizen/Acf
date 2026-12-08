@@ -33,6 +33,8 @@ export function targetFor(url: string | null | undefined): Target | null {
     case 'edu-place': return ok ? { route: { name: 'place', id } } : { route: { name: 'education' } };
     case 'edu-curriculum': return ok ? { route: { name: 'curriculum', id } } : { route: { name: 'education' } };
     case 'person': return ok ? { route: { name: 'person', id } } : { route: { name: 'people' } };
+    case 'edu-report': { const m = q.get('month') ?? ''; const month = /^\d{4}-\d{2}$/.test(m) ? m : undefined; return { route: ok ? { name: 'perfReport', id, month } : { name: 'perfReport', month } }; }
+    case 'edu-reports': return { route: { name: 'eduReports' } };
     case 'education': case 'edu-teachers': return { route: { name: 'education' } };
     default: { const s = SECTIONS[page]; return s ? { section: s } : null; }
   }
