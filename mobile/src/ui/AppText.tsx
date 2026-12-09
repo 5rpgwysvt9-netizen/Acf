@@ -31,13 +31,13 @@ export function adjustStyle(style: unknown, a: A11y, base = 14): unknown {
 }
 
 /** The app's text: like React Native's Text, plus the person's accessibility choices (see Settings). Use this instead of importing Text from react-native. */
-export function Text({ style, maxFontSizeMultiplier, ...rest }: TextProps) {
+export function Text({ style, maxFontSizeMultiplier, ref, ...rest }: TextProps & { ref?: React.Ref<any> }) {
   const a = useA11y();
-  return <RNText {...rest} maxFontSizeMultiplier={maxFontSizeMultiplier ?? 2} style={adjustStyle(style, a) as TextProps['style']} />;
+  return <RNText {...rest} ref={ref} maxFontSizeMultiplier={maxFontSizeMultiplier ?? 2} style={adjustStyle(style, a) as TextProps['style']} />;
 }
 
 /** A text box with the same choices applied (including a darker hint text). */
-export function TextInput({ style, placeholderTextColor, maxFontSizeMultiplier, ref, ...rest }: TextInputProps & { ref?: React.Ref<{ focus: () => void }> }) {
+export function TextInput({ style, placeholderTextColor, maxFontSizeMultiplier, ref, ...rest }: TextInputProps & { ref?: React.Ref<any> }) {
   const a = useA11y();
   return (
     <RNTextInput {...rest} ref={ref as any} maxFontSizeMultiplier={maxFontSizeMultiplier ?? 2} style={adjustStyle(style, a, 16) as TextInputProps['style']}

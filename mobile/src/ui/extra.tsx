@@ -1,21 +1,21 @@
 import { Image } from 'expo-image';
 import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Text, TextInput } from './AppText';
+import { Text } from './AppText';
 import { useApp } from '../app/runtime';
 import { isRTL, t } from '../i18n';
-import { useDesign } from './design';
 import { Icon } from './Icon';
 import { Banner, Row, Sheet, BIG, BigText } from './kit';
 import { niceTop } from './chartMath';
-import { color, radius, shadow, space, cardSkin } from './theme';
+import { Input, InputField, InputSlot } from '../components/ui/input';
+import { color, shadow, space, cardSkin } from './theme';
 import { useReduceMotion } from './motion';
 
 /** Back arrow + title + optional action (the PWA's .dp-bar). */
 export function BackBar({ title, onBack, action }: { title: string; onBack: () => void; action?: React.ReactNode }) {
   return (
     <View style={s.bar}>
-      <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t('back')} onPress={onBack} style={s.circle}>
+      <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t('back')} onPress={onBack} className="w-[42px] h-[42px] rounded-full bg-fill items-center justify-center active:opacity-70">
         <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="back" size={20} /></View>
       </Pressable>
       <Text numberOfLines={1} style={s.barTitle}>{title}</Text>
@@ -96,17 +96,15 @@ export function Pager({ page, pages, size, total, sizes = [10, 25, 50], onPage, 
 }
 
 export function SearchBar({ value, onChange, placeholder, onSort, active }: { value: string; onChange: (v: string) => void; placeholder: string; onSort?: () => void; active?: boolean }) {
-  const beta = useDesign() === 'beta';
-  const [focus, setFocus] = useState(false);
   return (
     <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-      <View style={[s.search, beta && { backgroundColor: color.white, borderColor: focus ? 'rgba(17,24,39,0.38)' : color.line }]}>
-        <Icon name="search" size={18} tint={color.muted} />
-        <TextInput testID="search" value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={color.muted} accessibilityLabel={placeholder} onFocus={() => setFocus(true)} onBlur={() => setFocus(false)}
-          autoCorrect={false} autoCapitalize="none" style={{ flex: 1, minHeight: 46, color: color.ink, fontSize: 16, textAlign: isRTL() ? 'right' : 'left', borderWidth: 0, backgroundColor: 'transparent', outlineWidth: 0 } as object} />
-      </View>
+      <Input className="flex-1 h-12 rounded-full bg-fill border-2 border-transparent data-[focus=true]:border-accent data-[focus=true]:bg-card data-[hover=true]:border-transparent">
+        <InputSlot className="ps-4"><Icon name="search" size={18} tint={color.muted} /></InputSlot>
+        <InputField testID="search" value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={color.muted} accessibilityLabel={placeholder}
+          autoCorrect={false} autoCapitalize="none" style={{ fontSize: 16, color: color.ink, paddingHorizontal: 10, textAlign: isRTL() ? 'right' : 'left' }} />
+      </Input>
       {onSort ? (
-        <Pressable testID="sortBtn" accessibilityRole="button" accessibilityLabel={t('sort_btn')} onPress={onSort} style={s.circle}>
+        <Pressable testID="sortBtn" accessibilityRole="button" accessibilityLabel={t('sort_btn')} onPress={onSort} className="w-12 h-12 rounded-full bg-fill items-center justify-center active:opacity-70">
           <Icon name="sliders" size={20} />
           {active ? <View style={s.sdot} /> : null}
         </Pressable>
@@ -118,11 +116,11 @@ export function SearchBar({ value, onChange, placeholder, onSort, active }: { va
 /** Pill tabs (Age | City | Status), the PWA's .mo-seg. */
 export function Segmented({ options, value, onChange }: { options: string[]; value: number; onChange: (i: number) => void }) {
   return (
-    <View accessibilityRole="tablist" style={s.seg}>
+    <View accessibilityRole="tablist" className="flex-row bg-fill rounded-full p-1 self-start gap-0.5">
       {options.map((o, i) => (
         <Pressable key={o} accessibilityRole="tab" accessibilityState={{ selected: i === value }} onPress={() => onChange(i)}
-          style={[s.segItem, i === value && { backgroundColor: color.ink }]}>
-          <Text style={{ color: i === value ? color.white : color.ink, fontWeight: '600', fontSize: 13 }}>{o}</Text>
+          className={`px-4 min-h-[32px] rounded-full items-center justify-center ${i === value ? 'bg-card shadow-soft-1' : ''}`}>
+          <Text style={{ color: color.ink, fontWeight: i === value ? '700' : '500', fontSize: 13 }}>{o}</Text>
         </Pressable>
       ))}
     </View>
@@ -135,7 +133,7 @@ export function PillRow({ items, value, onChange }: { items: { k: string; label:
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} accessibilityRole="tablist">
       {items.map((i) => (
         <Pressable key={i.k} accessibilityRole="tab" accessibilityState={{ selected: i.k === value }} onPress={() => onChange(i.k)}
-          style={[s.pill, i.k === value && { backgroundColor: color.ink }]}>
+          className={`px-4 min-h-[38px] rounded-full items-center justify-center border ${i.k === value ? 'bg-ink border-ink' : 'bg-card border-line'}`}>
           <Text style={{ color: i.k === value ? color.white : color.ink, fontWeight: '600', fontSize: 14 }}>{i.label}</Text>
         </Pressable>
       ))}
@@ -170,8 +168,8 @@ export function BarChart({ bars, height = 130 }: { bars: [string, number][]; hei
 export function StatCard({ value, label, onPress, tone }: { value: string; label: string; onPress?: () => void; tone?: 'warn' }) {
   return (
     <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${label}: ${value}`}
-      style={[s.stat, cardSkin(), tone === 'warn' && { backgroundColor: color.accentSoft }]}>
-      <Text style={{ fontSize: 24, fontWeight: '700', color: color.ink }}>{value}</Text>
+      className={`flex-1 min-w-[140px] rounded-3xl p-4 gap-1 active:opacity-80 ${tone === 'warn' ? 'bg-accent-soft' : 'bg-card'}`} style={cardSkin()}>
+      <Text style={{ fontSize: 26, fontWeight: '800', color: color.ink, letterSpacing: -0.5 }}>{value}</Text>
       <Text style={{ fontSize: 13, color: color.muted }} numberOfLines={2}>{label}</Text>
     </Pressable>
   );
@@ -231,7 +229,7 @@ export function SelectField({ label, value, options, onChange, error, hideLabel 
   return (
     <View style={{ marginBottom: big ? space.lg : space.md }}>
       {hideLabel ? null : <Text style={big ? BIG.label : s.label}>{label}</Text>}
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)} style={[s.select, big && BIG.input, error ? { borderColor: color.danger } : null]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)} className={`min-h-[48px] rounded-2xl px-3.5 flex-row items-center border-2 active:bg-card ${error ? 'bg-bad-bg border-danger' : 'bg-fill border-transparent'}`} style={big ? BIG.input : undefined}>
         <Text style={{ flex: 1, color: cur && cur.value ? color.ink : color.muted, fontSize: big ? 22 : 16 }}>{cur?.label || '-'}</Text>
         <Icon name="chev" size={16} tint={color.muted} />
       </Pressable>
@@ -251,16 +249,10 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.sm },
   barTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: color.ink, textAlign: 'center' },
   circle: { width: 42, height: 42, borderRadius: 21, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', ...shadow },
-  search: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.card, borderRadius: radius.pill, borderWidth: 1, borderColor: color.line, paddingHorizontal: 16 },
   sdot: { position: 'absolute', top: 8, end: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: color.dot },
-  pill: { paddingHorizontal: 16, minHeight: 38, borderRadius: radius.pill, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', backgroundColor: color.fill, borderRadius: radius.pill, padding: 3, alignSelf: 'flex-start', gap: 2 },
-  segItem: { paddingHorizontal: 14, minHeight: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   bubble: { position: 'absolute', top: 0, backgroundColor: color.ink, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   bubbleText: { color: color.white, fontSize: 12, fontWeight: '700' },
-  stat: { flex: 1, minWidth: 140, backgroundColor: color.card, borderRadius: radius.md, padding: space.lg, gap: 4 },
   imgFallback: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   label: { fontSize: 14, fontWeight: '600', color: color.ink, marginBottom: 6 },
-  select: { minHeight: 48, borderRadius: radius.sm, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center' },
   err: { color: color.danger, fontSize: 13, marginTop: 4 },
 });

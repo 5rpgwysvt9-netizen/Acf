@@ -5,4 +5,5 @@ module.exports = {
   testMatch: ["<rootDir>/live-ui/**/*.test.ts?(x)"],
   testTimeout: 600000,
   setupFiles: ['./jest.setup.js'],
+  moduleNameMapper: { '^@/(.*)$': '<rootDir>/src/$1', '\\.css$': '<rootDir>/jest.css-stub.js' },
 };

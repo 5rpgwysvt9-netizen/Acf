@@ -9,6 +9,7 @@ import { useNav } from '../../nav/stack';
 import { BackBar, Empty, Loading, PrivateImage, SearchBar, StaleNote } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Button, Chip, Row, Sheet } from '../../ui/kit';
+import { Badge, BadgeText } from '../../components/ui/badge';
 import { PartnerBar } from '../../nav/partnerBar';
 import { color, radius, shadow, space, onAccentWeight, cardSkin } from '../../ui/theme';
 import { AccountsSheet } from './AccountsSheet';
@@ -65,9 +66,17 @@ export function PeopleScreen() {
           ListEmptyComponent={<Empty text={t('none')} />}
           renderItem={({ item: c }) => (
             <Pressable testID={`orphan-${c.id}`} accessibilityRole="button" onPress={() => nav.push({ name: 'person', id: c.id })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, padding: space.md, ...cardSkin() }}>
-              <PrivateImage path={c.photo ? `children/${c.id}/photos/${c.photo}` : null} fallback={personName(c).charAt(0)} style={{ width: 44, height: 44, borderRadius: 22, overflow: 'hidden' }} />
-              <Text style={{ flex: 1, fontWeight: '600', color: color.ink, fontSize: 16 }} numberOfLines={1}>{personName(c)}</Text>
+              className="flex-row items-center gap-3 bg-card rounded-3xl p-3 active:bg-fill" style={cardSkin()}>
+              <PrivateImage path={c.photo ? `children/${c.id}/photos/${c.photo}` : null} fallback={personName(c).charAt(0)} style={{ width: 48, height: 48, borderRadius: 16, overflow: 'hidden' }} />
+              <View className="flex-1 gap-1">
+                <Text style={{ fontWeight: '700', color: color.ink, fontSize: 16 }} numberOfLines={1}>{personName(c)}</Text>
+                <View className="flex-row items-center gap-2">
+                  {c.ref ? <Text style={{ color: color.muted, fontSize: 13 }} numberOfLines={1}>{c.ref}</Text> : null}
+                  <Badge action={(c.status || 'active') === 'active' ? 'success' : (c.status === 'pending' ? 'warning' : 'muted')} className="rounded-full px-2 py-0.5">
+                    <BadgeText style={{ fontSize: 11, fontWeight: '700', textTransform: 'none' }}>{t(c.status || 'active')}</BadgeText>
+                  </Badge>
+                </View>
+              </View>
               {c._pending ? <Chip text={t('waiting')} /> : <Icon name="chev" size={18} tint={color.muted} />}
             </Pressable>
           )}

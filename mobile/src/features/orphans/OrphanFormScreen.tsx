@@ -1,3 +1,4 @@
+import { Progress, ProgressFilledTrack } from '../../components/ui/progress';
 import React, { useState } from 'react';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
@@ -100,7 +101,10 @@ function Wizard({ id, initial, status: initialStatus }: { id?: number; initial: 
       <BigText.Provider value>
       <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <FormHead />
-        <Text style={{ color: color.muted, fontSize: 15, fontWeight: '600' }}>{step + 1} / {GROUPS.length}</Text>
+        <View className="flex-row items-center gap-3">
+          <Progress value={((step + 1) / GROUPS.length) * 100} size="sm" className="flex-1 bg-fill rounded-full"><ProgressFilledTrack className="bg-accent rounded-full" /></Progress>
+          <Text style={{ color: color.muted, fontSize: 15, fontWeight: '600' }}>{step + 1} / {GROUPS.length}</Text>
+        </View>
         <Card>
           <Text accessibilityRole="header" style={{ fontSize: 24, lineHeight: 31, fontWeight: '700', color: color.ink, marginBottom: space.md }}>{fieldLabel(group, lang)}</Text>
           {edit && step === 0 ? (

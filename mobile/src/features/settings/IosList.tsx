@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Switch } from '../../components/ui/switch';
 import { Text } from '../../ui/AppText';
 import { isRTL } from '../../i18n';
 import { Icon } from '../../ui/Icon';
@@ -16,7 +17,7 @@ export function IGroup({ children, note, title }: { children: React.ReactNode; n
   return (
     <View style={{ gap: 8 }}>
       {title ? <Text accessibilityRole="header" style={s.head}>{title}</Text> : null}
-      <View style={s.group}>{rows.map((r, i) => (React.isValidElement(r) ? React.cloneElement(r as React.ReactElement<{ top?: boolean }>, { top: i > 0 }) : r))}</View>
+      <View className="bg-card rounded-3xl overflow-hidden border border-line">{rows.map((r, i) => (React.isValidElement(r) ? React.cloneElement(r as React.ReactElement<{ top?: boolean }>, { top: i > 0 }) : r))}</View>
       {note ? <Text style={s.note}>{note}</Text> : null}
     </View>
   );
@@ -35,11 +36,11 @@ export function IRow({ label, icon, value, onPress, chevron, toggle, danger, bus
     <Pressable testID={testID} disabled={!act || busy} onPress={act} accessibilityRole={toggle ? 'switch' : act ? 'button' : undefined}
       accessibilityState={toggle ? { checked: toggle.on } : { busy: !!busy }} accessibilityLabel={value && !toggle ? `${label}: ${value}` : label}
       style={({ pressed }) => [s.row, pressed && { backgroundColor: 'rgba(23,48,13,0.06)' }, busy && { opacity: 0.6 }]}>
-      {top ? <View pointerEvents="none" style={[s.line, { start: icon ? 60 : space.lg }]} /> : null}
-      {icon ? (beta ? <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={20} tint={danger ? '#B91C1C' : color.ink} /></View> : <View style={{ width: 28, alignItems: 'center' }}><Icon name={icon} size={24} /></View>) : null}
+      {top ? <View pointerEvents="none" style={[s.line, { start: icon ? 64 : space.lg }]} /> : null}
+      {icon ? <View className={`w-[34px] h-[34px] rounded-[11px] items-center justify-center ${beta ? 'bg-fill' : 'bg-accent-soft'}`}><Icon name={icon} size={19} tint={danger ? '#B91C1C' : beta ? color.ink : color.brand} /></View> : null}
       {danger ? <Text style={s.danger}>{label}</Text> : <Text numberOfLines={1} style={s.label}>{label}</Text>}
       {!danger ? <Text numberOfLines={1} style={[s.value, { textAlign: rtl ? 'left' : 'right' }]}>{value ?? ''}</Text> : null}
-      {toggle ? <Switch value={toggle.on} onValueChange={toggle.set} accessibilityLabel={label} trackColor={{ true: color.lime, false: undefined }} />
+      {toggle ? <Switch value={toggle.on} onValueChange={toggle.set} accessibilityLabel={label} size="md" trackColor={{ true: color.lime, false: '#e2e2e2' }} thumbColor="#ffffff" ios_backgroundColor="#e2e2e2" {...({ activeThumbColor: "#ffffff" } as object)} />
         : chevron ? <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}><Icon name="chev" size={18} tint="#a0a39b" /></View> : null}
     </Pressable>
   );
@@ -86,7 +87,6 @@ export function IProfile({ avatar, name, username, role, onPress }: { avatar: Re
 }
 
 const s = StyleSheet.create({
-  group: { backgroundColor: color.white, borderRadius: 22, overflow: 'hidden', borderWidth: 1, borderColor: color.line },
   head: { fontSize: 13, fontWeight: '600', color: color.muted, textTransform: 'uppercase', letterSpacing: 0.4, paddingHorizontal: 14 },
   note: { fontSize: 13, lineHeight: 19, color: color.muted, paddingHorizontal: 14 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: 8 },
@@ -97,5 +97,5 @@ const s = StyleSheet.create({
   frow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 56, paddingHorizontal: space.lg, paddingVertical: 14 },
   flabel: { flexBasis: '42%', flexShrink: 1, fontSize: 16, lineHeight: 23, color: color.muted },
   fvalue: { flex: 1, fontSize: 17, lineHeight: 23, fontWeight: '600', color: color.ink },
-  prof: { flexDirection: 'row', alignItems: 'center', gap: space.lg, backgroundColor: color.white, borderRadius: 22, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.lg, paddingVertical: space.lg },
+  prof: { flexDirection: 'row', alignItems: 'center', gap: space.lg, backgroundColor: color.white, borderRadius: 24, borderWidth: 1, borderColor: color.line, paddingHorizontal: space.lg, paddingVertical: space.lg },
 });
