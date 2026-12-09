@@ -50,7 +50,7 @@ export function ChatListScreen() {
         ) : null}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: color.soft, borderRadius: 16, paddingHorizontal: 14, minHeight: 46 }}>
+      <View className="flex-row items-center gap-2.5 bg-fill rounded-full px-4 min-h-[48px]">
         <Icon name="search" size={18} tint={color.muted} />
         <TextInput testID="chatSearch" value={q} onChangeText={setQ} placeholder={t('chats_search_ph')} placeholderTextColor={color.muted} accessibilityLabel={t('chats_search_ph')} autoCorrect={false} autoCapitalize="none"
           style={{ flex: 1, minHeight: 46, fontSize: 17, color: color.ink, textAlign: rtl ? 'right' : 'left' }} />

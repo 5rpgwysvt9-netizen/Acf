@@ -19,7 +19,7 @@ function DeptCard({ icon, title, sub, onPress, testID }: { icon: string; title: 
   return (
     <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, paddingTop: 12, opacity: pressed ? 0.85 : 1 })}>
       <View style={{ position: 'absolute', top: 0, start: 16, width: 56, height: 22, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: color.lime }} />
-      <View style={{ backgroundColor: color.card, borderRadius: 22, padding: 18, gap: 10, minHeight: 150, ...cardSkin() }}>
+      <View style={{ backgroundColor: color.card, borderRadius: 24, padding: 18, gap: 10, minHeight: 150, ...cardSkin() }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Icon name={icon} size={32} />
           <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="chev" size={18} tint={color.muted} /></View>

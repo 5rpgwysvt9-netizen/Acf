@@ -118,4 +118,4 @@ export function VoiceRecorder({ onSend, onClose, onError }: { onSend: (r: Record
     </Appear>
   );
 }
-const btn = { width: 44, height: 44, borderRadius: 22, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center' as const, justifyContent: 'center' as const };
+const btn = { width: 44, height: 44, borderRadius: 22, backgroundColor: color.fill, borderWidth: 0, borderColor: 'transparent', alignItems: 'center' as const, justifyContent: 'center' as const };

@@ -87,7 +87,7 @@ export function NameRequestBox({ query, onDone }: { query: string; onDone?: () =
   return (
     <View style={{ gap: space.sm }}>
       {rows.map((x) => (
-        <View key={x.id} testID={`nq-${x.id}`} style={{ backgroundColor: color.card, borderRadius: 16, borderWidth: 1, borderColor: color.line, padding: space.md, gap: 4 }}>
+        <View key={x.id} testID={`nq-${x.id}`} className="bg-card rounded-3xl border border-line p-4 gap-1">
           <Text style={{ fontWeight: '700', color: color.ink }}>{t('nq_title')}</Text>
           <Text style={{ fontSize: 17, color: color.ink }}>{x.new_name}</Text>
           {x.old_name ? <Text style={{ color: color.muted }}>{t('nq_from', { n: x.old_name })}</Text> : null}

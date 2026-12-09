@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { t } from '../../i18n';
 import { SelectField } from '../../ui/extra';
-import { Banner, Body, Button, Field, PasswordField, Row, Sheet } from '../../ui/kit';
+import { Banner, Body, Button, Field, PasswordField, Row, Sheet, Toggle } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { generatePassword } from './password';
@@ -39,7 +39,7 @@ function AccessTicks({ cat, ticked, onChange, onReset }: { cat: Catalog; ticked:
           {g.permissions.map((k) => (
             <View key={k} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ flex: 1, color: color.text }}>{permLabel(k)}</Text>
-              <Switch accessibilityLabel={permLabel(k)} value={ticked.includes(k)} onValueChange={(on) => onChange(k, on)} trackColor={{ true: color.lime }} />
+              <Toggle accessibilityLabel={permLabel(k)} value={ticked.includes(k)} onValueChange={(on) => onChange(k, on)} />
             </View>
           ))}
         </View>
@@ -176,7 +176,7 @@ export function EditUserSheet({ u, onClose, onDone }: { u: UserRow; onClose: () 
         {!self ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: space.sm }}>
             <Text style={{ fontWeight: '600', color: color.ink }}>{t('f_uactive')}</Text>
-            <Switch testID="e_active" accessibilityLabel={t('f_uactive')} value={f.active} onValueChange={(v) => set('active')(v)} trackColor={{ true: color.lime }} />
+            <Toggle testID="e_active" accessibilityLabel={t('f_uactive')} value={f.active} onValueChange={(v) => set('active')(v)} />
           </View>
         ) : null}
         <PasswordField label={t('u_confirm')} value={f.confirm} onChangeText={set('confirm') as (v: string) => void} error={errs.confirm_password} testID="e_confirm" />

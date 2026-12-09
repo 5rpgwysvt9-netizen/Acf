@@ -100,16 +100,16 @@ export function EducationScreen() {
             <View style={{ gap: space.md }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text testID="teacherCount" style={{ fontSize: 22, fontWeight: '700', color: color.muted }}>{t('teachers_n', { n: teachers.data.length })}</Text>
-                {app.can('education.view') || app.can('education.manage') ? <Pressable testID="eduGear" accessibilityRole="button" accessibilityLabel={t('es_title')} onPress={() => setEdSet(true)} hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}><Icon name="gear" size={20} /></Pressable> : null}
+                {app.can('education.view') || app.can('education.manage') ? <Pressable testID="eduGear" accessibilityRole="button" accessibilityLabel={t('es_title')} onPress={() => setEdSet(true)} hitSlop={8} className="w-11 h-11 rounded-full bg-fill items-center justify-center active:opacity-70"><Icon name="gear" size={20} /></Pressable> : null}
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: color.line, borderRadius: 16, paddingHorizontal: 14, minHeight: 48 }}>
+              <View className="flex-row items-center gap-2.5 bg-fill rounded-full px-4 min-h-[48px]">
                 <Icon name="search" size={18} tint={color.muted} />
                 <TextInput testID="teacherSearch" value={q} onChangeText={(v) => { setQ(v); setPage(0); }} placeholder={t('edu_search')} placeholderTextColor={color.muted} accessibilityLabel={t('edu_search')} autoCorrect={false} autoCapitalize="none"
                   style={{ flex: 1, minHeight: 46, fontSize: 17, color: color.ink }} />
               </View>
               <SortButton choices={SORTS.teachers} value={sortK} onChange={(k) => { setSortK(k); setPage(0); }} />
               {all.length === 0 ? <Empty text={teachers.data.length === 0 ? t('edu_none_t') : t('edu_no_match')} /> : (
-                <View style={{ borderWidth: 1, borderColor: color.line, borderRadius: 22, overflow: 'hidden', backgroundColor: color.white }}>
+                <View className="border border-line rounded-3xl overflow-hidden bg-card">
                   {shown.map((x, i) => (
                     <Pressable key={x.id} testID={`teacher-${x.id}`} accessibilityRole="button" onPress={() => nav.push({ name: 'teacher', id: x.id })}
                       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: color.line, backgroundColor: pressed ? color.fill : color.white })}>

@@ -96,7 +96,7 @@ export function FilesScreen() {
           )) : null}
 
           {files.map((f) => (
-            <Pressable key={f.ref} testID={`file-${f.ref}`} accessibilityRole="button" onPress={() => setOpen(f)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: color.card, borderRadius: 16, padding: space.md }}>
+            <Pressable key={f.ref} testID={`file-${f.ref}`} accessibilityRole="button" onPress={() => setOpen(f)} className="flex-row items-center gap-3 bg-card rounded-3xl p-4 border border-line active:bg-fill">
               {f.kind === 'image' ? <PrivateImage path={`files/file?ref=${encodeURIComponent(f.ref)}`} style={{ width: 44, height: 44, borderRadius: 10, overflow: 'hidden' }} /> : <Icon name={KIND_ICON[f.kind] ?? 'file'} size={24} />}
               <View style={{ flex: 1 }}>
                 <Text numberOfLines={1} style={{ fontWeight: '600', color: color.ink }}>{f.name}</Text>

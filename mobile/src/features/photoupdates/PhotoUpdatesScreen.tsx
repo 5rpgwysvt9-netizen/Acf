@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import React, { useMemo, useState } from 'react';
-import { Pressable, Share, Switch, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { API_BASE } from '../../config';
@@ -9,7 +9,7 @@ import { dateOnly, personName, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { Icon } from '../../ui/Icon';
 import { Loading, SearchBar, Segmented } from '../../ui/extra';
-import { Banner, Body, Button, Chip, Field, H1, Row, Sheet } from '../../ui/kit';
+import { Banner, Body, Button, Chip, Field, H1, Row, Sheet, Toggle as OnOff } from '../../ui/kit';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { SortButton, useSortChoice } from '../../ui/SortSheet';
 import { SORTS, sortRows } from '../../ui/sorting';
@@ -168,7 +168,7 @@ function Toggle({ label, on, onChange, testID }: { label: string; on: boolean; o
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
       <Text style={{ flex: 1, color: color.text }}>{label}</Text>
-      <Switch testID={testID} accessibilityLabel={label} value={on} onValueChange={onChange} trackColor={{ true: color.lime }} />
+      <OnOff testID={testID} accessibilityLabel={label} value={on} onValueChange={onChange} />
     </View>
   );
 }

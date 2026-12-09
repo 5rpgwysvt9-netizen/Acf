@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Switch } from '../../components/ui/switch';
+import { Toggle } from '../../ui/kit';
 import { Text } from '../../ui/AppText';
 import { isRTL } from '../../i18n';
 import { Icon } from '../../ui/Icon';
@@ -40,7 +40,7 @@ export function IRow({ label, icon, value, onPress, chevron, toggle, danger, bus
       {icon ? <View className={`w-[34px] h-[34px] rounded-[11px] items-center justify-center ${beta ? 'bg-fill' : 'bg-accent-soft'}`}><Icon name={icon} size={19} tint={danger ? '#B91C1C' : beta ? color.ink : color.brand} /></View> : null}
       {danger ? <Text style={s.danger}>{label}</Text> : <Text numberOfLines={1} style={s.label}>{label}</Text>}
       {!danger ? <Text numberOfLines={1} style={[s.value, { textAlign: rtl ? 'left' : 'right' }]}>{value ?? ''}</Text> : null}
-      {toggle ? <Switch value={toggle.on} onValueChange={toggle.set} accessibilityLabel={label} size="md" trackColor={{ true: color.lime, false: '#e2e2e2' }} thumbColor="#ffffff" ios_backgroundColor="#e2e2e2" {...({ activeThumbColor: "#ffffff" } as object)} />
+      {toggle ? <Toggle value={toggle.on} onValueChange={toggle.set} accessibilityLabel={label} />
         : chevron ? <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}><Icon name="chev" size={18} tint="#a0a39b" /></View> : null}
     </Pressable>
   );

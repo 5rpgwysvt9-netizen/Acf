@@ -10,6 +10,7 @@ import { FormControl, FormControlError, FormControlErrorText, FormControlLabel, 
 import { Heading } from '../components/ui/heading';
 import { HStack } from '../components/ui/hstack';
 import { Input, InputField, InputSlot } from '../components/ui/input';
+import { Switch as GSwitch } from '../components/ui/switch';
 import { VStack } from '../components/ui/vstack';
 import { t, isRTL } from '../i18n';
 import { BrandLogo } from './BrandLogo';
@@ -76,6 +77,25 @@ export function CircleButton({ icon, onPress, label, dot, badge, testID }: { ico
       <Icon name={icon} size={20} />
       {dot && !badge ? <View className="absolute top-2 end-[9px] w-[9px] h-[9px] rounded-full" style={{ backgroundColor: color.dot }} /> : null}
       {badge ? <CountBadge n={badge} /> : null}
+    </Pressable>
+  );
+}
+
+/** The app's on/off switch (Gluestack): the accent when on, light grey when off, a white knob. */
+export function Toggle({ value, onValueChange, testID, accessibilityLabel, disabled }: { value: boolean; onValueChange: (v: boolean) => void; testID?: string; accessibilityLabel?: string; disabled?: boolean }) {
+  return (
+    <GSwitch testID={testID} accessibilityLabel={accessibilityLabel} value={value} onValueChange={onValueChange} disabled={disabled} size="md"
+      trackColor={{ true: color.lime, false: '#e2e2e2' }} thumbColor="#ffffff" ios_backgroundColor="#e2e2e2" {...({ activeThumbColor: '#ffffff' } as object)} />
+  );
+}
+
+/** A round button with one icon (back, close, camera…): a soft grey circle that darkens while pressed. */
+export function IconButton({ icon, onPress, label, testID, size = 42, tint, disabled, children }: { icon: string; onPress?: () => void; label: string; testID?: string; size?: number; tint?: string; disabled?: boolean; children?: React.ReactNode }) {
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} hitSlop={4}
+      className="rounded-full bg-fill items-center justify-center active:opacity-70" style={{ width: size, height: size, opacity: disabled ? 0.45 : 1 }}>
+      <Icon name={icon} size={Math.round(size * 0.47)} tint={tint} />
+      {children}
     </Pressable>
   );
 }

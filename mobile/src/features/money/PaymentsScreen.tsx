@@ -61,7 +61,7 @@ export function PaymentsScreen() {
       {!r.data ? (r.loading ? <Loading /> : <StatusScreen text={r.error} onRetry={r.reload} />) : rows.length === 0 ? <Empty text={t('none')} /> : rows.map((x) => {
         const isPaid = x.status === 'paid';
         return (
-          <View key={x.child_id} style={{ backgroundColor: color.card, borderRadius: 18, padding: space.md }}>
+          <View key={x.child_id} className="bg-card rounded-3xl p-4 border border-line">
             <Row title={personName(x)} subtitle={`${x.ref ? `${x.ref} · ` : ''}${t(x.method === 'bank' ? 'bank_pay' : 'cash_only')} · ${money(x.amount, hidden)}`}
               trailing={<View style={{ gap: 4, alignItems: 'flex-end' }}><Chip text={t(isPaid ? 'paid' : 'pending')} kind={isPaid ? 'ok' : 'bad'} />{waiting[x.child_id] ? <Chip text={t('wait_pay')} /> : null}</View>}
               onPress={() => nav.push({ name: 'person', id: x.child_id })} />

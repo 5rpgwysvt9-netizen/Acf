@@ -6,7 +6,7 @@ import { getLang, locale, t, dateOnly } from '../../i18n';
 import { Empty, Loading, PillRow } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, H1 } from '../../ui/kit';
-import { color, radius, space } from '../../ui/theme';
+import { color, space } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { AppScroll } from '../../ui/AppScroll';
 
@@ -53,7 +53,7 @@ export function AuditScreen() {
           <View key={r.id}>
             {head ? <Text style={{ fontWeight: '700', color: color.ink, marginTop: space.sm, marginBottom: 4 }}>{d}</Text> : null}
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: !!open[r.id] }} onPress={() => setOpen((o) => ({ ...o, [r.id]: !o[r.id] }))}
-              style={{ flexDirection: 'row', gap: space.md, backgroundColor: color.card, borderRadius: radius.md, padding: space.md }}>
+              className="flex-row gap-3 bg-card rounded-3xl p-4 border border-line active:bg-fill">
               <Icon name={ICON[r.area] || 'sliders'} size={20} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: '600', color: color.ink }}>{lang === 'ar' ? r.text.ar : r.text.en}{r.subject ? ` · ${r.subject.label}` : ''}</Text>

@@ -21,7 +21,7 @@ export function RoomHeader({ title, subtitle, avatar, onBack, onInfo, showBack =
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.sm }}>
       {showBack ? (
-        <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t('back')} onPress={onBack} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable testID="back" accessibilityRole="button" accessibilityLabel={t('back')} onPress={onBack} className="rounded-full bg-fill items-center justify-center active:opacity-70" style={{ width: 42, height: 42 }}>
           <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}><Icon name="back" size={20} /></View>
         </Pressable>
       ) : null}

@@ -8,7 +8,7 @@ import { Empty, Loading, SearchBar } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Chip, Group, H1, Row } from '../../ui/kit';
 import { toast } from '../../ui/toast';
-import { color, radius, space } from '../../ui/theme';
+import { color, space } from '../../ui/theme';
 import { AddUserSheet, EditUserSheet } from './UserSheets';
 import { KINDS, type UserRow } from './users';
 import { PullRefresh } from '../../ui/PullRefresh';
@@ -69,7 +69,7 @@ export function AccountsScreen() {
       {KINDS.map((k) => {
         const f = data[k];
         return (
-          <View key={k} style={{ backgroundColor: color.card, borderRadius: radius.md, overflow: 'hidden' }}>
+          <View key={k} className="bg-card rounded-3xl overflow-hidden border border-line">
             <Pressable testID={`fold-${k}`} accessibilityRole="button" accessibilityState={{ expanded: !!open[k] }} onPress={() => toggle(k)} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md }}>
               <Icon name="folder" size={20} />
               <Text style={{ flex: 1, fontWeight: '700', color: color.ink }}>{t(`accf_${k}`)}</Text>

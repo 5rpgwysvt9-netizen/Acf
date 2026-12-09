@@ -8,7 +8,7 @@ import { color } from './theme';
 export function Timeline({ children }: { children: React.ReactNode }) {
   const items = React.Children.toArray(children).filter(Boolean);
   return (
-    <View style={{ borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)', borderRadius: 18, backgroundColor: color.white, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 4 }}>
+    <View style={{ borderWidth: 1, borderColor: 'rgba(0,0,0,0.08)', borderRadius: 24, backgroundColor: color.white, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 4 }}>
       {items.map((c, i) => <TimelineCtx.Provider key={i} value={i === items.length - 1}>{c}</TimelineCtx.Provider>)}
     </View>
   );

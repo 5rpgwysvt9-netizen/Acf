@@ -40,7 +40,7 @@ export function FilePick({ onPress, types, file, title, hint, testID, disabled }
     <View style={{ marginVertical: 3 }}>
       <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}. ${hint ?? fileHint(types)}`} accessibilityState={{ disabled: !!disabled }} onPress={onPress} disabled={disabled}
         style={({ pressed }) => ({
-          flexDirection: 'row', alignItems: 'center', gap: 16, borderWidth: 1, borderStyle: has ? 'solid' : 'dashed', borderRadius: 18,
+          flexDirection: 'row', alignItems: 'center', gap: 16, borderWidth: 1, borderStyle: has ? 'solid' : 'dashed', borderRadius: 24,
           borderColor: has ? `${color.lime}80` : pressed ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.2)', backgroundColor: pressed ? '#fafafa' : color.white,
           paddingVertical: 14, paddingHorizontal: 16, opacity: disabled ? 0.5 : 1,
         })}>

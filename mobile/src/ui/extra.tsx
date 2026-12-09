@@ -8,7 +8,7 @@ import { Icon } from './Icon';
 import { Banner, Row, Sheet, BIG, BigText } from './kit';
 import { niceTop } from './chartMath';
 import { Input, InputField, InputSlot } from '../components/ui/input';
-import { color, shadow, space, cardSkin } from './theme';
+import { color, space, cardSkin } from './theme';
 import { useReduceMotion } from './motion';
 
 /** Back arrow + title + optional action (the PWA's .dp-bar). */
@@ -197,7 +197,7 @@ export function Loading({ text, rows = 4 }: { text?: string; rows?: number }) {
     <View testID="skeleton" accessible accessibilityRole="progressbar" accessibilityLabel={text || t('loading')} style={{ paddingVertical: space.md, gap: space.md }}>
       <Animated.View style={{ opacity, gap: space.md }}>
         {Array.from({ length: rows }, (_, i) => (
-          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: 18, backgroundColor: color.card, borderWidth: 1, borderColor: color.line }}>
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: 24, backgroundColor: color.card, borderWidth: 1, borderColor: color.line }}>
             <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: color.soft }} />
             <View style={{ flex: 1, gap: 8 }}>{bar(i % 2 ? '55%' : '70%', 14)}{bar(i % 2 ? '35%' : '45%', 10)}</View>
           </View>
@@ -248,7 +248,7 @@ export function Empty({ text }: { text: string }) {
 const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingBottom: space.sm },
   barTitle: { flex: 1, fontSize: 18, fontWeight: '700', color: color.ink, textAlign: 'center' },
-  circle: { width: 42, height: 42, borderRadius: 21, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', ...shadow },
+  circle: { width: 42, height: 42, borderRadius: 21, backgroundColor: color.fill, alignItems: 'center', justifyContent: 'center' },
   sdot: { position: 'absolute', top: 8, end: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: color.dot },
   bubble: { position: 'absolute', top: 0, backgroundColor: color.ink, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   bubbleText: { color: color.white, fontSize: 12, fontWeight: '700' },

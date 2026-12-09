@@ -36,7 +36,7 @@ export function PhotoViewer({ cid, photos, startId, onClose }: { cid: number; ph
     <Modal visible animationType="fade" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: color.white }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.sm }}>
-          <Pressable testID="viewerBack" accessibilityRole="button" accessibilityLabel={t('back')} onPress={onClose} style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable testID="viewerBack" accessibilityRole="button" accessibilityLabel={t('back')} onPress={onClose} className="rounded-full bg-fill items-center justify-center active:opacity-70" style={{ width: 42, height: 42 }}>
             <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}><Icon name="back" size={20} /></View>
           </Pressable>
           <View style={{ flex: 1 }}>

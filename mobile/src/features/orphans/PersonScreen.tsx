@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { NameRequestBox } from '../settings/AccountSheets';
-import { Alert, Linking, Pressable, Switch, View } from 'react-native';
+import { Alert, Linking, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
@@ -9,7 +9,7 @@ import { getLang, locale, personName, t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { BackBar, Loading, PrivateImage, SelectField, StaleNote } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
-import { Banner, Body, Button, Card, Chip, Row, Sheet } from '../../ui/kit';
+import { Banner, Body, Button, Card, Chip, Row, Sheet, Toggle } from '../../ui/kit';
 import { pickDocument } from '../../ui/pickers';
 import { Gallery } from '../../ui/Gallery';
 import { PhotoSchedule } from '../photoupdates/PhotoSchedule';
@@ -158,7 +158,7 @@ export function PersonScreen({ id }: { id: number }) {
               <Row title={t('f_last4')} subtitle={`•••• ${bank.last4}`} />
               <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 8 }}>
                 <Text style={{ flex: 1, fontWeight: '600', color: color.ink }}>{t('verify')}</Text>
-                {app.can('bank.verify') ? <Switch testID="verify" accessibilityLabel={t('verify')} value={!!bank.verified} onValueChange={(v) => void verify(v)} trackColor={{ true: color.lime }} /> : <Chip text={t(bank.verified ? 'verify' : 'notver')} />}
+                {app.can('bank.verify') ? <Toggle testID="verify" accessibilityLabel={t('verify')} value={!!bank.verified} onValueChange={(v) => void verify(v)} /> : <Chip text={t(bank.verified ? 'verify' : 'notver')} />}
               </View>
             </>
           ) : <Body muted>{c.pay_type === '' ? t('no_pay') : t('no_bank')}</Body>}

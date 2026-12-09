@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { t } from '../../i18n';
 import { SelectField } from '../../ui/extra';
-import { Banner, Body, Button, Field, Row, Sheet } from '../../ui/kit';
+import { Banner, Body, Button, Field, Row, Sheet, Toggle } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { takeFace } from './camera';
@@ -98,7 +98,7 @@ function EmployeeSheet({ emp, meta, lang, onClose, onSaved }: { emp: any | null;
         {[1, 2, 3, 4, 5, 6, 7].map((n) => (
           <View key={n} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ color: color.text }}>{t(`wd${n}`)}</Text>
-            <Switch accessibilityLabel={t(`wd${n}`)} value={days.includes(n)} onValueChange={(on) => setDays((d) => (on ? [...d, n].sort() : d.filter((x) => x !== n)))} trackColor={{ true: color.lime }} />
+            <Toggle accessibilityLabel={t(`wd${n}`)} value={days.includes(n)} onValueChange={(on) => setDays((d) => (on ? [...d, n].sort() : d.filter((x) => x !== n)))} />
           </View>
         ))}
         {salary ? (
@@ -107,7 +107,7 @@ function EmployeeSheet({ emp, meta, lang, onClose, onSaved }: { emp: any | null;
             {(['deduct_late', 'deduct_early', 'deduct_absent', 'deduct_unpaid'] as const).map((k) => (
               <View key={k} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
                 <Text style={{ color: color.text, flex: 1 }}>{t(`pr_${k === 'deduct_late' ? 'dl' : k === 'deduct_early' ? 'de' : k === 'deduct_absent' ? 'da' : 'du'}`)}</Text>
-                <Switch testID={`rule-${k}`} accessibilityLabel={t(`pr_${k === 'deduct_late' ? 'dl' : k === 'deduct_early' ? 'de' : k === 'deduct_absent' ? 'da' : 'du'}`)} value={rules[k]} onValueChange={(on) => setRules((r) => ({ ...r, [k]: on }))} trackColor={{ true: color.lime }} />
+                <Toggle testID={`rule-${k}`} accessibilityLabel={t(`pr_${k === 'deduct_late' ? 'dl' : k === 'deduct_early' ? 'de' : k === 'deduct_absent' ? 'da' : 'du'}`)} value={rules[k]} onValueChange={(on) => setRules((r) => ({ ...r, [k]: on }))} />
               </View>
             ))}
             <SelectField label={t('pr_ot')} value={String(Number(v.overtime_rate))} options={[['0', 'pr_ot0'], ['1', 'pr_ot1'], ['1.25', 'pr_ot125'], ['1.5', 'pr_ot15'], ['2', 'pr_ot2']].map(([value, k]) => ({ value, label: t(k) }))} onChange={set('overtime_rate')} />

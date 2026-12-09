@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import React, { useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -8,7 +8,7 @@ import { useResource } from '../../data/useResource';
 import { t } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { Loading, SelectField } from '../../ui/extra';
-import { Banner, Body, Button, Card, Chip, Field, H1, PasswordField, Row, Sheet } from '../../ui/kit';
+import { Banner, Body, Button, Card, Chip, Field, H1, PasswordField, Row, Sheet, Toggle as OnOff } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { LIM_FIELDS, limitsBody, type Range } from './limits';
@@ -245,7 +245,7 @@ function Toggle({ label, note, err: e, value, onChange, testID }: { label: strin
         {note ? <Text style={{ color: color.muted, fontSize: 13 }}>{note}</Text> : null}
         {e ? <Text style={{ color: color.danger, fontSize: 12 }}>{t('cf_no_read')}: {e}</Text> : null}
       </View>
-      <Switch testID={testID} accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: color.lime }} />
+      <OnOff testID={testID} accessibilityLabel={label} value={value} onValueChange={onChange} />
     </View>
   );
 }

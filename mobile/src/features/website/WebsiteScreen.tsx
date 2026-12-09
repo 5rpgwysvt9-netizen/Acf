@@ -3,14 +3,14 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { pickImage } from '../../ui/pickers';
 import { StatusScreen } from '../../ui/StatusScreen';
 import React, { useState } from 'react';
-import { Alert, Pressable, Switch, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { getLang, locale, t } from '../../i18n';
 import { Loading, SelectField } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
-import { Banner, Body, Button, Card, Chip, Field, H1, Sheet } from '../../ui/kit';
+import { Banner, Body, Button, Card, Chip, Field, H1, Sheet, Toggle } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, radius, space } from '../../ui/theme';
 import { emptyItem, errorMap, fieldLabel, getIn, imageMap, isVisible, itemTitle, moveItem, removeItem, setIn, type Content, type ListName } from './website';
@@ -162,7 +162,7 @@ function Editor({ site, people, reload }: { site: any; people: { id: number; nam
                   {photoBox(`${base}.photo`, t('ws_photo'))}
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Text style={{ fontWeight: '600', color: color.ink }}>{t('ws_visible')}</Text>
-                    <Switch accessibilityLabel={t('ws_visible')} value={isVisible(it)} onValueChange={(v) => edit(`${base}.visible`, v)} trackColor={{ true: color.lime }} />
+                    <Toggle accessibilityLabel={t('ws_visible')} value={isVisible(it)} onValueChange={(v) => edit(`${base}.visible`, v)} />
                   </View>
                   <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
                     <View style={{ flex: 1 }}><Button kind="ghost" title={t('ws_up')} disabled={i === 0} onPress={() => { setContent((c) => ({ ...c, [name]: moveItem((c as any)[name], i, -1) })); setOpen({ [`${name}.${i - 1}`]: true }); setDirty(true); }} /></View>

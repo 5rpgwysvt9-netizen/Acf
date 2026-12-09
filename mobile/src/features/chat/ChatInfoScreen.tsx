@@ -69,7 +69,7 @@ export function ChatInfoScreen({ id }: { id: number }) {
   const soon = (key: string, icon: string, label: string) => (
     <View style={{ alignItems: 'center', gap: 6, width: 78 }}>
       <Pressable testID={`soon-${key}`} accessibilityRole="button" accessibilityState={{ disabled: true }} accessibilityLabel={`${label}: ${t('soon')}`} onPress={() => toast(t('soon'))}
-        style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, alignItems: 'center', justifyContent: 'center', opacity: 0.45 }}><Icon name={icon} size={22} /></Pressable>
+        className="rounded-full bg-fill items-center justify-center active:opacity-70" style={{ width: 56, height: 56, opacity: 0.45 }}><Icon name={icon} size={22} /></Pressable>
       <Text style={{ fontSize: 13, color: color.muted }}>{label}</Text>
     </View>
   );

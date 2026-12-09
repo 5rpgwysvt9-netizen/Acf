@@ -311,7 +311,7 @@ function LogList({ log }: { log?: LogLine[] }) {
   );
 }
 
-const box = { borderWidth: 1, borderColor: color.line, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 12, backgroundColor: color.card };
-const stepper = { width: 46, height: 50, borderRadius: radius.sm, borderWidth: 1, borderColor: color.line, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: color.card };
+const box = { borderWidth: 2, borderColor: 'transparent', borderRadius: 16, paddingHorizontal: space.md, paddingVertical: 12, backgroundColor: color.fill };
+const stepper = { width: 46, height: 50, borderRadius: 16, borderWidth: 0, borderColor: 'transparent', alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: color.fill };
 // the form is Arabic in both app languages: its layout is fixed (written left to right, rows ordered for Arabic) so it does not flip
 const card = { direction: 'ltr' as const, backgroundColor: color.card, borderRadius: radius.lg, padding: space.lg, gap: space.md, borderWidth: 1, borderColor: color.cardLine, ...shadow };

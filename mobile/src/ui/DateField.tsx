@@ -5,7 +5,7 @@ import { Text } from './AppText';
 import { getLang, locale, t, dateOnly } from '../i18n';
 import { Icon } from './Icon';
 import { Button, Sheet, BIG, BigText } from './kit';
-import { color, radius, space } from './theme';
+import { color, space } from './theme';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 /** 2026-11-24 (the server's date format) from a Date, in the phone's own time zone. */
@@ -77,7 +77,7 @@ export function DateField({ label, value, onChange, mode = 'date', error, requir
 
 const s = StyleSheet.create({
   label: { fontSize: 14, fontWeight: '600', color: color.ink, marginBottom: 6 },
-  box: { flex: 1, minHeight: 48, borderRadius: radius.sm, backgroundColor: color.card, borderWidth: 1, borderColor: color.line, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  box: { flex: 1, minHeight: 48, borderRadius: 16, backgroundColor: color.fill, borderWidth: 2, borderColor: 'transparent', paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
   clear: { width: 40, height: 48, alignItems: 'center', justifyContent: 'center' },
   err: { color: color.danger, fontSize: 13, marginTop: 4 },
 });

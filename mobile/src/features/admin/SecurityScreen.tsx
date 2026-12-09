@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
 import { useResource } from '../../data/useResource';
 import { getLang, locale, t } from '../../i18n';
 import { BarChart, Loading, PillRow, SelectField } from '../../ui/extra';
-import { Banner, Body, Button, Card, Chip, H1, Row } from '../../ui/kit';
+import { Banner, Body, Button, Card, Chip, H1, Row, Toggle } from '../../ui/kit';
 import { toast } from '../../ui/toast';
 import { color, space } from '../../ui/theme';
 import { AddressSheet, AllAddresses, AllEvents, BlockSheet, EventRow } from './SecuritySheets';
@@ -55,11 +55,11 @@ export function SecurityScreen() {
   const st = d.settings;
   const tot = d.totals;
   const c = cf.data;
-  const tile = (k: string, v: number) => <View key={k} style={{ flexBasis: '47%', flexGrow: 1, backgroundColor: color.card, borderRadius: 16, padding: space.md }}><Text style={{ color: color.muted, fontSize: 12 }}>{t(k)}</Text><Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{num(v, lang)}</Text></View>;
+  const tile = (k: string, v: number) => <View key={k} className="bg-card rounded-3xl p-4 border border-line" style={{ flexBasis: '47%', flexGrow: 1 }}><Text style={{ color: color.muted, fontSize: 12 }}>{t(k)}</Text><Text style={{ fontSize: 22, fontWeight: '700', color: color.ink }}>{num(v, lang)}</Text></View>;
   const sw = (on: boolean, k: string, labelKey: string, note: string) => (
     <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: 6 }}>
       <View style={{ flex: 1 }}><Text style={{ fontWeight: '600', color: color.ink }}>{t(labelKey)}</Text><Text style={{ color: color.muted, fontSize: 13 }}>{t(note)}</Text></View>
-      <Switch testID={`sw-${k}`} accessibilityLabel={t(labelKey)} value={on} onValueChange={(v) => void save({ [k]: v })} trackColor={{ true: color.lime }} />
+      <Toggle testID={`sw-${k}`} accessibilityLabel={t(labelKey)} value={on} onValueChange={(v) => void save({ [k]: v })} />
     </View>
   );
 
