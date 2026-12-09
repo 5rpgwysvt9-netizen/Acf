@@ -5,6 +5,7 @@ const config: ExpoConfig = {
   slug: 'acf-staff',
   version: '0.1.0',
   orientation: 'portrait',
+  platforms: ['ios', 'android'],
   icon: './assets/icon-512.png',
   userInterfaceStyle: 'light',
   scheme: 'acf',
