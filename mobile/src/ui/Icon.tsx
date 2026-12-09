@@ -5,7 +5,7 @@ import { color } from './theme';
 
 const TAGS: Record<string, React.ElementType> = { path: Path, circle: Circle, rect: Rect, line: Line, polyline: Polyline, polygon: Polygon, ellipse: Ellipse };
 
-function parse(markup: string) {
+export function parse(markup: string) {
   const out: React.ReactElement[] = [];
   const re = /<(\w+)([^>]*?)\/?>/g;
   let m: RegExpExecArray | null, i = 0;

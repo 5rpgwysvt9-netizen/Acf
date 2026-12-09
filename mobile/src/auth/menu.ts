@@ -46,7 +46,8 @@ export const MORE_TAB: MenuItem = { id: '__more', label: 'n_more', perm: null, i
  * Classic order: Chat, Home, Departments, then the role's places. Beta takes Home out and puts it at position ceil(n / 2) of the
  * remaining tabs (five tabs: Chat, Departments, Home, More, Settings). `more` is what the More tab lists.
  */
-export function splitMenu(permissions: string[], beta = false): { tabs: MenuItem[]; more: MenuItem[] } {
+/** The bar's places. Home is in the middle in both designs (UPDATE-155): take Home out, then put it back at ceil(length / 2), as the web does. */
+export function splitMenu(permissions: string[]): { tabs: MenuItem[]; more: MenuItem[] } {
   const first = ['chat', 'dashboard'];
   const rank = (id: string) => { const f = first.indexOf(id); return f >= 0 ? f - 100 : PRI.indexOf(id); };
   const sorted = barPlaces(permissions).sort((a, b) => rank(a.id) - rank(b.id));
@@ -55,9 +56,7 @@ export function splitMenu(permissions: string[], beta = false): { tabs: MenuItem
   const hasMore = others.length > 4;
   const places = hasMore ? others.slice(0, 3) : others;
   let tabs: MenuItem[] = [...places, ...(hasMore ? [MORE_TAB] : []), ...(settings ? [settings] : [])];
-  if (beta) {
-    const home = tabs.find((m) => m.id === 'dashboard');
-    if (home) { const rest = tabs.filter((m) => m !== home); rest.splice(Math.ceil(rest.length / 2), 0, home); tabs = rest; }
-  }
+  const home = tabs.find((m) => m.id === 'dashboard');
+  if (home) { const rest = tabs.filter((m) => m !== home); rest.splice(Math.ceil(rest.length / 2), 0, home); tabs = rest; }
   return { tabs, more: hasMore ? others.slice(3) : [] };
 }

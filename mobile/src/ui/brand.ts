@@ -1,3 +1,4 @@
+import { cleanAcf, type AcfBrand } from '../features/acf/acf';
 import { getA11y, onA11yChange } from './a11y';
 import { onDesignChange, isBeta } from './design';
 import { color, radius, skin } from './theme';
@@ -17,7 +18,10 @@ export interface Brand {
   logo?: string | null;
   /** card style: border (outlined, default) or white (white cards with a soft shadow on a light grey page) */
   cards?: 'border' | 'white';
+  /** ACF, the floating assistant: on/off for staff, its picture, name and welcome text (UPDATE-152 to 155) */
+  acf?: AcfBrand | null;
 }
+
 
 export const DEFAULT_ACCENT = '#9acd32';
 const BASE = { lime: color.lime, lime2: color.lime2, accentSoft: color.accentSoft, brand: color.brand, onAccent: color.onAccent };
@@ -70,6 +74,7 @@ export function cleanBrand(raw: unknown): Brand | null {
     date_format: r.date_format === 'long' || r.date_format === 'numeric' || r.date_format === 'short' ? r.date_format : undefined,
     cards: r.cards === 'white' ? 'white' : 'border',
     logo: logo && /^(https?:\/\/|\/(?!\/))/i.test(logo) ? logo : null,
+    acf: cleanAcf(r.acf),
   };
 }
 
@@ -81,6 +86,8 @@ const BETA_TOKENS = { ink: '#1C1C1E', text: '#3A3A3C', muted: '#8E8E93', line: '
 const CLASSIC_RADIUS = { lg: radius.lg, md: radius.md, sm: radius.sm };
 const listeners = new Set<() => void>();
 export const getBrand = () => current;
+/** ACF's branding (null until the branding has been loaded once). */
+export function brandAcf(): AcfBrand | null { return current?.acf ?? null; }
 export function onBrandChange(f: () => void) { listeners.add(f); return () => { listeners.delete(f); }; }
 
 /** Puts the branding on the app's colours. The accent is used exactly as chosen (never darkened); only the small text tint is a darker shade. */

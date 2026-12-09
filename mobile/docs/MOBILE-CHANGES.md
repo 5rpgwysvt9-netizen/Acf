@@ -349,3 +349,17 @@ Built from the live website's own pages. The local demo server is older and does
 - Hidden on full-screen pages (chat conversation, chat info, new group, add forms, Submitted reports, gallery, sign-in) and while the keyboard is open.
 - Not done: colouring Android's own system navigation bar (needs a new native module, so a new APK); on current Android the app already draws behind it, so the accent reaches the bottom edge. No haptics (optional in the spec; also native).
 - Checked: screenshots classic and beta (lime, black ink), blue accent (white ink), Arabic labels; 393 unit tests; live press pass 10 of 10.
+
+
+## 16. UPDATE-149 to 157 (MOBILE-APP-CHANGES-UPDATE-150-TO-157.md)
+- **149 Submitted reports:** each row is the teacher's name (wraps, never cut) and a status pill; no "Edit" text or arrow.
+- **150 / 157 bottom bar:** icons only (27), bar 59 + the phone's bottom inset; Home in the middle in both designs; red badges (`#EF4444`, white 2 px ring) on their own icon.
+- **152 to 155 ACF assistant** (`src/features/acf`): round button on staff screens only when `public/branding → acf.staff` is true; not for family or sponsored-teacher accounts, not on full-screen pages, hidden while typing.
+  - Questions `acf/questions?page=&lang=`, answers `acf/answer/{key}?lang=` (numbers, rows, link opened inside the app, follow-up questions). Badge = Home group "today" count.
+  - Picture or letters on the accent circle; name and welcome card from `branding.acf.intro` (built-in text when not loaded). "Got it" saves `acf_intro`; "?" shows it again.
+  - Drag (under 8 px is a tap), snaps to the nearest side, place kept in `acf_fab_pos`. Past 20 % off screen it tucks to a 5×46 line 7 px from the edge, pulses every 4.2 s; tapping the line shows a ring and opens after 230 ms. Reduce motion turns the movement off.
+  - Footer: "ACF · answers come straight from the system". No typing, no outside AI.
+- **156 notifications:** opening the list marks everything read (`POST notices/read`), the bell drops to unread chat only, the new-markers fade after 1.6 s. "Mark all as read" and its strings removed.
+- **6.2 language:** globe on screens other than the dashboard in both designs; none on the dashboard.
+- **157 chat screen:** one background for header, list and type bar (theme tint, or 12 % accent over `#f7f8f4`), doodle pattern at 8.5 % tiled every 240 px, white received bubbles with a hairline shadow, dates on white pills, round arrow to the newest message when more than 320 px up, with a red count of new messages.
+- Tests: `__tests__/acf.test.tsx` (16: helpers, panel, button), chat arrow, notifications, menu. Full suite 410 passed. Not checked on a real phone: drag feel, tuck animation, pulse timing.

@@ -4,7 +4,8 @@ import { Text } from '../ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo } from '../ui/BrandLogo';
 import { TopAvatar } from '../ui/TopAvatar';
-import { brandLanguages , mix } from '../ui/brand';
+import { brandAcf, brandLanguages, mix, onBrandChange } from '../ui/brand';
+import { AcfButton } from '../features/acf/AcfUI';
 import { useApp } from '../app/runtime';
 import { splitMenu, type MenuItem } from '../auth/menu';
 import { useDesign } from '../ui/design';
@@ -117,7 +118,7 @@ export function Section({ id, open }: { id: string; open: (id: string) => void }
 }
 
 /** Top bar + role-filtered pill menu + floating tab bar + More sheet, and the screens opened on top (profile, wizard, …). */
-const BAR_H = 70, SHEET_R = 52;
+const BAR_H = 59, SHEET_R = 52;   // icons only (UPDATE-157): 13 above the icons, 27 icon, 9 below, plus the home indicator
 
 /** True while the on-screen keyboard is open (the bar hides then). */
 function useKeyboardOpen(): boolean {
@@ -140,6 +141,10 @@ export function Shell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const beta = design === 'beta';
   const keyboard = useKeyboardOpen();
+  const [, brandTick] = useState(0);
+  useEffect(() => onBrandChange(() => brandTick((n) => n + 1)), []);
+  // ACF floats over the staff screens when the System Admin turned it on; not for orphans, families or sponsored teachers (UPDATE-152)
+  const acfOn = !!brandAcf()?.staff && !perms.includes('family.view_own') && !perms.includes('teacher.self');
   const reduce = useReduceMotion();
   const topH = insets.top + 64;                 // the top bar's height, under the status bar
   const heroH = topH + 54;
@@ -147,7 +152,7 @@ export function Shell() {
   const [scrolled, setScrolled] = useState(false);   // the page has slid about 60 px: the status bar area takes the page colour
   const onY = useCallback((y: number) => setScrolled(y > 150), []);   // the status bar keeps the accent until the header has scrolled away (UPDATE-145)
   const para = useMemo(() => ({ scrollY, gap: topH + 9, onY }), [scrollY, topH, onY]);
-  const { tabs, more: rest } = splitMenu(perms, design === 'beta');
+  const { tabs, more: rest } = splitMenu(perms);
   const go = (m: MenuItem) => { setStack([]); setCurrent(m.id); setMoreOpen(false); scrollY.setValue(0); setScrolled(false); };
   const label = (m: MenuItem) => t(m.label);
   const inMore = rest.some((m) => m.id === current);
@@ -225,8 +230,14 @@ export function Shell() {
                     <Pressable testID="bell" accessibilityRole="button" accessibilityLabel={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))}
                       style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name="bell" size={20} tint={color.onAccent} />
-                      <CountBadge n={app.notices} style={{ borderWidth: 2, borderColor: color.lime }} />
+                      <CountBadge n={app.notices} style={{ backgroundColor: '#EF4444', borderWidth: 2, borderColor: '#ffffff' }} />
                     </Pressable>
+                    {brandLanguages().length > 1 && current !== 'dashboard' ? (
+                      <Pressable testID="langToggle" accessibilityRole="button" accessibilityLabel={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')}
+                        style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center' }}>
+                        <Icon name="globe" size={20} tint={color.onAccent} />
+                      </Pressable>
+                    ) : null}
                     <Pressable testID="profile" accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><TopAvatar id={app.user?.id} v={app.user?.avatar} size={42} ring="rgba(255,255,255,0.7)" /></Pressable>
                   </View>
                 </Animated.View>
@@ -249,7 +260,7 @@ export function Shell() {
                 </View>
                 <SyncChip state={app.sync} onPress={() => setCurrent('settings')} />
                 <CircleButton icon="bell" label={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))} testID="bell" badge={app.notices} dot={app.sync.failed > 0 || app.sync.expired} />
-                {brandLanguages().length > 1 ? <CircleButton icon="globe" label={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} testID="langToggle" /> : null}
+                {brandLanguages().length > 1 && current !== 'dashboard' ? <CircleButton icon="globe" label={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} testID="langToggle" /> : null}
                 <Pressable accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><TopAvatar id={app.user?.id} v={app.user?.avatar} size={42} /></Pressable>
               </View>
             </SafeAreaView>
@@ -267,18 +278,16 @@ export function Shell() {
           </View>
             {/* the round bar: flush with the bottom of the screen in the accent, an icon over a small label, the open place bold; hidden while the keyboard is open */}
             {keyboard ? null : (
-              <View testID="tabBar" style={{ flexDirection: 'row', backgroundColor: color.lime, paddingTop: 10, paddingHorizontal: 6, paddingBottom: 6 + insets.bottom, height: BAR_H + insets.bottom }}>
+              <View testID="tabBar" style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: color.lime, paddingTop: 13, paddingHorizontal: 6, paddingBottom: 9 + insets.bottom, height: BAR_H + insets.bottom }}>
                 {tabs.map((m) => {
                   const isMore = m.id === '__more';
                   const on = isMore ? (inMore || moreOpen) && !topRoute : litId === m.id;
                   return (
                     <Pressable key={m.id} testID={isMore ? 'tab-more' : `tab-${m.id}`} accessibilityRole="tab" accessibilityLabel={label(m)} accessibilityState={{ selected: on }} onPress={() => (isMore ? setMoreOpen(true) : go(m))}
-                      hitSlop={6} style={{ flex: 1, alignItems: 'center', minHeight: 44 }}>
-                      <View style={{ opacity: on ? 1 : 0.62, alignItems: 'center', maxWidth: '100%' }}>
-                        <Icon name={m.icon} size={25} tint={color.onAccent} stroke={on ? 2.3 : 1.8} />
-                        <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 11, lineHeight: 13, marginTop: 4, color: color.onAccent, fontWeight: on ? '800' : '600' }}>{label(m)}</Text>
-                      </View>
-                      {m.id === 'chat' ? <CountBadge n={app.unread} style={{ top: -2, end: undefined, start: '50%', marginStart: 5 }} /> : null}
+                      hitSlop={6} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44 }}>
+                      {/* icons only; the name stays for screen readers. Only the icon fades, never the red count. */}
+                      <View style={{ opacity: on ? 1 : 0.62 }}><Icon name={m.icon} size={27} tint={color.onAccent} stroke={on ? 2.3 : 1.8} /></View>
+                      {m.id === 'chat' ? <CountBadge n={app.unread} style={{ top: -2, end: undefined, start: '50%', marginStart: 6, backgroundColor: '#EF4444', borderWidth: 2, borderColor: '#ffffff', height: 20, minWidth: 20, borderRadius: 10 }} /> : null}
                     </Pressable>
                   );
                 })}
@@ -286,6 +295,8 @@ export function Shell() {
             )}
           </>
         )}
+
+        {acfOn && !top ? <AcfButton section={current} topBar={insets.top + 70} barTop={Dimensions.get('window').height - BAR_H - insets.bottom} hidden={keyboard} /> : null}
 
         <Sheet visible={moreOpen} title={t('n_more')} onClose={() => setMoreOpen(false)}>
           {rest.map((m) => <Row key={m.id} testID={`more-${m.id}`} icon={m.icon} title={label(m)} onPress={() => go(m)} />)}

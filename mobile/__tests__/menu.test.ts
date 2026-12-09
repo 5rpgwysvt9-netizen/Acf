@@ -13,22 +13,22 @@ it('a technical admin without chat never sees chat or orphans', () => {
 it('the bar shows up to five; with more than four places it is three places, More and Settings', () => {
   const perms = ['children.view', 'chat.use', 'payments.view', 'projects.view', 'users.manage', 'audit.read', 'partners.manage', 'applications.review', 'updates.review'];
   const { tabs, more } = splitMenu(perms);
-  expect(tabs.map((m) => m.id)).toEqual(['chat', 'dashboard', 'departments', '__more', 'settings']);
+  expect(tabs.map((m) => m.id)).toEqual(['chat', 'departments', 'dashboard', '__more', 'settings']);
   expect(more.map((m) => m.id)).toEqual(expect.arrayContaining(['partners', 'payments', 'projects', 'users', 'audit']));
   expect(more.map((m) => m.id)).not.toContain('applications');   // Applications and Photo updates are in no menu
   expect(more.map((m) => m.id)).not.toContain('photoupdates');
 });
 it('a role with four places or fewer shows them all, Settings last', () => {
   const { tabs, more } = splitMenu(['family.view_own', 'chat.guest']);
-  expect(tabs.map((m) => m.id)).toEqual(['chat', 'dashboard', 'family', 'settings']);
+  expect(tabs.map((m) => m.id)).toEqual(['chat', 'family', 'dashboard', 'settings']);
   expect(more).toEqual([]);
 });
 it('Reports stays for Finance but not for people with the orphans department', () => {
   expect(splitMenu(['reports.view', 'payments.view']).tabs.map((m) => m.id)).toContain('reports');
   expect(barPlaces(['reports.view', 'children.view']).map((m) => m.id)).not.toContain('reports');
 });
-it('Beta puts Home in the middle: Chat, Departments, Home, More, Settings', () => {
+it('Home is in the middle in both designs (UPDATE-155): Chat, Departments, Home, More, Settings', () => {
   const perms = ['children.view', 'chat.use', 'payments.view', 'projects.view', 'users.manage'];
-  expect(splitMenu(perms, true).tabs.map((m) => m.id)).toEqual(['chat', 'departments', 'dashboard', '__more', 'settings']);
-  expect(splitMenu(['family.view_own', 'chat.guest'], true).tabs.map((m) => m.id)).toEqual(['chat', 'family', 'dashboard', 'settings']);   // 4 tabs: Home in the third place
+  expect(splitMenu(perms).tabs.map((m) => m.id)).toEqual(['chat', 'departments', 'dashboard', '__more', 'settings']);
+  expect(splitMenu(['family.view_own', 'chat.guest']).tabs.map((m) => m.id)).toEqual(['chat', 'family', 'dashboard', 'settings']);   // 4 tabs: Home in the third place
 });

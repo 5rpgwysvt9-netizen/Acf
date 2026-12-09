@@ -114,6 +114,22 @@ describe('chat list', () => {
 });
 
 describe('room', () => {
+  it('far from the newest message a round arrow shows; it scrolls down and hides', async () => {
+    setup();
+    await wrap(<RoomScreen id={2} />);
+    await screen.findByText('hello 1');
+    const shown = () => screen.getByTestId('toNewestWrap', { includeHiddenElements: true }).props.pointerEvents === 'auto';
+    expect(shown()).toBe(false);
+    const list = screen.getByTestId('roomScroll');
+    await fireEvent.scroll(list, { nativeEvent: { contentOffset: { y: 100 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 700 } } });
+    expect(shown()).toBe(true);
+    await fireEvent.scroll(list, { nativeEvent: { contentOffset: { y: 1100 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 700 } } });
+    expect(shown()).toBe(false);   // 200 px from the end: close enough
+    await fireEvent.scroll(list, { nativeEvent: { contentOffset: { y: 0 }, contentSize: { height: 2000 }, layoutMeasurement: { height: 700 } } });
+    await fireEvent.press(screen.getByTestId('toNewest'));
+    expect(shown()).toBe(false);
+    expect(screen.queryByTestId('newCount')).toBeNull();
+  });
   it('shows text, a card you may open, a card you may not, and a voice message', async () => {
     setup();
     await wrap(<RoomScreen id={2} />);

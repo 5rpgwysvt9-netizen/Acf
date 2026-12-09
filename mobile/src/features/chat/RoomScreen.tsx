@@ -1,7 +1,7 @@
 import * as ImageManipulator from 'expo-image-manipulator';
 import { pickImage, shootImage } from '../../ui/pickers';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Alert, Animated, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { Text, TextInput } from '../../ui/AppText';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,13 +18,14 @@ import { CardPicker } from './CardPicker';
 import { clockTime, dayDivider, groupRuns, mergeById, pendingFor, type Msg, type Pending } from './messages';
 import { RoomHeader } from './RoomHeader';
 import { PhotoViewer } from './PhotoViewer';
+import { chatBackground, Doodle } from './Doodle';
 import * as Clipboard from 'expo-clipboard';
 import { PersonAvatar } from '../../ui/PersonAvatar';
 import { toast } from '../../ui/toast';
 import { playSound } from './sound';
 import { VoicePlayer } from './VoicePlayer';
 import { VoiceRecorder, type Recorded } from './VoiceRecorder';
-import { Appear } from '../../ui/motion';
+import { Appear, useReduceMotion } from '../../ui/motion';
 import { ForwardSheet, MessageSheet, Reactions, ReplyQuote, msgSummary, type MsgAction } from './MessageActions';
 
 export const THEMES: Record<string, { bg: string; fg: string }> = {
@@ -55,6 +56,9 @@ export function RoomScreen({ id }: { id: number }) {
   const [viewer, setViewer] = useState<number | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   const stick = useRef(true);
+  const [away, setAway] = useState(false);     // scrolled more than 320 px up from the newest message: the arrow shows
+  const [newCount, setNewCount] = useState(0);  // messages from others that came while reading further up
+  const reduce = useReduceMotion();
   const outbox = useOutbox();
   const meta = r.meta?.conversation as { type: string; title: string; other?: { id: number; name: string; role_label?: string; avatar?: string | null }; is_group: boolean; theme?: string | null; cover?: string | null; can_delete_any?: boolean; read_only?: boolean } | undefined;
   const shareable: string[] = r.meta?.shareable ?? [];
@@ -87,6 +91,7 @@ export function RoomScreen({ id }: { id: number }) {
         const fresh = res.data.filter((m) => m.id > lastId);
         if (!fresh.length) return;
         setExtra((cur) => mergeById(cur, fresh));
+        if (!stick.current) setNewCount((n) => n + fresh.filter((m) => !m.mine).length);   // reading further up: do not jump, count them on the arrow
         void app.engine.patchCache(path, (p) => (Array.isArray(p.data) ? { ...p, data: mergeById(p.data, fresh) } : undefined));   // keep the saved history current for offline
         playSound(fresh.some((m) => !m.mine) ? 'receive' : 'send', sounds);
       } catch { /* the next tick tries again */ }
@@ -96,8 +101,13 @@ export function RoomScreen({ id }: { id: number }) {
   }, [app.engine, app.online, path, lastId, r.data, sounds]);
 
   const onScroll = (e: { nativeEvent: { contentOffset: { y: number }; contentSize: { height: number }; layoutMeasurement: { height: number } } }) => {
-    const n = e.nativeEvent; stick.current = n.contentSize.height - n.contentOffset.y - n.layoutMeasurement.height < 160;
+    const n = e.nativeEvent; const fromEnd = n.contentSize.height - n.contentOffset.y - n.layoutMeasurement.height;
+    stick.current = fromEnd < 160;
+    const far = fromEnd > 320;
+    setAway(far);
+    if (!far) setNewCount(0);
   };
+  const goNewest = () => { stick.current = true; setAway(false); setNewCount(0); scroll.current?.scrollToEnd({ animated: !reduce }); };
   const toEnd = () => { if (stick.current) scroll.current?.scrollToEnd({ animated: false }); };
 
   /** A message the server sent back after a reaction, star or delete: shown at once and kept in the saved history. */
@@ -186,7 +196,10 @@ export function RoomScreen({ id }: { id: number }) {
   const runs = groupRuns(msgs);
   const [nowDate] = useState(() => new Date());
   const group = meta?.type === 'group' || meta?.type === 'general';
-  const bubble = (mine: boolean) => ({ backgroundColor: mine ? theme.bg : color.card, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '86%' as const, borderWidth: mine ? 0 : 1, borderColor: color.line });
+  // received bubbles are white with a hairline shadow so they read well on the pattern (UPDATE-157); sent ones keep the chat colour
+  const bubble = (mine: boolean) => ({ backgroundColor: mine ? theme.bg : '#ffffff', borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '86%' as const,
+    ...(mine ? {} : { shadowColor: '#000000', shadowOpacity: 0.07, shadowRadius: 1, shadowOffset: { width: 0, height: 1 }, elevation: 1 }) });
+  const bg = chatBackground(meta?.theme);
   const ink = (mine: boolean) => (mine ? theme.fg : color.ink);
 
   const cardView = (c: NonNullable<Msg['card']>, mine: boolean) => {
@@ -270,16 +283,17 @@ export function RoomScreen({ id }: { id: number }) {
   if (!r.data) return <View style={{ flex: 1 }}><BackBar title={title || t('n_chat')} onBack={nav.pop} />{r.loading ? <Loading /> : <Banner kind="bad" text={r.error ?? t('chat_gone')} />}</View>;
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}>
       <RoomHeader title={title} subtitle={subtitle} avatar={headAvatar} onBack={nav.pop} onInfo={meta?.is_group ? () => nav.push({ name: 'chatInfo', id }) : undefined} />
       <View style={{ paddingHorizontal: space.lg }}><StaleNote stale={r.stale} /></View>
-      <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={64} onContentSizeChange={toEnd} contentContainerStyle={{ padding: space.lg, gap: space.sm }} keyboardShouldPersistTaps="handled">
+      <ScrollView testID="roomScroll" ref={scroll} onScroll={onScroll} scrollEventThrottle={64} onContentSizeChange={toEnd} contentContainerStyle={{ padding: space.lg, gap: space.sm, flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+        <Doodle />
         {msgs.length === 0 && pending.length === 0 ? <Text style={{ color: color.muted, textAlign: 'center', padding: space.xl }}>{t('chat_empty')}</Text> : null}
         {runs.map((run) => (
           <View key={run.items[0].id} style={{ gap: 4 }}>
-            {run.day ? <Text testID="dayDivider" style={{ alignSelf: 'center', color: color.text, fontSize: 12, fontWeight: '600', backgroundColor: color.soft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 8, overflow: 'hidden' }}>{dayDivider(run.items[0].at, nowDate, locale(), { today: t('chat_today'), yesterday: t('chat_yesterday') })}</Text> : null}
+            {run.day ? <Text testID="dayDivider" style={{ alignSelf: 'center', color: '#4a4f46', fontSize: 12, fontWeight: '600', backgroundColor: 'rgba(255,255,255,0.82)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginVertical: 8, overflow: 'hidden' }}>{dayDivider(run.items[0].at, nowDate, locale(), { today: t('chat_today'), yesterday: t('chat_yesterday') })}</Text> : null}
             {run.system ? (
-              <Text testID="systemLine" style={{ alignSelf: 'center', color: color.muted, fontSize: 12, backgroundColor: color.soft, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 4, textAlign: 'center', overflow: 'hidden', maxWidth: '90%' }}>{run.items[0].body}</Text>
+              <Text testID="systemLine" style={{ alignSelf: 'center', color: '#4a4f46', fontSize: 12, backgroundColor: 'rgba(255,255,255,0.82)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, textAlign: 'center', overflow: 'hidden', maxWidth: '90%' }}>{run.items[0].body}</Text>
             ) : (
               <>
                 {!run.mine && group ? (
@@ -294,10 +308,11 @@ export function RoomScreen({ id }: { id: number }) {
         ))}
         {pending.map(pendingView)}
       </ScrollView>
+      <ToNewest show={away} count={newCount} onPress={goNewest} reduce={reduce} />
 
       {err ? <View style={{ paddingHorizontal: space.lg }}><Banner kind="bad" text={err} /></View> : null}
       {meta?.read_only ? (
-        <View style={{ padding: space.lg, paddingBottom: Math.max(space.lg, insets.bottom), backgroundColor: color.soft }}>
+        <View style={{ padding: space.lg, paddingBottom: Math.max(space.lg, insets.bottom) }}>
           <Text testID="readOnly" style={{ color: color.muted, textAlign: 'center', fontSize: 14 }}>{t('rm_readonly')}</Text>
         </View>
       ) : recording ? <VoiceRecorder onSend={sendVoice} onClose={() => setRecording(false)} onError={setErr} /> : (
@@ -354,3 +369,25 @@ export function RoomScreen({ id }: { id: number }) {
   );
 }
 const round = { width: 44, height: 44, borderRadius: 22, backgroundColor: color.fill, borderWidth: 0, borderColor: 'transparent', alignItems: 'center' as const, justifyContent: 'center' as const };
+
+/** The round arrow to the newest message (UPDATE-157): above the type bar on the end side, with a red count of messages that came while reading up. */
+function ToNewest({ show, count, onPress, reduce }: { show: boolean; count: number; onPress: () => void; reduce: boolean }) {
+  const [a] = useState(() => new Animated.Value(0));
+  useEffect(() => { Animated.timing(a, { toValue: show ? 1 : 0, duration: reduce ? 0 : 200, useNativeDriver: true }).start(); }, [show, a, reduce]);
+  return (
+    <View pointerEvents="box-none" style={{ height: 0, zIndex: 3 }}>
+      <Animated.View testID="toNewestWrap" pointerEvents={show ? 'auto' : 'none'} accessibilityElementsHidden={!show} importantForAccessibility={show ? 'auto' : 'no-hide-descendants'} style={{ position: 'absolute', end: 14, bottom: 14, opacity: a,
+        transform: reduce ? [] : [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }}>
+        <Pressable testID="toNewest" accessibilityRole="button" accessibilityLabel={t('rm_latest')} onPress={onPress}
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000000', shadowOpacity: 0.22, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 4 }}>
+          <Icon name="down" size={22} stroke={2.2} />
+          {count ? (
+            <View testID="newCount" style={{ position: 'absolute', top: -8, end: -6, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: '#EF4444', borderWidth: 2, borderColor: '#ffffff', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ color: '#ffffff', fontSize: 11.5, fontWeight: '700' }}>{count > 99 ? '99+' : String(count)}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      </Animated.View>
+    </View>
+  );
+}

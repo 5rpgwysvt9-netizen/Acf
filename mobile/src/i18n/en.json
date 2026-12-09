@@ -820,7 +820,6 @@
  "grp_guest_note": "Orphans and families see only this group: not the General chat, not private chats, not the records shared in the office.",
  "nt_title": "Notifications",
  "nt_none": "Nothing new. Messages and reminders for you will appear here.",
- "nt_all": "Mark all as read",
  "nt_chat": "{n} new messages",
  "nt_back": "Back",
  "nt_sound": "Sounds are on. You can turn them off in Settings.",
@@ -2166,5 +2165,18 @@
  "ti_nonum": "{n} without a number",
  "ti_new": "{n} new",
  "ti_existing": "{n} already in the system",
- "ti_btn": "Import from sheet"
+ "ti_btn": "Import from sheet",
+ "rm_latest": "Go to the latest message",
+ "acf_open": "Open ACF",
+ "acf_sub": "Quick answers from your own data",
+ "acf_here": "On this page",
+ "acf_all": "All questions",
+ "acf_next": "Ask next",
+ "acf_foot": "ACF · answers come straight from the system",
+ "acf_fail": "ACF could not load. Check the connection and try again.",
+ "acf_offline": "Offline · saved answers from {t}",
+ "acf_none": "No questions are on for your account.",
+ "acf_got": "Got it",
+ "acf_guide": "How to use ACF",
+ "acf_close": "Close"
 }

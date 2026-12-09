@@ -9,7 +9,6 @@ import { getLang, t, dateOnly } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { AppScroll } from '../../ui/AppScroll';
 import { BackBar, Loading, PillRow, SearchBar } from '../../ui/extra';
-import { Icon } from '../../ui/Icon';
 import { Banner, Body, Button, Card, Chip, Sheet } from '../../ui/kit';
 import { color, space } from '../../ui/theme';
 import { toast } from '../../ui/toast';
@@ -82,13 +81,12 @@ export function EduReportsScreen() {
               return (
                 <Pressable key={r.teacher_id} testID={`rs-${r.teacher_id}`} accessibilityRole="button" accessibilityLabel={`${nm(r)}, ${st(r.status)}`} onPress={() => open(r)}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: color.line }}>
-                  <View style={{ flex: 1 }}>
+                  {/* UPDATE-149: a long name wraps; the state pill keeps its place at the end and is never squeezed */}
+                  <View style={{ flex: 1, minWidth: 0 }}>
                     <Text style={{ fontWeight: '700', color: color.ink }}>{nm(r)}</Text>
                     <Text style={{ color: color.muted, fontSize: 13 }}>{sub.filter(Boolean).join(' · ')}</Text>
                   </View>
-                  <Chip text={st(r.status)} kind={r.status === 'submitted' ? 'ok' : r.status === 'draft' ? 'wait' : 'off'} />
-                  <Text style={{ color: color.brand, fontWeight: '600' }}>{t(r.status === 'none' ? 'rs_addrow' : 'rs_edit')}</Text>
-                  <Icon name="chev" size={16} tint={color.muted} />
+                  <View testID={`rsPill-${r.teacher_id}`} style={{ flexShrink: 0 }}><Chip text={st(r.status)} kind={r.status === 'submitted' ? 'ok' : r.status === 'draft' ? 'wait' : 'off'} /></View>
                 </Pressable>
               );
             })}

@@ -86,15 +86,16 @@ beforeEach(() => { Object.defineProperty(AppState, 'currentState', { value: 'act
 afterEach(async () => { engines.forEach((e) => e.stop()); engines.length = 0; jest.clearAllMocks(); await cleanup(); });
 
 describe('notifications screen', () => {
-  it('lists today and earlier; tapping a stored notice marks it read and opens its screen', async () => {
+  it('lists today and earlier; opening the list reads the notices at once, then a tap opens the screen', async () => {
     setup();
     await render(<NavProvider value={nav}><NotificationsScreen /></NavProvider>);
     await screen.findByText('Today');
     expect(screen.getByText('Earlier')).toBeTruthy();
+    await waitFor(() => expect(calls.some((c) => c.path === 'notices/read' && JSON.stringify(c.body) === '{}')).toBe(true));
+    expect(mockApp.setNotices).toHaveBeenCalledWith(2);   // only the unread chat is left on the bell
     await fireEvent.press(screen.getByTestId('nt-notice-21'));
     expect(nav.push).toHaveBeenCalledWith({ name: 'teacher', id: 4 });
-    await waitFor(() => expect(calls.find((c) => c.path === 'notices/read')?.body).toEqual({ ids: [21] }));
-    expect(mockApp.setNotices).toHaveBeenCalledWith(2);
+    expect(calls.filter((c) => c.path === 'notices/read')).toHaveLength(1);   // already read: no second call
   });
   it('a chat row opens the room; a notice with an unknown link is not tappable', async () => {
     setup();
@@ -104,11 +105,10 @@ describe('notifications screen', () => {
     await fireEvent.press(screen.getByTestId('nt-notice-9'));
     expect(nav.push).toHaveBeenCalledTimes(1);
   });
-  it('mark all as read leaves only the chat messages counted', async () => {
+  it('there is no Mark all as read button any more', async () => {
     setup();
     await render(<NavProvider value={nav}><NotificationsScreen /></NavProvider>);
-    await fireEvent.press(await screen.findByTestId('ntAll'));
-    await waitFor(() => expect(calls.some((c) => c.path === 'notices/read' && JSON.stringify(c.body) === '{}')).toBe(true));
-    expect(mockApp.setNotices).toHaveBeenCalledWith(2);
+    await screen.findByText('Today');
+    expect(screen.queryByTestId('ntAll')).toBeNull();
   });
 });
