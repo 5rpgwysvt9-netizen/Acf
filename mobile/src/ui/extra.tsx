@@ -28,7 +28,7 @@ export function BackBar({ title, onBack, action }: { title: string; onBack: () =
 export function UnderTabs({ items, value, onChange }: { items: { k: string; label: string; icon: string }[]; value: string; onChange: (k: string) => void }) {
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: color.line }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: 18, paddingHorizontal: space.sm }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={{ alignItems: 'center', gap: 18, paddingHorizontal: space.sm }}>
         {items.map((x) => {
           const on = x.k === value;
           return (
@@ -130,7 +130,7 @@ export function Segmented({ options, value, onChange }: { options: string[]; val
 /** A row of pill buttons that scrolls sideways (months, scope, areas): the chosen one is black. */
 export function PillRow({ items, value, onChange }: { items: { k: string; label: string }[]; value: string; onChange: (k: string) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }} accessibilityRole="tablist">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ alignItems: 'center', gap: space.sm }} accessibilityRole="tablist">
       {items.map((i) => (
         <Pressable key={i.k} accessibilityRole="tab" accessibilityState={{ selected: i.k === value }} onPress={() => onChange(i.k)}
           className={`px-4 min-h-[38px] rounded-full items-center justify-center border ${i.k === value ? 'bg-ink border-ink' : 'bg-card border-line'}`}>

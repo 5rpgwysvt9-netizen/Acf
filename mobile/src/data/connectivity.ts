@@ -25,8 +25,13 @@ export class Connectivity {
   }
   async probe(): Promise<boolean> {
     if (!this.netUp) { this.set(false); return false; }
-    try { await this.request('GET', this.probePath, undefined, { timeout: 5000 }); this.set(true); return true; }
-    catch { this.set(false); return false; }
+    // one slow answer is not "offline": try twice (8 s each) before saying so
+    for (let i = 0; i < 2; i++) {
+      try { await this.request('GET', this.probePath, undefined, { timeout: 8000 }); this.set(true); return true; }
+      catch { /* try again */ }
+      if (!this.netUp) break;
+    }
+    this.set(false); return false;
   }
   /** Marks the server unreachable after a failed call, so screens switch to saved copies at once. */
   markOffline() { this.set(false); }
@@ -38,6 +43,9 @@ export class Connectivity {
     }));
     const app = AppState.addEventListener('change', (st) => { if (st === 'active') void this.probe(); });
     this.subs.push(() => app.remove());
+    // while marked offline on a working network, look again every 15 s so the app comes back by itself
+    const again = setInterval(() => { if (!this.online && this.netUp && AppState.currentState === 'active') void this.probe(); }, 15000);
+    this.subs.push(() => clearInterval(again));
     void this.probe();
   }
   stop() { this.subs.forEach((u) => u()); this.subs = []; }

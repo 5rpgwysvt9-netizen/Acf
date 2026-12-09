@@ -258,7 +258,6 @@ export function Shell() {
               </View>
             </SafeAreaView>
 
-            {!app.online ? <View style={{ paddingHorizontal: space.lg }}><Banner text={t('stale')} /></View> : null}
             {app.sync.expired && app.sync.waiting > 0 ? <View style={{ paddingHorizontal: space.lg, marginTop: space.sm }}><Banner kind="bad" text={t('expired_bar')} /></View> : null}
             {PARTNER_SECTIONS.includes(current) ? <PartnerBar /> : null}
 

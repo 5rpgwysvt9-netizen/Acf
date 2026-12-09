@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { StatusScreen } from '../../ui/StatusScreen';
 import { useApp } from '../../app/runtime';
@@ -8,7 +8,7 @@ import { locale, t, getLang } from '../../i18n';
 import { useNav } from '../../nav/stack';
 import { BackBar, Empty, Loading } from '../../ui/extra';
 import { Icon } from '../../ui/Icon';
-import { Card, CountBadge, Row } from '../../ui/kit';
+import { CountBadge } from '../../ui/kit';
 import { useReduceMotion } from '../../ui/motion';
 import { color, space } from '../../ui/theme';
 import { targetFor, type Target } from './links';
@@ -87,16 +87,30 @@ export function NotificationsScreen() {
     if (n.kind === 'notice' && n.unread && !readDone) { app.engine.write('POST', 'notices/read', { ids: [n.id] }, { online: true }).then(() => { app.setNotices(Math.max(0, app.notices - 1)); r.reload(); }, () => undefined); }
     openTarget(nav, targetFor(n.url), app.user?.permissions ?? []);
   }
+  // the website's look: a heading in capitals, then one white rounded card per notice (round icon, bold title, grey line, time at the end)
   const group = (title: string, list: Item[]) => list.length ? (
-    <View key={title} style={{ gap: space.sm }}>
-      <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '700', color: color.muted }}>{title}</Text>
-      <Card>
-        {list.map((n) => (
-          <Row key={`${n.kind}-${n.id}`} testID={`nt-${n.kind}-${n.id}`} left={<Marker icon={ICON[n.type] ?? 'bell'} on={n.unread && !(faded && n.kind === 'notice')} />} title={n.type === 'photo_update' && getLang() === 'ar' ? t('pu_push_title') : noticeTitle(n.title)}
-            subtitle={`${n.body ?? ''}${n.body ? ' · ' : ''}${when(n.at)}`} trailing={n.kind === 'chat' && n.count > 1 ? <CountBadge n={n.count} /> : undefined}
-            onPress={targetFor(n.url) || (n.kind === 'notice' && n.unread) ? () => open(n) : undefined} />
-        ))}
-      </Card>
+    <View key={title} style={{ gap: 10 }}>
+      <Text accessibilityRole="header" style={{ fontSize: 13, fontWeight: '700', color: color.muted, letterSpacing: 1.2, textTransform: 'uppercase', marginTop: 6 }}>{title}</Text>
+      {list.map((n) => {
+        const tap = targetFor(n.url) || (n.kind === 'notice' && n.unread) ? () => open(n) : undefined;
+        const name = n.type === 'photo_update' && getLang() === 'ar' ? t('pu_push_title') : noticeTitle(n.title);
+        return (
+          <Pressable key={`${n.kind}-${n.id}`} testID={`nt-${n.kind}-${n.id}`} disabled={!tap} onPress={tap} accessibilityRole={tap ? 'button' : 'text'}
+            accessibilityLabel={`${name}. ${n.body ?? ''} ${when(n.at)}`}
+            className="active:opacity-80"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: color.white, borderRadius: 22, paddingVertical: 16, paddingHorizontal: 18 }}>
+            <Marker icon={ICON[n.type] ?? 'bell'} on={n.unread && !(faded && n.kind === 'notice')} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={2} style={{ fontSize: 17, fontWeight: '700', color: color.ink }}>{name}</Text>
+              {n.body ? <Text numberOfLines={2} style={{ fontSize: 15, color: color.muted, marginTop: 3 }}>{n.body}</Text> : null}
+            </View>
+            <View style={{ alignItems: 'flex-end', gap: 6 }}>
+              <Text style={{ fontSize: 14, color: color.muted }}>{when(n.at)}</Text>
+              {n.kind === 'chat' && n.count > 1 ? <CountBadge n={n.count} /> : null}
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   ) : null;
   const today = items.filter((n) => n.at && sameDay(new Date(n.at), now));
@@ -104,7 +118,7 @@ export function NotificationsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <BackBar title={t('nt_title')} onBack={nav.pop} action={r.data?.unread ? <Icon name="bell" size={18} tint={color.muted} /> : undefined} />
-      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 120 }}>
+      <AppScroll automaticallyAdjustKeyboardInsets refreshControl={<PullRefresh />} contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: 120, backgroundColor: '#F4F5F3', flexGrow: 1 }}>
         {!r.data ? (r.loading ? <Loading /> : <StatusScreen text={app.online ? r.error : null} onRetry={r.reload} />) : items.length === 0 ? <Empty text={t('nt_none')} /> : <>{group(t('nt_today'), today)}{group(t('nt_earlier'), earlier)}</>}
       </AppScroll>
     </View>
@@ -117,9 +131,9 @@ function Marker({ icon, on }: { icon: string; on: boolean }) {
   const [a] = useState(() => new Animated.Value(on ? 1 : 0));
   useEffect(() => { Animated.timing(a, { toValue: on ? 1 : 0, duration: reduce ? 0 : 500, useNativeDriver: true }).start(); }, [on, a, reduce]);
   return (
-    <View testID={on ? 'newMark' : undefined} style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-      <Animated.View pointerEvents="none" style={{ position: 'absolute', start: -14, top: 4, bottom: 4, width: 3, borderRadius: 2, backgroundColor: color.lime, opacity: a }} />
-      <View className="w-9 h-9 rounded-xl bg-fill items-center justify-center"><Icon name={icon} size={19} /></View>
+    <View testID={on ? 'newMark' : undefined} style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.View pointerEvents="none" style={{ position: 'absolute', start: -18, top: 6, bottom: 6, width: 3, borderRadius: 2, backgroundColor: color.lime, opacity: a }} />
+      <View style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: '#E5F3F1', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={21} tint={color.ink} /></View>
       <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, end: 0, width: 10, height: 10, borderRadius: 5, backgroundColor: '#EF4444', borderWidth: 2, borderColor: color.white, opacity: a }} />
     </View>
   );

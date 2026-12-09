@@ -58,7 +58,7 @@ export function ChatListScreen() {
         {q ? <Pressable accessibilityRole="button" accessibilityLabel={t('clear_value')} onPress={() => setQ('')} hitSlop={10}><Icon name="x" size={16} tint={color.muted} /></Pressable> : null}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ alignItems: 'center', gap: 8 }} accessibilityRole="tablist">
         {chips.map((c) => (
           <Pressable key={c.k} testID={`chip-${c.k}`} accessibilityRole="tab" accessibilityState={{ selected: filter === c.k }} onPress={() => setFilter(c.k)}
             style={{ minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: filter === c.k ? color.lime : color.soft, alignItems: 'center', justifyContent: 'center' }}>
