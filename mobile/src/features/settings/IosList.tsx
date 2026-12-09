@@ -1,11 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Toggle } from '../../ui/kit';
 import { Text } from '../../ui/AppText';
 import { isRTL } from '../../i18n';
 import { Icon } from '../../ui/Icon';
 import { useDesign } from '../../ui/design';
 import { color, space } from '../../ui/theme';
+import { Tap } from '../../ui/Tap';
 
 /**
  * The grouped list of the website's Settings page: white rounded groups, rows with a dark icon, the label, a value at the end and a chevron when the row opens
@@ -33,7 +34,7 @@ export function IRow({ label, icon, value, onPress, chevron, toggle, danger, bus
   const beta = useDesign() === 'beta';
   const act = toggle ? () => toggle.set(!toggle.on) : onPress;
   return (
-    <Pressable testID={testID} disabled={!act || busy} onPress={act} accessibilityRole={toggle ? 'switch' : act ? 'button' : undefined}
+    <Tap testID={testID} disabled={!act || busy} onPress={act} accessibilityRole={toggle ? 'switch' : act ? 'button' : undefined}
       accessibilityState={toggle ? { checked: toggle.on } : { busy: !!busy }} accessibilityLabel={value && !toggle ? `${label}: ${value}` : label}
       style={({ pressed }) => [s.row, pressed && { backgroundColor: 'rgba(23,48,13,0.06)' }, busy && { opacity: 0.6 }]}>
       {top ? <View pointerEvents="none" style={[s.line, { start: icon ? 64 : space.lg }]} /> : null}
@@ -42,7 +43,7 @@ export function IRow({ label, icon, value, onPress, chevron, toggle, danger, bus
       {!danger ? <Text numberOfLines={1} style={[s.value, { textAlign: rtl ? 'left' : 'right' }]}>{value ?? ''}</Text> : null}
       {toggle ? <Toggle value={toggle.on} onValueChange={toggle.set} accessibilityLabel={label} />
         : chevron ? <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}><Icon name="chev" size={18} tint="#a0a39b" /></View> : null}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -50,12 +51,12 @@ export function IRow({ label, icon, value, onPress, chevron, toggle, danger, bus
 export function IField({ label, value, onPress, top, testID }: { label: string; value: string; onPress?: () => void; top?: boolean; testID?: string }) {
   const rtl = isRTL();
   return (
-    <Pressable testID={testID} disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${label}: ${value}`}
+    <Tap testID={testID} disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} accessibilityLabel={`${label}: ${value}`}
       style={({ pressed }) => [s.frow, pressed && { backgroundColor: 'rgba(23,48,13,0.06)' }]}>
       {top ? <View pointerEvents="none" style={[s.line, { start: space.lg }]} /> : null}
       <Text style={[s.flabel, { textAlign: rtl ? 'right' : 'left' }]}>{label}</Text>
       <Text style={[s.fvalue, { textAlign: rtl ? 'left' : 'right' }]}>{value}</Text>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -73,7 +74,7 @@ export function IEditor({ children, top }: { children: React.ReactNode; top?: bo
 export function IProfile({ avatar, name, username, role, onPress }: { avatar: React.ReactNode; name: string; username: string; role: string; onPress: () => void }) {
   const rtl = isRTL();
   return (
-    <Pressable testID="profileRow" accessibilityRole="button" accessibilityLabel={`${name}, @${username}, ${role}`} onPress={onPress}
+    <Tap testID="profileRow" accessibilityRole="button" accessibilityLabel={`${name}, @${username}, ${role}`} onPress={onPress}
       style={({ pressed }) => [s.prof, pressed && { backgroundColor: 'rgba(23,48,13,0.06)' }]}>
       {avatar}
       <View style={{ flex: 1 }}>
@@ -82,7 +83,7 @@ export function IProfile({ avatar, name, username, role, onPress }: { avatar: Re
         <Text numberOfLines={1} style={{ fontSize: 15, color: color.muted, textAlign: rtl ? 'right' : 'left' }}>{role}</Text>
       </View>
       <View style={{ transform: [{ scaleX: rtl ? -1 : 1 }] }}><Icon name="chev" size={18} tint="#a0a39b" /></View>
-    </Pressable>
+    </Tap>
   );
 }
 

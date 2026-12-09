@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from './AppText';
 import { Icon } from './Icon';
 import { color, onAccentWeight, radius, space, cardSkin } from './theme';
+import { Tap } from './Tap';
 
 const cardBox = () => ({ backgroundColor: color.card, borderRadius: radius.lg, ...cardSkin() });
 
@@ -23,11 +24,11 @@ export function Hero({ title, sub, big, unit, caption, pill, tiles, testID }: {
           {sub ? <Text style={{ fontSize: 13, lineHeight: 18, color: color.muted, marginTop: 3 }}>{sub}</Text> : null}
         </View>
         {pill ? (
-          <Pressable testID={pill.testID} accessibilityRole="button" onPress={pill.onPress}
+          <Tap testID={pill.testID} accessibilityRole="button" onPress={pill.onPress}
             style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#e6e6e6', borderRadius: radius.pill, paddingVertical: 9, paddingHorizontal: 15, opacity: pressed ? 0.8 : 1 })}>
             <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: onAccentWeight, color: color.ink }}>{pill.label}</Text>
             <Icon name="plus" size={16} />
-          </Pressable>
+          </Tap>
         ) : null}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5, marginTop: 18 }}>
@@ -38,11 +39,11 @@ export function Hero({ title, sub, big, unit, caption, pill, tiles, testID }: {
       {tiles?.length ? (
         <View style={{ flexDirection: 'row', gap: 7, marginTop: 19 }}>
           {tiles.slice(0, 3).map((x) => (
-            <Pressable key={x.label} accessibilityRole="button" onPress={x.onPress}
+            <Tap key={x.label} accessibilityRole="button" onPress={x.onPress}
               style={({ pressed }) => ({ flex: 1, minHeight: 80, borderRadius: 16, backgroundColor: pressed ? '#ececec' : '#f4f4f4', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 15, paddingHorizontal: 6 })}>
               <Icon name={x.icon} size={22} />
               <Text numberOfLines={2} style={{ fontSize: 12.5, fontWeight: '600', color: color.ink, textAlign: 'center' }}>{x.label}</Text>
-            </Pressable>
+            </Tap>
           ))}
         </View>
       ) : null}
@@ -55,7 +56,7 @@ export function Mini({ icon, label, value, unit, sub, tone, onPress, testID }: {
   icon: string; label: string; value: string; unit?: string; sub?: string; tone?: 'up' | 'down'; onPress?: () => void; testID?: string;
 }) {
   return (
-    <Pressable testID={testID} accessibilityRole={onPress ? 'button' : 'text'} onPress={onPress} disabled={!onPress}
+    <Tap testID={testID} accessibilityRole={onPress ? 'button' : 'text'} onPress={onPress} disabled={!onPress}
       style={({ pressed }) => [cardBox(), { flexBasis: '47%', flexGrow: 1, minWidth: 0, padding: 14, gap: 11, opacity: pressed ? 0.85 : 1 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
         <Icon name={icon} size={18} />
@@ -66,7 +67,7 @@ export function Mini({ icon, label, value, unit, sub, tone, onPress, testID }: {
         {value}{unit ? <Text style={{ fontSize: 14, fontWeight: '700', color: color.muted }}>{unit}</Text> : null}
       </Text>
       {sub ? <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '700', color: tone === 'down' ? '#d13b3b' : tone === 'up' ? '#111111' : color.muted }}>{sub}</Text> : null}
-    </Pressable>
+    </Tap>
   );
 }
 

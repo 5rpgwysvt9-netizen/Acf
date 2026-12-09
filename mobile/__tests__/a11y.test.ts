@@ -17,7 +17,7 @@ describe('accessibility rules in the source', () => {
   for (const f of files(path.join(__dirname, '..', 'src'))) {
     const s = fs.readFileSync(f, 'utf8');
     const rel = path.relative(path.join(__dirname, '..'), f);
-    for (const m of s.matchAll(/<(Pressable|TouchableOpacity)\b/g)) {
+    for (const m of s.matchAll(/<(Pressable|TouchableOpacity|Tap)\b/g)) {
       const tag = openTag(s, m.index as number);
       if (!tag.includes('accessibilityRole')) found.pressable.push(`${rel}:${s.slice(0, m.index).split('\n').length}`);
     }

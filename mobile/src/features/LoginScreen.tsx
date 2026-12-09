@@ -10,6 +10,7 @@ import { BrandLogo } from '../ui/BrandLogo';
 import { brandLanguages } from '../ui/brand';
 import { PullRefresh } from '../ui/PullRefresh';
 import { color, space, onAccentWeight } from '../ui/theme';
+import { Tap } from '../ui/Tap';
 
 const LINE = '#6b6b6b';        // the underline of the fields
 const LABEL = '#8a8d86';        // grey labels and hints, as on the website's sign-in page
@@ -90,10 +91,10 @@ export function LoginScreen() {
                 <Text style={{ fontSize: 20, fontWeight: '700', color: color.brand }}>{t('lang_btn')}</Text>
               </Pressable>
             ) : <View />}
-            <Pressable testID="loginSubmit" accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} onPress={submit} disabled={busy}
+            <Tap testID="loginSubmit" accessibilityRole="button" accessibilityState={{ busy, disabled: busy }} onPress={submit} disabled={busy}
               style={({ pressed }) => ({ minWidth: 150, minHeight: 56, borderRadius: 8, backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32, opacity: busy ? 0.6 : pressed ? 0.85 : 1 })}>
               <Text numberOfLines={1} style={{ fontSize: 21, fontWeight: onAccentWeight, color: color.onAccent }}>{busy ? t('login_busy') : t('signin')}</Text>
-            </Pressable>
+            </Tap>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

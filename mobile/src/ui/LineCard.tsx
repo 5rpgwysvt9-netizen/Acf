@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import { mix } from './brand';
 import { isBeta } from './design';
 import { color, radius, shadow, space, cardSkin } from './theme';
+import { Tap } from './Tap';
 
 const W = 300, H = 150;
 
@@ -84,7 +85,7 @@ export function LineCard({ title, sub, openLabel, onOpen, big, unit, pill, point
 /** One row of the President's summary (the web's bento row): an icon tile, a label, the figure, a note and a chevron. */
 export function StatRow({ icon, label, value, sub, onPress, testID }: { icon: string; label: string; value: string; sub?: string; onPress: () => void; testID?: string }) {
   return (
-    <Pressable testID={testID} accessibilityRole="button" onPress={onPress}
+    <Tap testID={testID} accessibilityRole="button" onPress={onPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radius.lg, ...cardSkin(), backgroundColor: color.card, opacity: pressed ? 0.85 : 1, ...shadow })}>
       <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: '#f1f1f2', alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={24} /></View>
       <View style={{ flex: 1 }}>
@@ -93,6 +94,6 @@ export function StatRow({ icon, label, value, sub, onPress, testID }: { icon: st
         {sub ? <Text style={{ fontSize: 14, color: color.muted }}>{sub}</Text> : null}
       </View>
       <View style={{ transform: [{ scaleX: isRTL() ? -1 : 1 }] }}><Icon name="chev" size={18} tint={color.muted} /></View>
-    </Pressable>
+    </Tap>
   );
 }

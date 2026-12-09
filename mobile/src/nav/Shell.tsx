@@ -4,7 +4,7 @@ import { Text } from '../ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo } from '../ui/BrandLogo';
 import { TopAvatar } from '../ui/TopAvatar';
-import { brandAcf, brandLanguages, mix, onBrandChange } from '../ui/brand';
+import { brandAcf, mix, onBrandChange } from '../ui/brand';
 import { AcfButton } from '../features/acf/AcfUI';
 import { useApp } from '../app/runtime';
 import { splitMenu, type MenuItem } from '../auth/menu';
@@ -226,18 +226,12 @@ export function Shell() {
                       <Text numberOfLines={1} style={{ fontWeight: '700', color: color.onAccent }}>{t('brand')}</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, color: color.onAccent, opacity: 0.8 }}>{t('staff')}</Text>
                     </View>
-                    {app.sync.waiting > 0 || app.sync.failed > 0 || app.sync.expired ? <SyncChip state={app.sync} onPress={() => setCurrent('settings')} /> : null}
+                    {app.sync.waiting > 0 || app.sync.failed > 0 || app.sync.expired ? <SyncChip compact state={app.sync} onPress={() => setCurrent('settings')} /> : null}
                     <Pressable testID="bell" accessibilityRole="button" accessibilityLabel={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))}
                       style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center' }}>
                       <Icon name="bell" size={20} tint={color.onAccent} />
                       <CountBadge n={app.notices} style={{ backgroundColor: '#EF4444', borderWidth: 2, borderColor: '#ffffff' }} />
                     </Pressable>
-                    {brandLanguages().length > 1 && current !== 'dashboard' ? (
-                      <Pressable testID="langToggle" accessibilityRole="button" accessibilityLabel={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')}
-                        style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: 'rgba(255,255,255,0.28)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.42)', alignItems: 'center', justifyContent: 'center' }}>
-                        <Icon name="globe" size={20} tint={color.onAccent} />
-                      </Pressable>
-                    ) : null}
                     <Pressable testID="profile" accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><TopAvatar id={app.user?.id} v={app.user?.avatar} size={42} ring="rgba(255,255,255,0.7)" /></Pressable>
                   </View>
                 </Animated.View>
@@ -258,9 +252,8 @@ export function Shell() {
                   <Text numberOfLines={1} style={{ fontWeight: '700', color: color.ink }}>{t('brand')}</Text>
                   <Text numberOfLines={1} style={{ fontSize: 12, color: color.muted }}>{t('staff')}</Text>
                 </View>
-                <SyncChip state={app.sync} onPress={() => setCurrent('settings')} />
+                <SyncChip compact state={app.sync} onPress={() => setCurrent('settings')} />
                 <CircleButton icon="bell" label={t('notif_title')} onPress={() => setStack((s) => (s[s.length - 1]?.name === 'notifications' ? s : [...s, { name: 'notifications' }]))} testID="bell" badge={app.notices} dot={app.sync.failed > 0 || app.sync.expired} />
-                {brandLanguages().length > 1 && current !== 'dashboard' ? <CircleButton icon="globe" label={t('lang_btn')} onPress={() => void app.changeLanguage(app.lang === 'ar' ? 'en' : 'ar')} testID="langToggle" /> : null}
                 <Pressable accessibilityRole="button" accessibilityLabel={t('n_set')} onPress={() => setCurrent('settings')}><TopAvatar id={app.user?.id} v={app.user?.avatar} size={42} /></Pressable>
               </View>
             </SafeAreaView>

@@ -146,7 +146,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       off.push(net.onChange((v) => { if (v) { void pollUnread(); void pollNotices(); } }));
       const fg = AppState.addEventListener('change', (st) => { if (st === 'active') { void pollUnread(); void pollNotices(); } });
       off.push(() => fg.remove());
-      setTimeout(() => { void pollUnread(); void pollNotices(); void refreshPartnersInternal(); void refreshBrandInternal(); }, 800);
+      setTimeout(() => { void pollUnread(); void pollNotices(); void refreshPartnersInternal(); void refreshBrandInternal(); void refreshMeInternal(); }, 800);
+      // the profile (name, picture, preferences) follows changes made on the website or another phone
+      let meAt = Date.now();
+      const fgMe = AppState.addEventListener('change', (st) => { if (st === 'active' && Date.now() - meAt > 60e3) { meAt = Date.now(); void refreshMeInternal(); } });
+      off.push(() => fgMe.remove());
       const fgBrand = AppState.addEventListener('change', (st) => { if (st === 'active' && Date.now() - brandAt > 10 * 60e3) void refreshBrandInternal(); });
       off.push(() => fgBrand.remove());
       net.start();

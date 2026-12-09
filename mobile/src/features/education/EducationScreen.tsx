@@ -23,6 +23,7 @@ import { ContractChip } from './kit';
 import { ImportSheet, TeacherAccountsSheet } from './EduTools';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { AppScroll } from '../../ui/AppScroll';
+import { Tap } from '../../ui/Tap';
 
 const TABS = ['teachers', 'salaries', 'institutions', 'curricula'] as const;
 /** A small white pill with an optional green dot (the web's Sponsored / Active). */
@@ -111,7 +112,7 @@ export function EducationScreen() {
               {all.length === 0 ? <Empty text={teachers.data.length === 0 ? t('edu_none_t') : t('edu_no_match')} /> : (
                 <View className="border border-line rounded-3xl overflow-hidden bg-card">
                   {shown.map((x, i) => (
-                    <Pressable key={x.id} testID={`teacher-${x.id}`} accessibilityRole="button" onPress={() => nav.push({ name: 'teacher', id: x.id })}
+                    <Tap key={x.id} testID={`teacher-${x.id}`} accessibilityRole="button" onPress={() => nav.push({ name: 'teacher', id: x.id })}
                       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: color.line, backgroundColor: pressed ? color.fill : color.white })}>
                       <Avatar name={nm(x, lang)} size={48} neutral />
                       <View style={{ flex: 1, gap: 4 }}>
@@ -123,7 +124,7 @@ export function EducationScreen() {
                           {x.contract_state && x.contract_state !== 'none' ? <ContractChip state={x.contract_state} days={x.days_left} /> : null}
                         </View>
                       </View>
-                    </Pressable>
+                    </Tap>
                   ))}
                 </View>
               )}

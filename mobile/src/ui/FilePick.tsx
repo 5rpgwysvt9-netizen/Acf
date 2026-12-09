@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from './AppText';
 import { getLang, t } from '../i18n';
 import { Icon } from './Icon';
 import { color } from './theme';
+import { Tap } from './Tap';
 
 const NAMES: Record<string, string> = { zip: 'ZIP', xlsx: 'Excel', csv: 'CSV', txt: 'text', json: 'JSON', pdf: 'PDF', jpg: 'images', jpeg: 'images', png: 'images', webp: 'images', mp4: 'video', sig: 'SIG' };
 const AR: Record<string, string> = { images: 'صور', video: 'فيديو', text: 'نص', Excel: 'إكسل' };
@@ -38,7 +39,7 @@ export function FilePick({ onPress, types, file, title, hint, testID, disabled }
   const label = title ?? t('fp_one');
   return (
     <View style={{ marginVertical: 3 }}>
-      <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}. ${hint ?? fileHint(types)}`} accessibilityState={{ disabled: !!disabled }} onPress={onPress} disabled={disabled}
+      <Tap testID={testID} accessibilityRole="button" accessibilityLabel={`${label}. ${hint ?? fileHint(types)}`} accessibilityState={{ disabled: !!disabled }} onPress={onPress} disabled={disabled}
         style={({ pressed }) => ({
           flexDirection: 'row', alignItems: 'center', gap: 16, borderWidth: 1, borderStyle: has ? 'solid' : 'dashed', borderRadius: 24,
           borderColor: has ? `${color.lime}80` : pressed ? 'rgba(0,0,0,0.45)' : 'rgba(0,0,0,0.2)', backgroundColor: pressed ? '#fafafa' : color.white,
@@ -51,7 +52,7 @@ export function FilePick({ onPress, types, file, title, hint, testID, disabled }
           <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '700', color: color.ink }}>{label}</Text>
           <Text numberOfLines={2} style={{ fontSize: 14, fontWeight: '500', color: color.muted }}>{hint ?? fileHint(types)}</Text>
         </View>
-      </Pressable>
+      </Tap>
       <Text testID={testID ? `${testID}-st` : undefined} style={{ marginTop: 9, marginBottom: 6, fontSize: 14, lineHeight: 19, color: has ? color.ink : color.muted }}>
         {has ? `${file!.name}${file!.size ? ` (${fileSizeText(file!.size)})` : ''}` : t('fp_none')}
       </Text>

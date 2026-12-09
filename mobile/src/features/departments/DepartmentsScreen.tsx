@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import { Text } from '../../ui/AppText';
 import { useApp } from '../../app/runtime';
 import { partnerName } from '../../data/partners';
@@ -13,11 +13,12 @@ import { color, shadow, space, cardSkin } from '../../ui/theme';
 import { PullRefresh } from '../../ui/PullRefresh';
 import { PartnerLogo } from '../partners/PartnerLogo';
 import { AppScroll } from '../../ui/AppScroll';
+import { Tap } from '../../ui/Tap';
 
 /** A department card (the web's): a small accent tab on top, an icon and an arrow, a bold title and a grey line. */
 function DeptCard({ icon, title, sub, onPress, testID }: { icon: string; title: string; sub: string; onPress: () => void; testID?: string }) {
   return (
-    <Pressable testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, paddingTop: 12, opacity: pressed ? 0.85 : 1 })}>
+    <Tap testID={testID} accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ flexBasis: '47%', flexGrow: 1, paddingTop: 12, opacity: pressed ? 0.85 : 1 })}>
       <View style={{ position: 'absolute', top: 0, start: 16, width: 56, height: 22, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: color.lime }} />
       <View style={{ backgroundColor: color.card, borderRadius: 24, padding: 18, gap: 10, minHeight: 150, ...cardSkin() }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -27,7 +28,7 @@ function DeptCard({ icon, title, sub, onPress, testID }: { icon: string; title: 
         <Text style={{ fontSize: 20, fontWeight: '700', color: color.ink }}>{title}</Text>
         <Text style={{ fontSize: 15, lineHeight: 21, color: color.muted }}>{sub}</Text>
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -35,7 +36,7 @@ function DeptCard({ icon, title, sub, onPress, testID }: { icon: string; title: 
 function Folder({ wide, usable, onPress, logo, name, status, on, nameAr, about, testID }: { wide: boolean; usable: boolean; onPress?: () => void; logo: React.ReactNode; name: string; status: string; on: boolean; nameAr?: string | null; about: string; testID?: string }) {
   const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
   return (
-    <Pressable testID={testID} accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${name}. ${status}`} disabled={!onPress} onPress={onPress}
+    <Tap testID={testID} accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${name}. ${status}`} disabled={!onPress} onPress={onPress}
       style={({ pressed }) => ({ width: wide ? '47.5%' : '100%', flexGrow: 1, paddingTop: 26, opacity: pressed ? 0.9 : 1 })}>
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, start: 20, width: '40%', height: 44, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: '#eeeef0' }} />
       <View pointerEvents="none" style={{ position: 'absolute', top: 10, start: 14, end: 14, height: 52, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: '#fafafb', ...cardSkin() }} />
@@ -56,7 +57,7 @@ function Folder({ wide, usable, onPress, logo, name, status, on, nameAr, about, 
         </View>
         {onPress ? <View style={{ position: 'absolute', end: 18, bottom: 18, width: 50, height: 44, borderRadius: 16, backgroundColor: color.card, alignItems: 'center', justifyContent: 'center', ...shadow }}><Icon name="dots" size={22} /></View> : null}
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 

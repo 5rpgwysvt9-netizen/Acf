@@ -16,6 +16,7 @@ import { PullRefresh } from '../../ui/PullRefresh';
 import { PersonAvatar } from '../../ui/PersonAvatar';
 import { Appear } from '../../ui/motion';
 import { AppScroll } from '../../ui/AppScroll';
+import { Tap } from '../../ui/Tap';
 
 interface Conv { id: number; type: 'general' | 'group' | 'direct'; title: string; other?: { id: number; name: string; avatar?: string | null } | null; cover?: string | null; last?: string | null; last_by?: string | null; last_at?: string | null; unread?: number }
 
@@ -78,7 +79,7 @@ export function ChatListScreen() {
             const hasUnread = !!c.unread && c.unread > 0;
             return (
               <Appear key={c.id} delay={Math.min(i, 8) * 45} rise={10}>
-                <Pressable testID={`conv-${c.id}`} accessibilityRole="button" accessibilityLabel={`${name}. ${sender}${preview}${hasUnread ? `. ${c.unread}` : ''}`} onPress={() => nav.push({ name: 'room', id: c.id })}
+                <Tap testID={`conv-${c.id}`} accessibilityRole="button" accessibilityLabel={`${name}. ${sender}${preview}${hasUnread ? `. ${c.unread}` : ''}`} onPress={() => nav.push({ name: 'room', id: c.id })}
                   style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, backgroundColor: pressed ? 'rgba(23,48,13,0.06)' : 'transparent' })}>
                   {c.type === 'direct'
                     ? <PersonAvatar id={c.other?.id} v={c.other?.avatar} name={name} size={54} />
@@ -95,7 +96,7 @@ export function ChatListScreen() {
                       {hasUnread ? <View style={{ minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7, backgroundColor: color.lime, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 13, fontWeight: '800', color: color.onAccent }}>{c.unread! > 99 ? '99+' : c.unread}</Text></View> : null}
                     </View>
                   </View>
-                </Pressable>
+                </Tap>
               </Appear>
             );
           })}
