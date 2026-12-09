@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, BackHandler, Dimensions, PanResponder, Pressable, View } from 'react-native';
+import { Animated, BackHandler, Dimensions, Keyboard, PanResponder, Platform, Pressable, View } from 'react-native';
 import { Text } from '../ui/AppText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BrandLogo } from '../ui/BrandLogo';
@@ -59,7 +59,7 @@ import { Banner, CircleButton, CountBadge, Row, Sheet } from '../ui/kit';
 import { Icon } from '../ui/Icon';
 import { SyncChip } from '../ui/SyncChip';
 import { ToastHost } from '../ui/toast';
-import { color, radius, shadow, space } from '../ui/theme';
+import { color, shadow, space } from '../ui/theme';
 import { PartnerBar, PARTNER_SECTIONS } from './partnerBar';
 import { NavProvider, type Nav, type Route } from './stack';
 
@@ -117,6 +117,19 @@ export function Section({ id, open }: { id: string; open: (id: string) => void }
 }
 
 /** Top bar + role-filtered pill menu + floating tab bar + More sheet, and the screens opened on top (profile, wizard, …). */
+const BAR_H = 70, SHEET_R = 52;
+
+/** True while the on-screen keyboard is open (the bar hides then). */
+function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const a = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setOpen(true));
+    const b = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setOpen(false));
+    return () => { a.remove(); b.remove(); };
+  }, []);
+  return open;
+}
+
 export function Shell() {
   const app = useApp();
   const [current, setCurrent] = useState('dashboard');
@@ -126,6 +139,7 @@ export function Shell() {
   const design = useDesign();
   const [moreOpen, setMoreOpen] = useState(false);
   const beta = design === 'beta';
+  const keyboard = useKeyboardOpen();
   const reduce = useReduceMotion();
   const topH = insets.top + 64;                 // the top bar's height, under the status bar
   const heroH = topH + 54;
@@ -174,13 +188,15 @@ export function Shell() {
 
   return (
     <NavProvider value={nav}>
-      <View style={{ flex: 1, backgroundColor: color.bg }}>
+      <View style={{ flex: 1, backgroundColor: top ? color.bg : color.lime }}>
         {top ? (
           <SafeAreaView edges={['top']} style={{ flex: 1 }} {...swipe.panHandlers}>
             <RouteView route={top} />
           </SafeAreaView>
         ) : (
           <>
+          {/* the page is a sheet with deep rounded corners sitting on the accent bar (RN-ROUND-BOTTOM-NAVBAR) */}
+          <View style={{ flex: 1, backgroundColor: color.bg, borderBottomLeftRadius: SHEET_R, borderBottomRightRadius: SHEET_R, overflow: 'hidden' }}>
             {beta ? (
               <>
                 <StatusBar style={!scrolled && color.onAccent === '#ffffff' ? 'light' : 'dark'} />
@@ -215,7 +231,7 @@ export function Shell() {
                   </View>
                 </Animated.View>
                 {!app.online || (app.sync.expired && app.sync.waiting > 0) ? (
-                  <View pointerEvents="none" style={{ position: 'absolute', start: space.lg, end: space.lg, bottom: Math.max(insets.bottom, 12) + 72 }}>
+                  <View pointerEvents="none" style={{ position: 'absolute', start: space.lg, end: space.lg, bottom: 22 }}>
                     {!app.online ? <Banner text={t('stale')} /> : <Banner kind="bad" text={t('expired_bar')} />}
                   </View>
                 ) : null}
@@ -248,25 +264,26 @@ export function Shell() {
               </>
             )}
 
-            {/* Beta: a page-coloured fade behind the bar down to the very bottom edge, so no list text shows between the bar and the phone's own controls (UPDATE-145) */}
-            {beta ? <View pointerEvents="none" style={{ position: 'absolute', start: 0, end: 0, bottom: 0, height: Math.max(insets.bottom, 12) + 52 }}><GradientFill from={color.bg} to={color.bg} angle={180} stop={0.55} fromOpacity={0} /></View> : null}
-            {/* floating tab bar, as the website's: up to five places; with more, four and Settings (the rest are listed in Settings) */}
-            <View pointerEvents="box-none" style={{ position: 'absolute', start: 0, end: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
-              <View style={[{ flexDirection: 'row', width: '92%', maxWidth: 440, justifyContent: 'space-around', backgroundColor: color.white, borderRadius: radius.pill, paddingVertical: 8, paddingHorizontal: 10, borderWidth: 1, borderColor: color.line, ...shadow }, beta && { backgroundColor: color.lime, borderWidth: 0, overflow: 'hidden', shadowOpacity: 0, elevation: 0 }]}>
-                {beta ? <GradientFill from={mix(color.lime, '#ffffff', 0.45)} to={color.lime} angle={160} stop={0.8} /> : null}
+          </View>
+            {/* the round bar: flush with the bottom of the screen in the accent, an icon over a small label, the open place bold; hidden while the keyboard is open */}
+            {keyboard ? null : (
+              <View testID="tabBar" style={{ flexDirection: 'row', backgroundColor: color.lime, paddingTop: 10, paddingHorizontal: 6, paddingBottom: 6 + insets.bottom, height: BAR_H + insets.bottom }}>
                 {tabs.map((m) => {
                   const isMore = m.id === '__more';
-                  const on = isMore ? (inMore || moreOpen) && !topRoute : litId === m.id || (m.id === 'settings' && false);
+                  const on = isMore ? (inMore || moreOpen) && !topRoute : litId === m.id;
                   return (
                     <Pressable key={m.id} testID={isMore ? 'tab-more' : `tab-${m.id}`} accessibilityRole="tab" accessibilityLabel={label(m)} accessibilityState={{ selected: on }} onPress={() => (isMore ? setMoreOpen(true) : go(m))}
-                      style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (beta ? color.white : '#e7e7ea') : 'transparent' }}>
-                      <Icon name={m.icon} size={25} tint={beta ? (on ? mix(color.lime, '#000000', 0.42) : color.onAccent) : color.ink} />
-                      {m.id === 'chat' ? <CountBadge n={app.unread} /> : null}
+                      hitSlop={6} style={{ flex: 1, alignItems: 'center', minHeight: 44 }}>
+                      <View style={{ opacity: on ? 1 : 0.62, alignItems: 'center', maxWidth: '100%' }}>
+                        <Icon name={m.icon} size={25} tint={color.onAccent} stroke={on ? 2.3 : 1.8} />
+                        <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 11, lineHeight: 13, marginTop: 4, color: color.onAccent, fontWeight: on ? '800' : '600' }}>{label(m)}</Text>
+                      </View>
+                      {m.id === 'chat' ? <CountBadge n={app.unread} style={{ top: -2, end: undefined, start: '50%', marginStart: 5 }} /> : null}
                     </Pressable>
                   );
                 })}
               </View>
-            </View>
+            )}
           </>
         )}
 

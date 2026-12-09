@@ -19,10 +19,10 @@ function parse(markup: string) {
   return out;
 }
 
-export function Icon({ name, size = 22, tint = color.ink }: { name: string; size?: number; tint?: string }) {
+export function Icon({ name, size = 22, tint = color.ink, stroke = 2 }: { name: string; size?: number; tint?: string; stroke?: number }) {
   const markup = ICONS[name] ?? ICONS.dots;
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={tint} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={tint} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">
       {parse(markup)}
     </Svg>
   );

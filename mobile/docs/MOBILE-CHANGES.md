@@ -340,3 +340,12 @@ Built from the live website's own pages. The local demo server is older and does
 ### 14.5 Tests
 - `__tests__/perf-report.test.tsx` (12): form rules, draft on Next, sending, photo required, read only after sending, staff correction and review, Submitted reports, spreadsheet safety, accounts in batches, bundled import. Full suite 393 passed; live press pass 10 of 10 (the live check now expects 404 from the older demo server for `attendance/requests` and `me/name-request`).
 
+
+## 15. Round bottom bar (RN-ROUND-BOTTOM-NAVBAR.md, the web's UPDATE-150)
+- The floating pill is replaced by a bar flush with the bottom of the screen in the **accent colour** (solid, no shadow), in both the classic and the beta design. Each place has its **icon (25) over a small label (11)**; the open place is full ink, **bold (800)** and drawn with a thicker line (2.3); the others are the same ink at 62 %. No circle behind the open icon. Ink follows Branding (black on a light accent, white on a dark one), so a new accent in Branding changes the bar without an app update.
+- Sizes: bar 70 + the phone's bottom inset; padding 10 top, 6 sides, 6 + inset bottom; each column is a tap area of at least 44.
+- The page is a sheet that ends above the bar in **deep rounded corners (52)** with the accent behind it; the offline / "sign in again" notice sits just above the curve.
+- Same places as before: 4 or fewer, all, then Settings; more than 4, the first 3, More, Settings; Beta puts Home in the middle; Arabic mirrors the order. Unread chat badge on the Chat tab.
+- Hidden on full-screen pages (chat conversation, chat info, new group, add forms, Submitted reports, gallery, sign-in) and while the keyboard is open.
+- Not done: colouring Android's own system navigation bar (needs a new native module, so a new APK); on current Android the app already draws behind it, so the accent reaches the bottom edge. No haptics (optional in the spec; also native).
+- Checked: screenshots classic and beta (lime, black ink), blue accent (white ink), Arabic labels; 393 unit tests; live press pass 10 of 10.
