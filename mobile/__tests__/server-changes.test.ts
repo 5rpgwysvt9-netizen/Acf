@@ -1,4 +1,4 @@
-import { filterChildren, type ChildRow } from '../src/features/orphans/form';
+import { filterChildren, payOf, type ChildRow } from '../src/features/orphans/form';
 import { cleanOrphanNumber, cleanTeacherNumber } from '../src/features/orphans/number';
 import { applyBrand, cleanBrand } from '../src/ui/brand';
 import { SORTS, sortRows } from '../src/ui/sorting';
@@ -53,6 +53,27 @@ describe('sort menu', () => {
   it('Arabic names sort without vowel marks and with one kind of alef', () => {
     const names = [{ id: 1, a: 'إبراهيم' }, { id: 2, a: 'آدم' }, { id: 3, a: 'أحمد' }];
     expect(sortRows(names, 'name_az', (r) => ({ name_ar: r.a })).map((r) => r.id)).toEqual([1, 3, 2]);
+  });
+  it('payment: bank first or cash first, orphans without a choice last; the filter keeps one kind and combines with status and search', () => {
+    const rows: ChildRow[] = [
+      { id: 1, ref: 'ACF-1', name_en: 'Aisha Demo', pay_type: 'cash', status: 'active' },
+      { id: 2, ref: 'ACF-2', name_en: 'Bilal Demo', pay_type: 'bank', status: 'active' },
+      { id: 3, ref: 'ACF-3', name_en: 'Carim Demo', pay_type: '', status: 'pending' },
+      { id: 4, ref: 'ACF-4', name_en: 'Dalia Demo', pay_type: 'bank', status: 'pending' },
+    ];
+    const ids = (k: 'pay_bank' | 'pay_cash') => sortRows(rows, k, (r) => ({ pay: r.pay_type })).map((r) => r.id);
+    expect(ids('pay_bank')).toEqual([2, 4, 1, 3]);
+    expect(ids('pay_cash')).toEqual([1, 2, 4, 3]);
+    expect(SORTS.orphans).toEqual(expect.arrayContaining(['pay_bank', 'pay_cash']));
+    expect(rows.map(payOf)).toEqual(['cash', 'bank', 'none', 'bank']);
+    const f = (q: string, tab: string, pay: 'all' | 'bank' | 'cash' | 'none') => filterChildren(rows, q, tab, 'ref', 'en', pay).map((r) => r.id);
+    expect(f('', 'all', 'all')).toEqual([1, 2, 3, 4]);
+    expect(f('', 'all', 'bank')).toEqual([2, 4]);
+    expect(f('', 'all', 'cash')).toEqual([1]);
+    expect(f('', 'all', 'none')).toEqual([3]);
+    expect(f('', 'pending', 'bank')).toEqual([4]);
+    expect(f('bilal', 'all', 'bank')).toEqual([2]);
+    expect(f('bilal', 'all', 'cash')).toEqual([]);
   });
   it('each list offers only what it can answer', () => {
     expect(SORTS.teachers).not.toContain('age_young');

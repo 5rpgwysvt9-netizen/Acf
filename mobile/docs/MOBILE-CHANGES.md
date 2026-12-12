@@ -363,3 +363,9 @@ Built from the live website's own pages. The local demo server is older and does
 - **6.2 language:** globe on screens other than the dashboard in both designs; none on the dashboard.
 - **157 chat screen:** one background for header, list and type bar (theme tint, or 12 % accent over `#f7f8f4`), doodle pattern at 8.5 % tiled every 240 px, white received bubbles with a hairline shadow, dates on white pills, round arrow to the newest message when more than 320 px up, with a red count of new messages.
 - Tests: `__tests__/acf.test.tsx` (16: helpers, panel, button), chat arrow, notifications, menu. Full suite 410 passed. Not checked on a real phone: drag feel, tuck animation, pulse timing.
+
+
+## 17. Orphans: Bank or Cash
+- The orphan list's "Sort and filter" sheet has a **Payment** group (All / Bank / Cash / Not chosen yet, each with its count) that filters the list together with the status tabs and the search, and two new sorts, **Payment: bank first** and **Payment: cash first** (orphans with no choice last). The Payment choice is kept on the phone.
+- Each orphan row shows "Bank" or "Cash" next to its status. The sort button shows its dot when a payment filter is on.
+- Uses the `pay_type` the server already sends with each orphan. Works offline. Tests: `server-changes` and `screens` (412 passed in all). Not checked on a real phone.

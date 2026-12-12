@@ -31,8 +31,8 @@ import { FamilyScreen } from '../src/features/family/FamilyScreen';
 
 const ok = (data: unknown, meta: unknown = {}): HttpResult => ({ status: 200, ok: true, json: { success: true, data, meta }, text: '' });
 const kids = [
-  { id: 1, ref: 'ACF-0001', name_en: 'Amina Hassan', name_ar: 'أمينة حسن', guardian: 'Hassan Ibrahim', status: 'active', photo: null },
-  { id: 2, ref: 'ACF-0002', name_en: 'Yusuf Ali', name_ar: 'يوسف علي', guardian: 'Ali Mahmoud', status: 'pending', photo: null },
+  { id: 1, ref: 'ACF-0001', name_en: 'Amina Hassan', name_ar: 'أمينة حسن', guardian: 'Hassan Ibrahim', status: 'active', pay_type: 'bank', photo: null },
+  { id: 2, ref: 'ACF-0002', name_en: 'Yusuf Ali', name_ar: 'يوسف علي', guardian: 'Ali Mahmoud', status: 'pending', pay_type: 'cash', photo: null },
 ];
 const profile = { ...kids[0], age: 12, details: { child_first_en: 'Amina', gender: 'f', birth_date: '2014-01-10', guardian_phone: '+63 900 000 0001', bank_holder: 'H', bank_name: 'AUB', bank_last4: '1137' }, personal: { city: 'Pagadian City', grade: 'Grade 3', health_status: 'good' }, photos: [], bank: { holder: 'H', bank_name: 'AUB', last4: '1137', verified: false }, documents: [{ type: 'birth_certificate', on_file: false }], created_at: '2026-11-24', updated_at: '2026-11-24', form_submitted_at: null };
 const dash = { kind: 'office', children: { total: 2, bank_accounts: 1, bank_verified: 0, by_age: { '0-4': 0, '9-12': 1, '13-16': 1 }, by_city: { 'Pagadian City': 2 }, by_status: { active: 1, pending: 1, ended: 0 }, latest: [{ id: 1, ref: 'ACF-0001', name_en: 'Amina Hassan', name_ar: 'أمينة حسن', city: 'Pagadian City', status: 'active' }], needs_attention: [{ child_id: 1, ref: 'ACF-0001', name_en: 'Amina Hassan', reason: 'bank_not_verified' }] }, applications: { new: 3 }, payments: { month: '2026-11', paid_count: 8, pending_count: 4, paid_total: 1500, due_total: 600 }, projects: { active: 3, total: 4 } };
@@ -112,6 +112,21 @@ describe('screens draw and work', () => {
     expect(screen.getByText('Amina Hassan')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('orphan-1'));
     expect(nav.push).toHaveBeenCalledWith({ name: 'person', id: 1 });
+  });
+  it('orphans list: the sheet filters by Bank or Cash, sorts payment first, and each row says which', async () => {
+    setup();
+    await wrap(<PeopleScreen />);
+    await screen.findByText('Amina Hassan');
+    expect(screen.getByTestId('pay-1').props.children).toBe('Bank');
+    expect(screen.getByTestId('pay-2').props.children).toBe('Cash');
+    await fireEvent.press(screen.getByTestId('sortBtn'));
+    await fireEvent.press(screen.getByTestId('pay-cash'));
+    expect(screen.queryByText('Amina Hassan')).toBeNull();
+    expect(screen.getByText('Yusuf Ali')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('pay-all'));
+    await fireEvent.press(screen.getByTestId('sort-pay_cash'));
+    expect(screen.getByText('Payment: cash first')).toBeTruthy();
+    expect(screen.getByText('Amina Hassan')).toBeTruthy();
   });
   it('orphans list opens offline from the saved copy, and says so', async () => {
     setup();

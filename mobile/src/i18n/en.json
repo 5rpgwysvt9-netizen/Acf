@@ -2178,5 +2178,9 @@
  "acf_none": "No questions are on for your account.",
  "acf_got": "Got it",
  "acf_guide": "How to use ACF",
- "acf_close": "Close"
+ "acf_close": "Close",
+ "pay_show": "Payment",
+ "pay_none": "Not chosen yet",
+ "sort_pay_bank": "Payment: bank first",
+ "sort_pay_cash": "Payment: cash first"
 }
