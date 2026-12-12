@@ -1,4 +1,5 @@
 import type { HttpResult, Json, RequestExtra } from '../data/types';
+import { isBusy, once, parseRetryAfter, serverBusy } from './retry';
 
 export interface HttpDeps {
   base: () => string;
@@ -10,7 +11,7 @@ export interface HttpDeps {
 
 /** fetch + the headers the server expects. Never logs bodies. A network failure rejects with `network: true`. */
 export function createRequest(d: HttpDeps) {
-  return async function request(method: string, path: string, body?: Json, extra?: RequestExtra): Promise<HttpResult> {
+  const send = async (method: string, path: string, body?: Json, extra?: RequestExtra): Promise<HttpResult> => {
     const f = d.fetchImpl ?? fetch;
     const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     const to = setTimeout(() => ctl?.abort(), extra?.timeout ?? (extra?.files?.length ? 60000 : 9000));
@@ -38,7 +39,10 @@ export function createRequest(d: HttpDeps) {
       const text = await r.text();
       let json: any = null;
       try { json = JSON.parse(text); } catch { /* non-JSON answer (CDN/WAF page) */ }
-      return { status: r.status, ok: r.ok, json, text };
+      const retryAfter = parseRetryAfter(r.headers?.get?.('Retry-After'));
+      // the server says it is overloaded: background work waits (polls, outbox, push); a good answer clears it
+      if (isBusy(r.status)) serverBusy.fail(retryAfter); else if (r.status < 500) serverBusy.ok();
+      return { status: r.status, ok: r.ok, json, text, retryAfter };
     } catch {
       const err: Error & { network?: boolean } = new Error('network');
       err.network = true;
@@ -46,5 +50,10 @@ export function createRequest(d: HttpDeps) {
     } finally {
       clearTimeout(to);
     }
+  };
+  // one identical read at a time: a second caller waits for the first answer instead of asking again
+  return function request(method: string, path: string, body?: Json, extra?: RequestExtra): Promise<HttpResult> {
+    if (method === 'GET' && !extra?.files?.length) return once(`GET ${d.base()}|${d.partner()}|${d.token() ?? ''}|${path}`, () => send(method, path, body, extra));
+    return send(method, path, body, extra);
   };
 }

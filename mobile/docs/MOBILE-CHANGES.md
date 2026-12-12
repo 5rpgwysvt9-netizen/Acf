@@ -372,3 +372,18 @@ Built from the live website's own pages. The local demo server is older and does
 - Rows: round grey avatar with the letter, name, `age · number · guardian`, and the status badge with a coloured dot (green Active, amber Pending, grey Ended). No arrow.
 - New shared pieces: `src/ui/filters.ts` (logic), `src/ui/FilterUI.tsx` (pill, chips, sheets), `filterplus` / `dotsv` icons; other lists can adopt them later. Arabic strings from the website.
 - Tests: `server-changes` (filter logic) and `screens` (sort menu, sheet, chip, remove, Clear); 412 passed. Not checked on a real phone.
+
+## 18. Push token and retries: the app stays calm (MOBILE-APP-FIX-PUSH-TOKEN-AND-RETRIES)
+Cause: `PushSetup` re-sent `POST me/push-token` on every online/offline change and on every start; the "already sent" mark lived in memory only, and 429 answers were not respected.
+- **Push** (`src/features/notifications/push.ts`): a saved record `push_registration_v1` = `{token, userId, appVersion, at, blockedUntil}`.
+  Sent only when the token, the person or the app version changed, or the last send is older than 24 h. One send at a time, at most 3 per app session.
+  429/503 → `blockedUntil` = now + Retry-After (default 3600 s), kept across restarts. 401/422 → not repeated this session. `PUSH_NOT_READY` → silent, not again for a day.
+  Triggers: 3 s after sign-in/start, a token change, the app coming to the front (all pass the rules above). No longer on connection changes.
+  Sign-out: one `DELETE me/push-token` with the saved token, then the record is cleared.
+- **One retry helper** (`src/api/retry.ts`): retry only network/408/425/429/500/502/503/504/520/522/524; wait Retry-After, else 30 s × 2^(n−1) up to 15 min, ±20 % jitter; at most 5 attempts; 401 stops; waits use the wall clock (no burst after resume). `once()` keeps one identical request in flight; the API client uses it for reads.
+- **Server busy** (`serverBusy`): set by the API client on 429/5xx (with Retry-After), cleared by the next good answer. While set, polls, the outbox timer, the offline download, the connection probe and refreshes are skipped.
+- **Polling**: foreground only. `notices/count` 20 s, `chat/unread` 45 s, `/me` at most every 10 min on foreground, branding every 3 h. Back-online refreshes at most every 5 min.
+- **Outbox**: each item has `tries` and `nextAt` (new SQLite column `next_at`). A 429/5xx stops the queue until `nextAt`; after 8 tries the item is failed (Retry / Discard). The Idempotency-Key never changes.
+- **Connection probe**: while offline the re-check waits 15 s, 30 s, 60 s … up to 5 min.
+- **Messages**: 429/503 → "The system is busy. The app will try again soon." A firewall 403 keeps its message and is not retried.
+- Tests: `__tests__/push.test.ts` (spec cases 1–14), `__tests__/retry.test.ts`, outbox wait tests in `engine.test.ts`.

@@ -29,6 +29,7 @@ export class SqliteStore implements Store {
     const cols = await s.db.getAllAsync<{ name: string }>('PRAGMA table_info(outbox)');
     if (!cols.some((c) => c.name === 'files_json')) await s.db.execAsync('ALTER TABLE outbox ADD COLUMN files_json TEXT');
     if (!cols.some((c) => c.name === 'after_id')) await s.db.execAsync('ALTER TABLE outbox ADD COLUMN after_id TEXT');
+    if (!cols.some((c) => c.name === 'next_at')) await s.db.execAsync('ALTER TABLE outbox ADD COLUMN next_at INTEGER');
     return s;
   }
 
@@ -60,7 +61,7 @@ export class SqliteStore implements Store {
     return { id: r.id, key: r.key, userId: r.user_id, method: r.method, path: r.path,
       body: r.body_json == null ? undefined : JSON.parse(r.body_json), label: r.label,
       status: r.status, tries: r.tries, error: r.error ?? undefined, at: r.created_at,
-      files: r.files_json ? JSON.parse(r.files_json) : undefined, after: r.after_id ?? undefined };
+      files: r.files_json ? JSON.parse(r.files_json) : undefined, after: r.after_id ?? undefined, nextAt: r.next_at ?? undefined };
   }
   async outboxAll() {
     return (await this.db.getAllAsync<any>('SELECT * FROM outbox ORDER BY seq ASC')).map((r) => this.row(r));
@@ -74,7 +75,7 @@ export class SqliteStore implements Store {
     const cur = (await this.outboxAll()).find((o) => o.id === id);
     if (!cur) return;
     const n = { ...cur, ...patch };
-    await this.db.runAsync('UPDATE outbox SET status=?, tries=?, error=?, path=? WHERE id=?', n.status, n.tries, n.error ?? null, n.path, id);
+    await this.db.runAsync('UPDATE outbox SET status=?, tries=?, error=?, path=?, next_at=? WHERE id=?', n.status, n.tries, n.error ?? null, n.path, n.nextAt ?? null, id);
   }
   async outboxRemove(id: string) {
     await this.db.runAsync('DELETE FROM outbox WHERE id=?', id);

@@ -1,4 +1,4 @@
-import { Engine, MAX_TRIES } from '../src/data/engine';
+import { BUSY_MESSAGE, Engine, MAX_TRIES } from '../src/data/engine';
 import { MemoryStore } from '../src/data/store';
 import type { HttpResult, RequestFn, User } from '../src/data/types';
 
@@ -11,6 +11,7 @@ function setup(opts: { online?: boolean; user?: User | null } = {}) {
   let online = opts.online ?? true;
   let user: User | null = opts.user === undefined ? { id: 1, permissions: ['children.view'] } : opts.user;
   let n = 0;
+  let clock = 1_700_000_000_000;
   const calls: { method: string; path: string; key?: string }[] = [];
   const script: (HttpResult | 'network')[] = [];
   const request: RequestFn = async (method, path, _b, extra) => {
@@ -20,9 +21,9 @@ function setup(opts: { online?: boolean; user?: User | null } = {}) {
     return next;
   };
   const store = new MemoryStore();
-  const engine = new Engine({ store, request, getUser: () => user, getPartner: () => 'dar_al_ber', isOnline: () => online, uid: () => `id${++n}abcdefgh`, debounceMs: 1e9 });
+  const engine = new Engine({ store, request, getUser: () => user, getPartner: () => 'dar_al_ber', isOnline: () => online, uid: () => `id${++n}abcdefgh`, debounceMs: 1e9, now: () => clock });
   engines.push(engine);
-  return { engine, store, calls, script, setOnline: (v: boolean) => { online = v; }, setUser: (u: User | null) => { user = u; } };
+  return { engine, store, calls, script, setOnline: (v: boolean) => { online = v; }, setUser: (u: User | null) => { user = u; }, tick: (ms: number) => { clock += ms; } };
 }
 
 afterEach(() => { engines.forEach((e) => e.stop()); engines.length = 0; });
@@ -140,11 +141,35 @@ describe('sync rules', () => {
   it('5xx/429: counts a try and stops; fails after 8 tries', async () => {
     const t = setup();
     await queued(t, 2);
-    for (let i = 0; i < MAX_TRIES; i++) { t.script.push(bad(503, { message: 'down' })); await t.engine.sync(); }
+    for (let i = 0; i < MAX_TRIES; i++) { t.script.push(bad(503, { message: 'down' })); await t.engine.sync(); t.tick(86400e3); }
     const items = await t.store.outboxAll();
-    expect(items[0]).toMatchObject({ status: 'failed', tries: MAX_TRIES, error: 'down' });
+    expect(items[0]).toMatchObject({ status: 'failed', tries: MAX_TRIES, error: BUSY_MESSAGE });
     expect(items[1].status).toBe('waiting');
     expect(t.calls.every((c) => c.path === 'p1')).toBe(true);
+  });
+  it('429 with Retry-After: the item waits until then, the queue stops, the key stays the same', async () => {
+    const t = setup();
+    await queued(t, 2);
+    t.script.push({ ...bad(429, null), retryAfter: 120 });
+    expect(await t.engine.sync()).toBe(0);
+    const [first] = await t.store.outboxAll();
+    expect(first).toMatchObject({ status: 'waiting', tries: 1, nextAt: 1_700_000_000_000 + 120e3 });
+    expect(t.calls).toHaveLength(1);
+    expect(await t.engine.sync()).toBe(0);   // too early: nothing is sent
+    expect(t.calls).toHaveLength(1);
+    t.tick(121e3);
+    expect(await t.engine.sync()).toBe(2);
+    expect(t.calls[1].key).toBe(t.calls[0].key);   // the same Idempotency-Key
+  });
+  it('without Retry-After the wait grows: about 30 s, then about 60 s (±20 %)', async () => {
+    const t = setup();
+    await queued(t, 1);
+    t.script.push(bad(502, null)); await t.engine.sync();
+    const w1 = (await t.store.outboxAll())[0].nextAt! - 1_700_000_000_000;
+    expect(w1).toBeGreaterThanOrEqual(24e3); expect(w1).toBeLessThanOrEqual(36e3);
+    t.tick(40e3); t.script.push(bad(502, null)); await t.engine.sync();
+    const w2 = (await t.store.outboxAll())[0].nextAt! - (1_700_000_000_000 + 40e3);
+    expect(w2).toBeGreaterThanOrEqual(48e3); expect(w2).toBeLessThanOrEqual(72e3);
   });
   it('other 4xx: marks failed with the server message and continues', async () => {
     const t = setup();

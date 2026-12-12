@@ -5,6 +5,8 @@ export interface HttpResult {
   ok: boolean;
   json: any | null;
   text: string;
+  /** Retry-After from the server, in seconds (429/503). */
+  retryAfter?: number;
 }
 
 /** A file kept on the phone (private app storage) that is sent as one multipart field. */
@@ -36,6 +38,8 @@ export interface OutboxItem {
   label: string;
   status: OutboxStatus;
   tries: number;
+  /** Not sent again before this time (ms), after a busy answer (429/5xx). */
+  nextAt?: number;
   error?: string;
   at: number;
 }
@@ -77,4 +81,6 @@ export class ApiError extends Error {
   errors?: Record<string, string[]>;
   network?: boolean;
   offline?: boolean;
+  /** Seconds the server asked to wait (Retry-After). */
+  retryAfter?: number;
 }

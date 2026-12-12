@@ -1,4 +1,5 @@
 import type { Store } from './store';
+import { isRetryable, waitMs } from '../api/retry';
 import { ApiError, type FileRef, type HttpResult, type Json, type OutboxItem, type ReadResult, type RequestFn, type SyncState, type User } from './types';
 
 export interface EngineDeps {
@@ -19,6 +20,8 @@ export interface EngineDeps {
 }
 
 export const MAX_TRIES = 8;
+/** 429/503: the server is overloaded. Said calmly; the app tries again by itself. */
+export const BUSY_MESSAGE = 'The system is busy. The app will try again soon.';
 
 /** Server's own message for a failed answer (port of api.js message()). */
 export function messageOf(res: Pick<HttpResult, 'json' | 'status' | 'text'> | null): string {
@@ -27,7 +30,7 @@ export function messageOf(res: Pick<HttpResult, 'json' | 'status' | 'text'> | nu
     const f = Object.keys(j.errors)[0];
     if (f && j.errors[f]?.[0]) return j.errors[f][0];
   }
-  if (!j && res?.status === 429) return 'The website\'s protection (Cloudflare or the host) stopped this request because there were too many. Wait a minute and try again.';
+  if (res?.status === 429 || res?.status === 503) return BUSY_MESSAGE;
   if (!j && res?.status === 403 && /cloudflare|firewall|blocked/i.test(res.text || '')) return 'The website\'s protection (Cloudflare or the host) blocked this request.';
   return j?.message || 'Something went wrong.';
 }
@@ -37,6 +40,7 @@ export function failOf(res: HttpResult): ApiError {
   e.status = res.status;
   e.code = res.json?.code;
   e.errors = res.json?.errors;
+  e.retryAfter = res.retryAfter;
   return e;
 }
 
@@ -225,6 +229,8 @@ export class Engine {
       while (!stop) {
         const item = (await this.d.store.outboxAll()).find((o) => o.userId === u.id && o.status === 'waiting');
         if (!item) break;
+        // the server asked to wait (429/5xx): nothing more is sent before then; the order is kept
+        if ((item.nextAt ?? 0) > this.now()) { stop = true; this.scheduleAt(item.nextAt! - this.now()); break; }
         // an item that needs the id of an earlier new record (an orphan, then its photo)
         let path = item.path;
         if (item.after) {
@@ -256,9 +262,11 @@ export class Engine {
         }
         if (res.status === 401) { await this.setMeta({ expired: true }); stop = true; break; }   // keep everything
         if (res.status === 409 && res.json?.code === 'REQUEST_IN_PROGRESS') { stop = true; break; }
-        if (res.status >= 500 || res.status === 429) {
+        if (isRetryable(res.status)) {
+          // busy or broken for a moment: wait (Retry-After, else 30 s, 60 s, ... with jitter) and stop the queue; after 8 tries it fails (Retry / Discard)
           const tries = item.tries + 1;
-          await this.d.store.outboxUpdate(item.id, tries >= this.maxTries ? { tries, status: 'failed', error: messageOf(res) } : { tries });
+          if (tries >= this.maxTries) await this.d.store.outboxUpdate(item.id, { tries, status: 'failed', error: messageOf(res), nextAt: undefined });
+          else { const ms = waitMs(tries, res.retryAfter); await this.d.store.outboxUpdate(item.id, { tries, nextAt: this.now() + ms }); this.scheduleAt(ms); }
           stop = true; break;
         }
         await this.d.store.outboxUpdate(item.id, { status: 'failed', error: messageOf(res) });   // other 4xx: continue with the next
@@ -272,10 +280,10 @@ export class Engine {
     if (!stop && (await this.counts()).waiting > 0) this.schedule();
     return done;
   }
-  schedule() {
+  schedule() { this.scheduleAt(this.d.debounceMs ?? 1500); }
+  private scheduleAt(ms: number) {
     if (this.timer) clearTimeout(this.timer);
-    const ms = this.d.debounceMs ?? 1500;
-    this.timer = setTimeout(() => { void this.sync(); }, ms);
+    this.timer = setTimeout(() => { this.timer = null; void this.sync(); }, Math.max(0, ms));
   }
   private async drop(files: FileRef[]) { try { await this.d.dropFiles?.(files); } catch { /* a leftover file is harmless */ } }
   /** Changes the saved lists/profiles that start with `prefix`, so a queued change shows at once. */
@@ -290,7 +298,7 @@ export class Engine {
     await this.emit();
   }
   async retry(id: string) {
-    await this.d.store.outboxUpdate(id, { status: 'waiting', tries: 0, error: undefined });
+    await this.d.store.outboxUpdate(id, { status: 'waiting', tries: 0, error: undefined, nextAt: undefined });
     await this.emit();
     void this.sync();
   }

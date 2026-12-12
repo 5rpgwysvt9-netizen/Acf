@@ -10,15 +10,15 @@ const engines: Engine[] = [];
 afterEach(() => { engines.forEach((e) => e.stop()); engines.length = 0; });
 
 function setup(online = false) {
-  let on = online; let n = 0;
+  let on = online; let n = 0; let clock = 1_700_000_000_000;
   const calls: { method: string; path: string; key?: string; files?: FileRef[] }[] = [];
   const script: HttpResult[] = [];
   const dropped: FileRef[][] = [];
   const request: RequestFn = async (method, path, _b, extra) => { calls.push({ method, path, key: extra?.key, files: extra?.files }); return script.shift() ?? ok(); };
   const store = new MemoryStore();
-  const engine = new Engine({ store, request, getUser: () => ({ id: 1, permissions: [] }), getPartner: () => 'dar_al_ber', isOnline: () => on, uid: () => `id${++n}abcdefgh`, debounceMs: 1e9, dropFiles: async (f) => { dropped.push(f); } });
+  const engine = new Engine({ store, request, getUser: () => ({ id: 1, permissions: [] }), getPartner: () => 'dar_al_ber', isOnline: () => on, uid: () => `id${++n}abcdefgh`, debounceMs: 1e9, now: () => clock, dropFiles: async (f) => { dropped.push(f); } });
   engines.push(engine);
-  return { engine, store, calls, script, dropped, setOnline: (v: boolean) => { on = v; } };
+  return { engine, store, calls, script, dropped, setOnline: (v: boolean) => { on = v; }, tick: (ms: number) => { clock += ms; } };
 }
 
 describe('orphan then photo, queued offline', () => {
@@ -44,6 +44,9 @@ describe('orphan then photo, queued offline', () => {
     t.script.push(ok({ id: 5 }), { status: 503, ok: false, json: null, text: '' });
     await t.engine.sync();                                  // orphan sent, photo hit a server error
     expect((await t.engine.counts()).total).toBe(1);
+    await t.engine.sync();                                  // too soon: the server asked the app to wait
+    expect(t.calls).toHaveLength(2);
+    t.tick(60e3);
     t.script.push(ok({}));
     await t.engine.sync();
     expect(t.calls.map((c) => c.path)).toEqual(['children', 'children/5/photos', 'children/5/photos']);

@@ -9,6 +9,7 @@ import { applyBrand, cleanBrand, getBrand, pickLang } from '../ui/brand';
 import { asDesign, setDesign } from '../ui/design';
 import { clearSavedAvatars } from '../ui/TopAvatar';
 import { unregisterPush } from '../features/notifications/push';
+import { serverBusy } from '../api/retry';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState } from 'react-native';
 import { createRequest } from '../api/client';
@@ -123,18 +124,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const engine = new Engine({ dropFiles: async (files) => { for (const f of files) await FileSystem.deleteAsync(f.uri, { idempotent: true }); }, store, request, getUser: () => session.user, getPartner: () => session.partner || DEFAULT_PARTNER, isOnline: () => net.online, uid });
       ref.current = { store, session, engine, net };
       off.push(engine.onChange(setSync));
-      off.push(net.onChange((v) => { setOnline(v); void engine.emit(); if (v) { void engine.sync(); void refreshMeInternal(); void refreshPartnersInternal(); void refreshBrandInternal(); } }));
+      // back online: send waiting changes; the profile, partners and branding only if not refreshed lately (a flapping connection must not repeat them)
+      let backAt = 0;
+      off.push(net.onChange((v) => { setOnline(v); void engine.emit(); if (v) { void engine.sync(); if (Date.now() - backAt > 5 * 60e3 && !serverBusy.blocked()) { backAt = Date.now(); void refreshMeInternal(); void refreshPartnersInternal(); void refreshBrandInternal(); } } }));
       off.push(onLangChange(() => bump()));
       const app = AppState.addEventListener('change', (st) => { if (st === 'active') void engine.sync(); });
       off.push(() => app.remove());
-      const timer = setInterval(() => { void engine.state().then((s) => { if (s.waiting > 0) void engine.sync(); }); }, 30000);
+      const timer = setInterval(() => { if (AppState.currentState === 'active' && !serverBusy.blocked()) void engine.state().then((s) => { if (s.waiting > 0) void engine.sync(); }); }, 30000);
       off.push(() => clearInterval(timer));
       const cached = await store.metaGet<Partner[]>('partners');
       if (cached) setPartners(cached);
       setLastDownload((await store.metaGet<number>('lastDownload')) ?? null);
       // Unread chat every 45 s and notices every 20 s, only while the app is open and the server is reachable (as the PWA does).
       const poll = (path: string, set: (n: number) => void, pick: (d: any) => number, perm?: string[]) => async () => {
-        if (AppState.currentState !== 'active' || !net.online || !session.user) return;
+        if (AppState.currentState !== 'active' || !net.online || !session.user || serverBusy.blocked()) return;   // foreground only; skipped while the server said "busy"
         if (perm && !perm.some((x) => session.can(x))) return;
         try { set(pick((await engine.get(path, { cache: false })).data) || 0); } catch { /* keep the last number */ }
       };
@@ -149,9 +152,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setTimeout(() => { void pollUnread(); void pollNotices(); void refreshPartnersInternal(); void refreshBrandInternal(); void refreshMeInternal(); }, 800);
       // the profile (name, picture, preferences) follows changes made on the website or another phone
       let meAt = Date.now();
-      const fgMe = AppState.addEventListener('change', (st) => { if (st === 'active' && Date.now() - meAt > 60e3) { meAt = Date.now(); void refreshMeInternal(); } });
+      const fgMe = AppState.addEventListener('change', (st) => { if (st === 'active' && Date.now() - meAt > 10 * 60e3 && !serverBusy.blocked()) { meAt = Date.now(); void refreshMeInternal(); } });
       off.push(() => fgMe.remove());
-      const fgBrand = AppState.addEventListener('change', (st) => { if (st === 'active' && Date.now() - brandAt > 10 * 60e3) void refreshBrandInternal(); });
+      const fgBrand = AppState.addEventListener('change', (st) => { if (st === 'active' && Date.now() - brandAt > 3 * 3600e3 && !serverBusy.blocked()) void refreshBrandInternal(); });
       off.push(() => fgBrand.remove());
       net.start();
       off.push(() => net.stop());
@@ -159,7 +162,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       // if the last full download is more than 12 hours old. Quiet, gentle (the same run as the Settings button), never twice at once.
       let preparing = false;
       const prepare = async () => {
-        if (preparing || AppState.currentState !== 'active' || !net.online || !session.user) return;
+        if (preparing || AppState.currentState !== 'active' || !net.online || !session.user || serverBusy.blocked()) return;
         const last = (await store.metaGet<number>('lastDownload')) ?? 0;
         if (Date.now() - last < 12 * 3600e3) return;
         preparing = true;
@@ -273,7 +276,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         prepareSoon?.();   // a new person's phone gets ready for offline work right away
       },
       async signOut() {
-        if (net.online && session.token) { await unregisterPush(engine); }
+        if (session.token) { await unregisterPush(engine, { get: (k) => store.metaGet(`pref:${k}`), set: (k, v) => store.metaSet(`pref:${k}`, v) }); }   // one DELETE, then the saved record is cleared
         if (net.online && session.token) { try { await request('POST', 'logout', undefined, { timeout: 4000 }); } catch { /* sign out locally anyway */ } }
         await engine.wipeAll();
         clearSaved(); clearTmp(); await clearSavedList(store);   // reports, ZIPs and backups saved on this phone go with the sign-out
