@@ -1,4 +1,5 @@
-import { filterChildren, payOf, type ChildRow } from '../src/features/orphans/form';
+import { filterChildren, type ChildRow } from '../src/features/orphans/form';
+import { applyFilters, removeFilter, toggleValue, type FilterDef } from '../src/ui/filters';
 import { cleanOrphanNumber, cleanTeacherNumber } from '../src/features/orphans/number';
 import { applyBrand, cleanBrand } from '../src/ui/brand';
 import { SORTS, sortRows } from '../src/ui/sorting';
@@ -54,26 +55,32 @@ describe('sort menu', () => {
     const names = [{ id: 1, a: 'إبراهيم' }, { id: 2, a: 'آدم' }, { id: 3, a: 'أحمد' }];
     expect(sortRows(names, 'name_az', (r) => ({ name_ar: r.a })).map((r) => r.id)).toEqual([1, 3, 2]);
   });
-  it('payment: bank first or cash first, orphans without a choice last; the filter keeps one kind and combines with status and search', () => {
+  it('filters as on the website: pick values, any of them matches, an empty filter keeps everyone, remove turns it off', () => {
     const rows: ChildRow[] = [
       { id: 1, ref: 'ACF-1', name_en: 'Aisha Demo', pay_type: 'cash', status: 'active' },
-      { id: 2, ref: 'ACF-2', name_en: 'Bilal Demo', pay_type: 'bank', status: 'active' },
+      { id: 2, ref: 'ACF-2', name_en: 'Bilal Demo', pay_type: 'bank', bank_verified: true, status: 'active' },
       { id: 3, ref: 'ACF-3', name_en: 'Carim Demo', pay_type: '', status: 'pending' },
-      { id: 4, ref: 'ACF-4', name_en: 'Dalia Demo', pay_type: 'bank', status: 'pending' },
+      { id: 4, ref: 'ACF-4', name_en: 'Dalia Demo', pay_type: 'bank', bank_verified: false, status: 'pending' },
     ];
-    const ids = (k: 'pay_bank' | 'pay_cash') => sortRows(rows, k, (r) => ({ pay: r.pay_type })).map((r) => r.id);
-    expect(ids('pay_bank')).toEqual([2, 4, 1, 3]);
-    expect(ids('pay_cash')).toEqual([1, 2, 4, 3]);
-    expect(SORTS.orphans).toEqual(expect.arrayContaining(['pay_bank', 'pay_cash']));
-    expect(rows.map(payOf)).toEqual(['cash', 'bank', 'none', 'bank']);
-    const f = (q: string, tab: string, pay: 'all' | 'bank' | 'cash' | 'none') => filterChildren(rows, q, tab, 'ref', 'en', pay).map((r) => r.id);
-    expect(f('', 'all', 'all')).toEqual([1, 2, 3, 4]);
-    expect(f('', 'all', 'bank')).toEqual([2, 4]);
-    expect(f('', 'all', 'cash')).toEqual([1]);
-    expect(f('', 'all', 'none')).toEqual([3]);
-    expect(f('', 'pending', 'bank')).toEqual([4]);
-    expect(f('bilal', 'all', 'bank')).toEqual([2]);
-    expect(f('bilal', 'all', 'cash')).toEqual([]);
+    const defs: FilterDef<ChildRow>[] = [
+      { id: 'status', label: 'Status', icon: 'pulse', get: (c) => c.status || 'active', options: [] },
+      { id: 'pay', label: 'Payment', icon: 'wallet', get: (c) => c.pay_type || '', options: [] },
+      { id: 'ver', label: 'Bank account', group: 'Payment', icon: 'shield', get: (c) => (c.pay_type === 'bank' ? (c.bank_verified ? 'y' : 'n') : ''), options: [] },
+    ];
+    const ids = (st: Record<string, string[]>) => applyFilters(rows, defs, st).map((r) => r.id);
+    expect(ids({})).toEqual([1, 2, 3, 4]);
+    expect(ids({ pay: ['bank'] })).toEqual([2, 4]);
+    expect(ids({ pay: ['cash'] })).toEqual([1]);
+    expect(ids({ pay: ['bank', 'cash'] })).toEqual([1, 2, 4]);
+    expect(ids({ pay: [] })).toEqual([1, 2, 3, 4]);                        // "any"
+    expect(ids({ pay: ['bank'], status: ['pending'] })).toEqual([4]);      // filters combine
+    expect(ids({ ver: ['n'] })).toEqual([4]);
+    expect(ids({ ver: ['y'] })).toEqual([2]);
+    let st = toggleValue({}, 'pay', 'bank'); expect(st).toEqual({ pay: ['bank'] });
+    st = toggleValue(st, 'pay', 'cash'); expect(st.pay).toEqual(['bank', 'cash']);
+    st = toggleValue(st, 'pay', 'bank'); expect(st.pay).toEqual(['cash']);
+    expect(removeFilter(st, 'pay')).toEqual({});
+    expect(filterChildren(rows, 'bilal', 'all', 'ref', 'en').map((r) => r.id)).toEqual([2]);   // search still works with them
   });
   it('each list offers only what it can answer', () => {
     expect(SORTS.teachers).not.toContain('age_young');

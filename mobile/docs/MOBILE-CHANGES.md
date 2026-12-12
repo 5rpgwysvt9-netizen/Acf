@@ -365,7 +365,10 @@ Built from the live website's own pages. The local demo server is older and does
 - Tests: `__tests__/acf.test.tsx` (16: helpers, panel, button), chat arrow, notifications, menu. Full suite 410 passed. Not checked on a real phone: drag feel, tuck animation, pulse timing.
 
 
-## 17. Orphans: Bank or Cash
-- The orphan list's "Sort and filter" sheet has a **Payment** group (All / Bank / Cash / Not chosen yet, each with its count) that filters the list together with the status tabs and the search, and two new sorts, **Payment: bank first** and **Payment: cash first** (orphans with no choice last). The Payment choice is kept on the phone.
-- Each orphan row shows "Bank" or "Cash" next to its status. The sort button shows its dot when a payment filter is on.
-- Uses the `pay_type` the server already sends with each orphan. Works offline. Tests: `server-changes` and `screens` (412 passed in all). Not checked on a real phone.
+## 17. Orphans list in the website's design (filters, Bank or Cash)
+- Copied from the website's data table (`data-table.js`, `people.js`): the search bar has a **filter-plus** button that opens **Filter by** (the count, **Actions**: Orphans without a number, Dar Al Ber reports, Orphan accounts, then the fields **Status**, **Payment**, **Payment > Bank account** with a small search).
+- A field opens a picker with its values as toggles (green line and tick; several can be on); the list changes as you tap. Each field in use shows as a chip **[icon Field | is | value | ⋮]**; ⋮ = Change the value / Remove this filter; **Clear** removes them all. Works offline (runs over the saved list).
+- **Sort by** is now one white pill (label left, choice right) that drops a menu of the sorts, the current one ticked. The old Show tabs and the two payment sorts are gone: Payment is a filter, as on the website.
+- Rows: round grey avatar with the letter, name, `age · number · guardian`, and the status badge with a coloured dot (green Active, amber Pending, grey Ended). No arrow.
+- New shared pieces: `src/ui/filters.ts` (logic), `src/ui/FilterUI.tsx` (pill, chips, sheets), `filterplus` / `dotsv` icons; other lists can adopt them later. Arabic strings from the website.
+- Tests: `server-changes` (filter logic) and `screens` (sort menu, sheet, chip, remove, Clear); 412 passed. Not checked on a real phone.

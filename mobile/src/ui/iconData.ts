@@ -1,5 +1,7 @@
 /** 24x24 line icons (stroke 2, round caps), copied from the PWA sprite. Inner SVG markup. */
 export const ICONS: Record<string, string> = {
+  "filterplus": "<path d=\"M3 6h18\"/><path d=\"M6 12h8\"/><path d=\"M10 18h4\"/><path d=\"M18 13v8\"/><path d=\"M14 17h8\"/>",
+  "dotsv": "<circle cx=\"12\" cy=\"5\" r=\"1.3\"/><circle cx=\"12\" cy=\"12\" r=\"1.3\"/><circle cx=\"12\" cy=\"19\" r=\"1.3\"/>",
   "info": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" y1=\"16\" x2=\"12\" y2=\"12\"/><line x1=\"12\" y1=\"8\" x2=\"12.01\" y2=\"8\"/>",
   "alert": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"12\"/><line x1=\"12\" y1=\"16\" x2=\"12.01\" y2=\"16\"/>",
   "reply": "<polyline points=\"9 17 4 12 9 7\"/><path d=\"M20 18v-2a4 4 0 0 0-4-4H4\"/>",

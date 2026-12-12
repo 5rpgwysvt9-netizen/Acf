@@ -1,14 +1,14 @@
 import { normalize } from '../features/orphans/form';
 
 /** The sort choices of the website's "Sort by" menu (UPDATE-134) and the text of each. */
-export type SortKey = 'default' | 'newest' | 'oldest' | 'name_az' | 'name_za' | 'age_young' | 'age_old' | 'number' | 'status' | 'sponsor' | 'updated' | 'pay_bank' | 'pay_cash';
+export type SortKey = 'default' | 'newest' | 'oldest' | 'name_az' | 'name_za' | 'age_young' | 'age_old' | 'number' | 'status' | 'sponsor' | 'updated';
 export const SORT_TEXT: Record<SortKey, string> = {
   default: 'sort_default', newest: 'sort_newest', oldest: 'sort_oldest', name_az: 'sort_name_az', name_za: 'sort_name_za', age_young: 'sort_age_young', age_old: 'sort_age_old',
-  number: 'sort_number', status: 'sort_status', sponsor: 'sort_sponsor', updated: 'sort_updated', pay_bank: 'sort_pay_bank', pay_cash: 'sort_pay_cash',
+  number: 'sort_number', status: 'sort_status', sponsor: 'sort_sponsor', updated: 'sort_updated',
 };
 /** Which choices each list can answer. */
 export const SORTS: Record<'orphans' | 'teachers' | 'applications' | 'families' | 'files' | 'updates', SortKey[]> = {
-  orphans: ['newest', 'oldest', 'name_az', 'name_za', 'age_young', 'age_old', 'number', 'status', 'sponsor', 'updated', 'pay_bank', 'pay_cash'],
+  orphans: ['newest', 'oldest', 'name_az', 'name_za', 'age_young', 'age_old', 'number', 'status', 'sponsor', 'updated'],
   teachers: ['newest', 'oldest', 'name_az', 'name_za', 'number', 'status', 'sponsor'],
   applications: ['newest', 'oldest', 'name_az', 'name_za', 'age_young', 'age_old', 'status', 'updated'],
   families: ['newest', 'oldest', 'name_az', 'name_za', 'age_young', 'age_old', 'number', 'status'],
@@ -17,7 +17,7 @@ export const SORTS: Record<'orphans' | 'teachers' | 'applications' | 'families' 
 };
 
 /** What a list tells the sorter about each row. Anything it cannot answer is left out. */
-export interface SortFields { id?: number | null; name_en?: string | null; name_ar?: string | null; age?: number | null; birth?: string | null; number?: string | number | null; status?: string | null; sponsor?: string | null; updated?: string | null; pay?: string | null }
+export interface SortFields { id?: number | null; name_en?: string | null; name_ar?: string | null; age?: number | null; birth?: string | null; number?: string | number | null; status?: string | null; sponsor?: string | null; updated?: string | null }
 
 const empty = (v: unknown) => v === null || v === undefined || v === '' || (typeof v === 'number' && Number.isNaN(v));
 
@@ -46,7 +46,6 @@ export function sortRows<T>(rows: T[], key: SortKey, get: (r: T) => SortFields, 
     name_az: [nameKey, 1], name_za: [nameKey, -1],
     age_young: [age, 1], age_old: [age, -1],
     number: [(f) => num(f.number), 1], status: [(f) => stat(f.status), 1], sponsor: [(f) => { const s = text(f.sponsor); return s || null; }, 1], updated: [(f) => time(f.updated), -1],
-    pay_bank: [(f) => (f.pay === 'bank' ? 0 : f.pay === 'cash' ? 1 : null), 1], pay_cash: [(f) => (f.pay === 'cash' ? 0 : f.pay === 'bank' ? 1 : null), 1],
   };
   const [val, dir] = pick[key];
   return list.sort((x, y) => cmp(val(x.f), val(y.f), dir) || x.i - y.i).map((x) => x.r);

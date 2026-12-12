@@ -95,7 +95,7 @@ export function Pager({ page, pages, size, total, sizes = [10, 25, 50], onPage, 
   );
 }
 
-export function SearchBar({ value, onChange, placeholder, onSort, active }: { value: string; onChange: (v: string) => void; placeholder: string; onSort?: () => void; active?: boolean }) {
+export function SearchBar({ value, onChange, placeholder, onSort, active, icon = 'sliders', label }: { value: string; onChange: (v: string) => void; placeholder: string; onSort?: () => void; active?: boolean; icon?: string; label?: string }) {
   return (
     <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
       <Input className="flex-1 h-12 rounded-full bg-fill border-2 border-transparent data-[focus=true]:border-accent data-[focus=true]:bg-card data-[hover=true]:border-transparent">
@@ -104,8 +104,8 @@ export function SearchBar({ value, onChange, placeholder, onSort, active }: { va
           autoCorrect={false} autoCapitalize="none" style={{ fontSize: 16, color: color.ink, paddingHorizontal: 10, textAlign: isRTL() ? 'right' : 'left' }} />
       </Input>
       {onSort ? (
-        <Pressable testID="sortBtn" accessibilityRole="button" accessibilityLabel={t('sort_btn')} onPress={onSort} className="w-12 h-12 rounded-full bg-fill items-center justify-center active:opacity-70">
-          <Icon name="sliders" size={20} />
+        <Pressable testID="sortBtn" accessibilityRole="button" accessibilityLabel={label ?? t('sort_btn')} onPress={onSort} className="w-12 h-12 rounded-full bg-fill items-center justify-center active:opacity-70">
+          <Icon name={icon} size={20} />
           {active ? <View style={s.sdot} /> : null}
         </Pressable>
       ) : null}
@@ -214,10 +214,10 @@ export function StaleNote({ stale }: { stale: boolean }) {
 }
 
 /** A private picture (orphan photo, application photo): fetched with the token, kept out of the disk cache and the gallery. */
-export function PrivateImage({ path, style, fallback }: { path: string | null | undefined; style?: StyleProp<ViewStyle>; fallback?: string }) {
+export function PrivateImage({ path, style, fallback, fallbackBg }: { path: string | null | undefined; style?: StyleProp<ViewStyle>; fallback?: string; fallbackBg?: string }) {
   const app = useApp();
   const [failed, setFailed] = useState(false);
-  if (!path || failed || !app.online) return <View style={[style, [s.imgFallback, { backgroundColor: color.lime }]]}>{fallback ? <Text style={{ color: color.onAccent, fontWeight: '700' }}>{fallback}</Text> : null}</View>;
+  if (!path || failed || !app.online) return <View style={[style, [s.imgFallback, { backgroundColor: fallbackBg ?? color.lime }]]}>{fallback ? <Text style={{ color: fallbackBg ? color.ink : color.onAccent, fontWeight: '700' }}>{fallback}</Text> : null}</View>;
   return <Image source={app.privateSource(path)} style={style as any} contentFit="cover" cachePolicy="none" onError={() => setFailed(true)} accessibilityIgnoresInvertColors />;
 }
 

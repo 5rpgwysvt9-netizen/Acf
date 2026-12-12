@@ -113,19 +113,37 @@ describe('screens draw and work', () => {
     await fireEvent.press(screen.getByTestId('orphan-1'));
     expect(nav.push).toHaveBeenCalledWith({ name: 'person', id: 1 });
   });
-  it('orphans list: the sheet filters by Bank or Cash, sorts payment first, and each row says which', async () => {
+  it('orphans list as the website: Sort by pill with a menu, Filter by sheet, a chip for Payment is Bank, Clear', async () => {
     setup();
     await wrap(<PeopleScreen />);
     await screen.findByText('Amina Hassan');
-    expect(screen.getByTestId('pay-1').props.children).toBe('Bank');
-    expect(screen.getByTestId('pay-2').props.children).toBe('Cash');
+    expect(screen.getAllByTestId('statusPill')).toHaveLength(2);
+    // sort menu
+    await fireEvent.press(screen.getByTestId('sortRow'));
+    await fireEvent.press(screen.getByTestId('sort-name_za'));
+    expect(screen.getByText('Name Z-A')).toBeTruthy();
+    // filter: Payment is Bank
     await fireEvent.press(screen.getByTestId('sortBtn'));
-    await fireEvent.press(screen.getByTestId('pay-cash'));
-    expect(screen.queryByText('Amina Hassan')).toBeNull();
+    expect(screen.getAllByText('Filter by').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('filterCount').props.children).toBe('2 orphans');
+    await fireEvent.press(screen.getByTestId('filterField-pay'));
+    await fireEvent.press(screen.getByTestId('opt-pay-bank'));
+    expect(screen.getByTestId('chip-pay')).toBeTruthy();
+    expect(screen.queryByText('Yusuf Ali')).toBeNull();      // cash: hidden
+    expect(screen.getByText('Amina Hassan')).toBeTruthy();   // bank: shown
+    await fireEvent.press(screen.getByTestId('opt-pay-cash'));   // bank or cash: both again
     expect(screen.getByText('Yusuf Ali')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('pay-all'));
-    await fireEvent.press(screen.getByTestId('sort-pay_cash'));
-    expect(screen.getByText('Payment: cash first')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('pickDone'));
+    // remove from the chip's menu, then Clear
+    await fireEvent.press(screen.getByTestId('chipMore-pay'));
+    await fireEvent.press(screen.getByTestId('chipRemove'));
+    expect(screen.queryByTestId('chip-pay')).toBeNull();
+    await fireEvent.press(screen.getByTestId('sortBtn'));
+    await fireEvent.press(screen.getByTestId('filterField-status'));
+    await fireEvent.press(screen.getByTestId('opt-status-pending'));
+    await fireEvent.press(screen.getByTestId('pickDone'));
+    expect(screen.queryByText('Amina Hassan')).toBeNull();
+    await fireEvent.press(screen.getByTestId('chipsClear'));
     expect(screen.getByText('Amina Hassan')).toBeTruthy();
   });
   it('orphans list opens offline from the saved copy, and says so', async () => {

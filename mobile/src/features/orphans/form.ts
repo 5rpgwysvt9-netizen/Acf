@@ -102,18 +102,14 @@ export function normalize(x: unknown): string {
     .replace(/\s+/g, ' ').trim();
 }
 
-export interface ChildRow { id: number; ref: string | null; external_no?: string | null; name_en?: string | null; name_ar?: string | null; guardian?: string | null; account?: string | null; status?: string; sponsor?: string | null; updated_at?: string | null; age?: number | null; birth_date?: string | null; photo?: number | string | null; pay_type?: string | null; _pending?: boolean; is_sample?: boolean }
+export interface ChildRow { id: number; ref: string | null; external_no?: string | null; name_en?: string | null; name_ar?: string | null; guardian?: string | null; account?: string | null; status?: string; sponsor?: string | null; updated_at?: string | null; age?: number | null; birth_date?: string | null; photo?: number | string | null; pay_type?: string | null; bank_verified?: boolean | null; _pending?: boolean; is_sample?: boolean }
 export type SortKey = 'ref' | 'name' | 'new' | 'no';
 
 /** Search every word in any order, filter by status, sort. Runs on the phone over the full saved list, so it works offline. */
-export type PayFilter = 'all' | 'bank' | 'cash' | 'none';
-/** The payment way of an orphan: bank, cash, or none while it has not been chosen. */
-export const payOf = (c: ChildRow): 'bank' | 'cash' | 'none' => (c.pay_type === 'bank' ? 'bank' : c.pay_type === 'cash' ? 'cash' : 'none');
-export function filterChildren(rows: ChildRow[], q: string, tab: string, sort: SortKey, lang: string, pay: PayFilter = 'all'): ChildRow[] {
+export function filterChildren(rows: ChildRow[], q: string, tab: string, sort: SortKey, lang: string): ChildRow[] {
   const words = normalize(q).split(' ').filter(Boolean).map((w) => w.replace(/^acf-?(?=\d)/, ''));   // ACF-150264 and 150264 find the same orphan
   const list = rows.filter((c) => {
     if (tab !== 'all' && (c.status || 'active') !== tab) return false;
-    if (pay !== 'all' && payOf(c) !== pay) return false;
     if (!words.length) return true;
     const hay = normalize(`${c.name_en || ''} ${c.name_ar || ''} ${c.ref ?? ''} ${c.external_no || ''} ${c.guardian || ''} ${c.account || ''}`);
     return words.every((w) => hay.includes(w));
