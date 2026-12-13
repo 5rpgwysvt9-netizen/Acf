@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.insania.attendance.ui.theme.AccentGold
 import com.insania.attendance.ui.theme.AccentRed
 import com.insania.attendance.ui.theme.AccentRedContainer
+import com.insania.attendance.ui.theme.HeroBottom
 import com.insania.attendance.ui.theme.AccentSuccess
 import com.insania.attendance.ui.theme.BrandPrimary
 
@@ -158,7 +159,7 @@ fun KitFilter(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modif
     val fg = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         shape = RoundedCornerShape(50),
-        color = if (selected) Color(0xFF111111) else MaterialTheme.colorScheme.surfaceVariant,
+        color = if (selected) HeroBottom else MaterialTheme.colorScheme.surfaceVariant,
         modifier = modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClick),
     ) {
         Row(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

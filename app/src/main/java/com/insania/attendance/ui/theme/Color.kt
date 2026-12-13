@@ -60,9 +60,9 @@ val Success = AccentSuccess
 val Error = AccentRed
 val Warning = AccentGold
 
-/** Insania's dark hero (160deg ink to black) used for pill bars and the Going Out tile. */
-val HeroTop = Color(0xFF1C1C1E)
-val HeroBottom = Color(0xFF000000)
+/** Insania's dark hero (logo blue to deep navy) used for pill bars and the Going Out tile. */
+val HeroTop = Color(0xFF0B3C91)
+val HeroBottom = Color(0xFF061B45)
 val BrandGradientStart = Color(0xFF7FD9A8)
 val BrandGradientEnd = Color(0xFF0F7A3D)
 
