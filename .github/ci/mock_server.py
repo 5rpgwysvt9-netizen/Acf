@@ -1,9 +1,10 @@
 """Fake Insania API for CI screenshots only. Fictional people and data."""
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 TODAY = date.today()
+def now_iso(): return datetime.now(timezone(timedelta(hours=8))).replace(microsecond=0).isoformat()
 USER = {"id": 9, "name": "Demo Staff", "email": "staff@example.test", "username": "demo", "role": "staff",
         "department": "Office", "active": True, "must_change_password": False,
         "permissions": ["attendance.clock", "attendance.kiosk"]}
@@ -42,7 +43,7 @@ ROSTER = {"employees": [
      "card": None, "face": False, "shift_start": "08:00", "shift_end": "17:00", "grace_minutes": 5, "work_days": [1, 2, 3, 4, 5], "reference_photo": None},
     {"id": 3, "employee_no": "S-003", "name_en": "Layla Demo", "name_ar": "ليلى", "department": "HR", "position": "Coordinator",
      "card": "D0000003", "face": True, "shift_start": "08:00", "shift_end": "17:00", "grace_minutes": 0, "work_days": [1, 2, 3, 4, 5], "reference_photo": "p1"},
-], "server_time": TODAY.isoformat() + "T09:00:00+08:00", "timezone": "Asia/Manila",
+], "server_time": None, "timezone": "Asia/Manila",
    "settings": {"cutoff_time": "08:30", "notify_hr": True, "closed_today": False},
    "today": {"date": TODAY.isoformat(), "holiday": None, "holiday_ar": None, "clocked": []}}
 
@@ -69,8 +70,8 @@ class H(BaseHTTPRequestHandler):
         if path.endswith("attendance/requests") and self.command == "GET":
             return self._send({"requests": [{"id": 1, "date": (TODAY - timedelta(days=2)).isoformat(), "clock_in": "08:05", "clock_out": "17:10", "note": "Forgot to clock in", "status": "pending"},
                                             {"id": 2, "date": (TODAY - timedelta(days=6)).isoformat(), "clock_in": "08:00", "clock_out": None, "note": None, "status": "approved"}]})
-        if path.endswith("kiosk/roster"): return self._send(ROSTER)
-        if path.endswith("kiosk/heartbeat"): return self._send({"server_time": TODAY.isoformat() + "T09:00:00+08:00", "settings": ROSTER["settings"]})
+        if path.endswith("kiosk/roster"): return self._send({**ROSTER, "server_time": now_iso()})
+        if path.endswith("kiosk/heartbeat"): return self._send({"server_time": now_iso(), "settings": ROSTER["settings"]})
         return self._send({"message": "ok"}, 201)
 
     do_GET = do_POST = do_PUT = do_DELETE = _handle
