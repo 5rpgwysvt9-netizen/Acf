@@ -20,9 +20,8 @@ class AuthViewModel @Inject constructor(private val auth: AuthRepo, private val 
     val ui: StateFlow<AuthUi> = _ui.asStateFlow()
     val server: String get() = config.baseUrl()
 
-    fun signIn(serverText: String, login: String, password: String, remember: Boolean) {
+    fun signIn(login: String, password: String, remember: Boolean) {
         if (_ui.value.busy) return
-        config.save(serverText)
         viewModelScope.launch {
             _ui.value = AuthUi(busy = true)
             _ui.value = when (val r = auth.login(login, password, remember)) {

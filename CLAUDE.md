@@ -7,7 +7,7 @@ Native Android app for **Insania office attendance**: a **door tablet (kiosk)** 
 - History: this repo used to hold the Muedu school **gate** attendance app (RFID + face, admin sign-in, offline). That app was removed from the tree on purpose - it moves to its own repository. It is still in git history before the "Replace Muedu gate app with Insania office attendance" commit.
 
 ## Server
-Default `https://alinsania.com/server/api/` (`BuildConfig.DEFAULT_SERVER`), changeable on the sign-in screen and in door-tablet settings (`ServerConfig`; a `BaseUrlInterceptor` rewrites every call to the chosen address). Never tested against the real server yet - the field names come from the contract, not from live answers.
+Default `https://alinsania.com/server/api/` (`BuildConfig.DEFAULT_SERVER`). The sign-in screen has only login + password (no server field); the address is changeable only in door-tablet settings (`ServerConfig`; a `BaseUrlInterceptor` rewrites every call to the chosen address). Never tested against the real server yet - the field names come from the contract, not from live answers.
 
 Guesses to verify first: `POST me/password` body (`current_password`, `password`, `password_confirmation`), the list key of `GET attendance/requests` (`requests` / `data` / `items`), and the exact shape of `GET attendance/records` (month object may be nested under `month` or at the top).
 

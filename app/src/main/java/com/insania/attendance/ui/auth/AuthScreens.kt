@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.MaterialTheme
@@ -71,14 +70,11 @@ private fun AuthFrame(title: String, subtitle: String?, content: @Composable () 
 @Composable
 fun SignInScreen(vm: AuthViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsState()
-    var server by rememberSaveable { mutableStateOf(vm.server) }
     var login by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var remember by rememberSaveable { mutableStateOf(true) }
     AuthFrame(stringResource(R.string.app_name), stringResource(R.string.signin_sub)) {
         KitCard {
-            KitField(server, { server = it }, stringResource(R.string.server_address), icon = Icons.Filled.Cloud, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-            Spacer(Modifier.height(10.dp))
             KitField(login, { login = it }, stringResource(R.string.login_hint), icon = Icons.Filled.Person, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email))
             Spacer(Modifier.height(10.dp))
             KitField(password, { password = it }, stringResource(R.string.password), icon = Icons.Filled.Lock, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
@@ -87,7 +83,7 @@ fun SignInScreen(vm: AuthViewModel = hiltViewModel()) {
                 KitSwitch(remember) { remember = it }
             }
             ErrorLine(ui)
-            KitButton(onClick = { vm.signIn(server, login, password, remember) }, enabled = login.isNotBlank() && password.isNotBlank(), loading = ui.busy, modifier = Modifier.fillMaxWidth()) {
+            KitButton(onClick = { vm.signIn(login, password, remember) }, enabled = login.isNotBlank() && password.isNotBlank(), loading = ui.busy, modifier = Modifier.fillMaxWidth()) {
                 KitButtonText(stringResource(R.string.sign_in))
             }
         }
