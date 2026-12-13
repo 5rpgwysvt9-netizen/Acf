@@ -17,14 +17,14 @@ plugins {
 val gateKeystore: File? = System.getenv("GATE_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.isFile }
 
 android {
-    namespace = "com.muslimedu.attendance"
+    namespace = "com.insania.attendance"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.muslimedu.attendance"
+        applicationId = "com.insania.attendance"
         minSdk = 26
         targetSdk = 34
-        // CI's run number, so the web's Gate Devices page shows which build each gate phone runs.
+        // CI run number: shown as the build in the door tablet heartbeat.
         val ciBuild = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
         versionCode = ciBuild ?: 1
         versionName = if (ciBuild != null) "0.1.$ciBuild" else "0.1.0-local"
@@ -34,7 +34,7 @@ android {
             useSupportLibrary = true
         }
 
-        buildConfigField("String", "API_BASE_URL", "\"https://manhaje.com/apps/api/\"")
+        buildConfigField("String", "DEFAULT_SERVER", "\"https://alinsania.com/server/api/\"")
     }
 
     signingConfigs {

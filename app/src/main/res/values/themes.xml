@@ -3,7 +3,7 @@
     <!-- NoActionBar: the UI is Compose and draws its own TopAppBar. With an
          action-bar theme the framework drew a second bar on top of it, which
          clipped the Compose one underneath. -->
-    <style name="Theme.MuslimEduAttendance" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.InsaniaAttendance" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorPrimary">@color/brand_primary</item>
         <item name="android:colorPrimaryDark">@color/brand_primary_dark</item>
         <item name="android:colorAccent">@color/brand_teal</item>

@@ -19,26 +19,22 @@
 
     <application
         android:name=".App"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MuslimEduAttendance">
+        android:theme="@style/Theme.InsaniaAttendance">
 
-        <!-- configChanges: a keyboard-emulation RFID reader IS a USB keyboard.
-             Plugging or unplugging one is a keyboard/navigation configuration
-             change, which by default destroys and recreates the activity -
-             that threw the admin out of Assign RFID Card back to the gate
-             dashboard the moment the reader was connected. Compose handles
-             these changes itself, so the activity keeps running instead. -->
+        <!-- A keyboard-emulation card reader is a USB keyboard: plugging it in is a configuration change, which must not restart the screen. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize"
+            android:windowSoftInputMode="adjustResize"
             android:exported="true"
-            android:theme="@style/Theme.MuslimEduAttendance">
+            android:theme="@style/Theme.InsaniaAttendance">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -63,17 +59,7 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- Lets the CSV export share a file:// URI to other apps (e.g. an
-             email client) without granting them a raw file path. -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
+        
 
         <!-- USB device attached receiver for RFID reader -->
         <receiver

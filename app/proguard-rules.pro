@@ -1,4 +1,4 @@
-# ProGuard rules for MuslimEdu Attendance app
+# ProGuard rules for Insania Attendance app
 
 # Keep Hilt generated classes
 -keep class hilt_aggregated_deps.** { *; }
@@ -64,7 +64,7 @@
 }
 
 # Keep BuildConfig
--keep class com.muslimedu.attendance.BuildConfig { *; }
+-keep class com.insania.attendance.BuildConfig { *; }
 
 # Keep R (resources)
--keep class com.muslimedu.attendance.R** { *; }
+-keep class com.insania.attendance.R** { *; }
