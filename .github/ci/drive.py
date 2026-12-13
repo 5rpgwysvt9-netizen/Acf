@@ -51,7 +51,7 @@ def shot(name, wait=2.5):
 def type_into(pattern, text):
     if tap(pattern, 1):
         adb("shell", "input", "text", text); time.sleep(0.7)
-        adb("shell", "input", "keyevent", "111")  # hide keyboard
+        adb("shell", "input", "keyevent", "4"); time.sleep(1)  # BACK closes the keyboard
 
 def back(): adb("shell", "input", "keyevent", "4"); time.sleep(2)
 def digits(code):
