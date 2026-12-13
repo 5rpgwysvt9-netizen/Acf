@@ -86,6 +86,7 @@ private fun IdleView(vm: KioskViewModel, onSettings: () -> Unit) {
     val offByMin = skew?.let { abs(it) / 60 }?.toInt() ?: 0
 
     Box(Modifier.fillMaxSize().background(HeroBrush)) {
+        com.insania.attendance.ui.components.BrandLogo(size = 64.dp, modifier = Modifier.padding(20.dp).align(Alignment.TopStart))
         Row(Modifier.padding(20.dp).align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(12.dp).clip(CircleShape).background(if (reader.connected) BrandGradientStart else AccentRed))
             Icon(

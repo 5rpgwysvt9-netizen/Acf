@@ -8,9 +8,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.res.painterResource
+import com.insania.attendance.R
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,19 +27,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.insania.attendance.ui.theme.BrandTeal
 
-/** The app mark: a green rounded tile with a check ring. [tint] recolours the glyph. */
+/** The Al-Insania Charity Foundation logo on a white rounded tile (it reads on light and dark backgrounds). */
 @Composable
 fun BrandLogo(size: Dp, modifier: Modifier = Modifier, tint: Color? = null) {
     Box(
-        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.26f)).background(GreenBrush),
+        modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.26f)).background(Color.White).padding(size * 0.06f),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            Icons.Filled.CheckCircle,
-            contentDescription = null,
-            tint = tint ?: Color.White,
-            modifier = Modifier.size(size * 0.58f),
-        )
+        Image(painter = painterResource(R.drawable.brand_logo), contentDescription = null, modifier = Modifier.fillMaxSize())
     }
 }
 
