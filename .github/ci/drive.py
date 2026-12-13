@@ -76,12 +76,15 @@ tap(r"Choose a new password", 3); shot("07-change-password", 2); back()
 back()
 
 # Door tablet (no USB reader or real face on the emulator, so card taps can't be simulated here)
-tap(r"Door tablet", 5)
-for _ in range(3):
-    if tap(r"^Got it$", 2): break
-    time.sleep(2)
-shot("08-door-idle", 3)
-tap(r"^Settings$", 3)
+tap(r"Door tablet", 8)
+# The system "App is pinned" dialog is not in the uiautomator dump; a tap on a blank area closes it.
+for _ in range(2):
+    if not tap(r"^Got it$", 2):
+        adb("shell", "input", "tap", "540", "750"); time.sleep(2)
+shot("08-door-idle", 2)
+for _ in range(4):
+    tap(r"^Settings$", 3)
+    if find(r"^1$"): break
 shot("09-pin-create", 1)
 digits("1234"); time.sleep(1.5)
 shot("10-pin-confirm", 1)
