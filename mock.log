@@ -1,0 +1,8 @@
+POST /server/api/login
+GET /server/api/attendance/me
+GET /server/api/attendance/records?month=2026-12
+GET /server/api/attendance/requests?month=2026-12
+GET /server/api/attendance/kiosk/roster
+GET /server/api/attendance/kiosk/roster
+POST /server/api/attendance/kiosk/heartbeat
+POST /server/api/attendance/kiosk/heartbeat
