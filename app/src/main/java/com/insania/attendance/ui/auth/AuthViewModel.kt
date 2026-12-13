@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class AuthUi(val busy: Boolean = false, val error: String? = null, val offline: Boolean = false, val done: Boolean = false)
+data class AuthUi(val busy: Boolean = false, val error: String? = null, val offline: Boolean = false, val done: Boolean = false, val passwordChanged: Boolean = false)
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(private val auth: AuthRepo, private val config: ServerConfig) : ViewModel() {
@@ -36,7 +36,7 @@ class AuthViewModel @Inject constructor(private val auth: AuthRepo, private val 
         viewModelScope.launch {
             _ui.value = AuthUi(busy = true)
             _ui.value = when (val r = auth.changePassword(current, new)) {
-                is ApiResult.Ok -> AuthUi(done = true)
+                is ApiResult.Ok -> AuthUi(passwordChanged = true)
                 is ApiResult.Err -> AuthUi(
                     error = (listOf(r.message) + r.fields.values.flatten()).distinct().joinToString("\n"),
                     offline = r.network,

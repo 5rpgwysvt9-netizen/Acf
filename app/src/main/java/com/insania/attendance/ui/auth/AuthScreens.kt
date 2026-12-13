@@ -108,7 +108,7 @@ fun ChangePasswordScreen(forced: Boolean, onDone: () -> Unit, onBack: () -> Unit
     var current by rememberSaveable { mutableStateOf("") }
     var new by rememberSaveable { mutableStateOf("") }
     DisposableEffect(Unit) { onDispose { vm.reset() } }
-    androidx.compose.runtime.LaunchedEffect(ui.done) { if (ui.done) onDone() }
+    androidx.compose.runtime.LaunchedEffect(ui.passwordChanged) { if (ui.passwordChanged) onDone() }
     AuthFrame(stringResource(R.string.change_password_title), null) {
         KitCard {
             KitField(current, { current = it }, stringResource(R.string.current_password), icon = Icons.Filled.Lock, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
