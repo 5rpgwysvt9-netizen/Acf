@@ -72,9 +72,6 @@ shot("03-today", 3)
 tap(r"^Month$", 3, last=True); shot("04-month", 3)
 tap(r"^Add time$", 3, last=True); shot("05-add-time", 3)
 tap(r"^Profile$", 3, last=True); shot("06-profile", 3)
-back()
-
-tap(r"^Profile$", 2, last=True)
 tap(r"Choose a new password", 3); shot("07-change-password", 2); back()
 back()
 
