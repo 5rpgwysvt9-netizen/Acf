@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,8 +33,8 @@ fun BrandLogo(size: Dp, modifier: Modifier = Modifier, tint: Color? = null) {
         modifier = modifier.size(size).clip(RoundedCornerShape(size * 0.26f)).background(GreenBrush),
         contentAlignment = Alignment.Center,
     ) {
-        androidx.compose.material3.Icon(
-            androidx.compose.material.icons.Icons.Filled.TaskAlt,
+        Icon(
+            Icons.Filled.CheckCircle,
             contentDescription = null,
             tint = tint ?: Color.White,
             modifier = Modifier.size(size * 0.58f),
